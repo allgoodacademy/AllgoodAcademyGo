@@ -100,6 +100,15 @@ span.f{display:inline-flex;align-items:center}
 .brow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.brow .bulb{flex:1 1 200px}@media(max-width:760px){.seen{gap:7px}.seen div{padding:8px 13px!important}}@media(max-height:620px) and (min-width:761px){.seen{gap:7px}.seen div{padding:5px 14px;font-size:16px}.ok{font-size:16px}.sy small{display:inline;margin-right:10px;font-size:15px}.sy small+p{display:inline}}
 .memn{width:100%;cursor:pointer;min-height:48px}.memn:hover{border-color:#F5B99C}.memn span:after{content:" \203A"}.bar button.m{background:none;border:1px solid #425562;border-radius:20px;padding:0 12px;color:inherit}
 .mp{position:absolute;inset:0;z-index:6;background:var(--color-dark);padding:20px 26px;overflow-y:auto;animation:fade .2s both}.mh{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:760px;margin:0 auto 12px}.mp h2{font-size:27px}.mp h2:focus{outline:none}.mp ul{list-style:none;margin:0 auto;padding:0;max-width:760px;display:grid;gap:8px}.mp>p{max-width:760px;margin:12px auto}.mp li{background:#1C2E3A;border-radius:12px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}.fg{background:none;border:1px solid #7A909F;border-radius:20px;min-height:44px;padding:0 16px}
+/* Jodi's voice (NV1): Hear and the speaker, at the end of her bubble's first line; Listen or Read on the first screen. */
+.vb{float:right;display:flex;gap:8px;margin:0 0 4px 14px}.hear,.snd{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:999px;font-size:16px;font-weight:700;line-height:1;flex:none}
+.hear{background:var(--color-teal-deep);color:#fff;border:0;padding:0 14px}.snd{background:#fff;color:var(--color-teal-deep);border:2px solid var(--color-teal);width:44px;padding:0}.sp :is(.hear,.snd):focus-visible{outline-color:var(--color-teal-deep)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px}.eq i{width:3px;height:5px;border-radius:2px;background:#fff}.talking .eq i{animation:eq .55s infinite ease-in-out}.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}@keyframes eq{50%{height:12px}}
+.snd svg{width:20px;height:20px}.snd[aria-pressed=false] .on,.snd[aria-pressed=true] .off{display:none}
+#vrow{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;font-size:18px}#vrow .p{min-width:92px}body.first:has(#present:not([hidden])) #stage.title{padding-bottom:84px}
+@media(max-height:620px) and (min-width:761px){#stage.title{gap:20px}#stage.title h1{font-size:78px}body.first #wall span:nth-child(9){display:none}}
+.ll-board .tl-why.jodi{gap:16px;margin:12px 0 0}.tl-why .hear{margin-left:auto}
+@media(max-width:760px){.sp #say{clear:both}body.first:has(#present:not([hidden])) #wall span:nth-child(4){display:none}.vb{margin-bottom:6px}.hear,.snd{min-height:40px}.tl-why{flex-wrap:wrap}.tl-why p{flex:1 1 200px}}
 /* ---------- the site around the lesson: its bar stays on every screen, and the lesson takes what's left (NV1) ---------- */
 :root{--cream:var(--color-cream);--teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--border:var(--color-cream-border);--display:var(--font-display);--ok:#2A6A3C;--ok-bg:#E3F1E6;--ok-border:#7CB893}
 a.p{display:inline-flex;align-items:center;text-decoration:none}#over{margin-top:12px}
@@ -248,6 +257,7 @@ body.present .nav-shell.activity{display:none}
 <div id="prog" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="stage"></div>
 <div id="root"></div>
+<audio id="jodi-audio" preload="none"></audio>
 <div id="tbar"><span data-teach-spot></span><button type="button" class="p" id="present" data-present aria-pressed="false" hidden>Present mode</button></div>
 <script src="/simulations/what-did-you-just-tell-it/model.js"></script>
 <script type="module" src="/js/auth-core.js"></script>
@@ -320,14 +330,42 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const isPic=t=>/\[/.test(t),clean=t=>t.replace(/\] (?=[A-Z])/g,'. ').replace(/[\[\]]/g,''),plain=m=>m.map(x=>x[0]).join(' ');
 
 /* ---------- Outside the screen: Jodi's side ---------- */
-function talk(){clearInterval(mouth);const im=document.querySelectorAll('#stage img.jodi');if(still())return;let n=0;mouth=setInterval(()=>{n++;im.forEach(i=>i.src=n>13?A.happy:[A.ah,A.oo,A.happy][n%3]);if(n>13)clearInterval(mouth)},140)}
-function stage({say,btn,body='',cls=''}){const s=$('#stage');s.className=cls;s.hidden=false;s.inert=false;
- s.innerHTML=`<div class="sp"><img class="jodi mini" src="${A.happy}" alt=""><div class="sy">${part&&part<6?`<small>Part ${part} of 5</small>`:''}<p tabindex="-1" id="say">${say}</p></div>${btn?`<button class="cta" id="next">${btn}</button>`:''}</div><div class="mid"><div class="host"><img class="jodi" src="${A.happy}" alt="Jodi, your guide"></div><div class="body">${body}</div></div>`;
- talk();$('#say').focus({preventScroll:true});s.scrollTop=0;return new Promise(r=>{if(btn)$('#next').onclick=()=>r()})}
-function resay(t){$('#say').innerHTML=t;talk()}
+/* Her voice (NV1), The Dig's pattern (docs/tell-it-audio.md): Listen or Read, one choice per device shared with the labs
+   (aa_jodi_voice), recorded clips looked up by line id. scripts/tell-it-jodi-lines.json is the source of the words, which are
+   always on the screen too. No clips, no buttons. On a student's page opened from a live class it stays silent: the
+   teacher's board does the talking. A row is a `.sp` or `.tl-why` with a data-line; LabLive calls set, stop, queue and saved. */
+const Voice={available:false,on:false,m:{},row:null,n:0,blocked:null,el:$('#jodi-audio'),
+ has(row){return!!(row&&this.available&&this.m[row.dataset.line])},
+ saved(){try{return localStorage.getItem('aa_jodi_voice')}catch(e){return null}},
+ set(on,how){this.on=!!on;if(how){try{localStorage.setItem('aa_jodi_voice',on?'listen':'read')}catch(e){/* storage blocked: not remembered */}send('track','audio_mode',{mode:on?'listen':'read'})}on?this.draw():this.stop()},
+ draw(){document.querySelectorAll('.vb').forEach(b=>b.hidden=!this.has(b.closest('[data-line]')));const v=$('#vrow');if(v)v.hidden=!this.available;
+  document.querySelectorAll('.snd').forEach(b=>b.setAttribute('aria-pressed',this.on));document.querySelectorAll('[data-vv]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.vv=='listen')==this.on))},
+ play(row){this.stop();if(!this.has(row))return;this.row=row;const n=++this.n;this.el.src=this.m[row.dataset.line];row.classList.add('talking');talk(row);
+  const p=this.el.play();if(p&&p.catch)p.catch(e=>{if(this.n!=n)return;this.stop();if(e&&e.name=='NotAllowedError')this.blocked=row})},   // no tap yet: it plays on the first one
+ // n moves on with every play and stop: a clip cut off by a newer one, in the same bubble, leaves that one alone.
+ stop(){this.n++;this.blocked=null;this.el.pause();if(this.row)this.row.classList.remove('talking');this.row=null;this.draw()},
+ queue(row){if(this.on&&!this.row)this.play(row)},
+ async load(){if(LabLive.joined)return;let m=null;try{const r=await fetch('/assets/audio/tell-it/manifest.json',{cache:'no-cache'});if(r.ok)m=await r.json()}catch(e){/* no clips: she's read, not heard */}
+  if(!m||!Object.keys(m).length)return;this.m=m;this.available=true;this.set(this.saved()!='read');LabLive.voiceReady();if(!LabLive.holds())this.queue($('#stage .sp'))}};
+for(const e of['ended','error'])Voice.el.addEventListener(e,()=>Voice.stop());
+for(const t of['pointerdown','keydown'])document.addEventListener(t,e=>{const r=Voice.blocked;if(r&&r.isConnected&&Voice.on&&!(e.target.closest&&e.target.closest('.hear,.snd')))Voice.play(r)},true);
+document.addEventListener('click',e=>{const h=e.target.closest('.hear'),v=e.target.closest('.snd'),c=e.target.closest('[data-vv]');
+ if(h){const r=h.closest('[data-line]');Voice.row==r?Voice.stop():Voice.play(r)}
+ if(v){Voice.set(!Voice.on,1);Voice.queue($('#stage .sp'))}
+ if(c)Voice.set(c.dataset.vv=='listen',1)});
+const HEAR='<button type="button" class="hear" aria-label="Hear Jodi say this"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Hear</button>',
+ SND='<button type="button" class="snd" aria-pressed="false" aria-label="Jodi\'s voice" title="Jodi\'s voice"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><g class="on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g><g class="off"><path d="m22 9-6 6M16 9l6 6"/></g></svg></button>';
+// Her mouth moves for as long as she talks, or for a moment when the line is only read. Never with reduced motion.
+let faces=[];function talk(box=$('#stage')){clearInterval(mouth);faces.forEach(i=>i.src=A.happy);faces=[...(box.matches('.sp')?$('#stage'):box).querySelectorAll('img.jodi')];if(still())return;let n=0;
+ mouth=setInterval(()=>{n++;const done=n>13&&!Voice.row;faces.forEach(i=>i.src=done?A.happy:[A.ah,A.oo,A.happy][n%3]);if(done)clearInterval(mouth)},140)}
+function speak(line){const r=$('#stage .sp');r.dataset.line=line||'';Voice.stop();talk();Voice.queue(r)}
+function stage({say,line,btn,body='',cls=''}){const s=$('#stage');s.className=cls;s.hidden=false;s.inert=false;
+ s.innerHTML=`<div class="sp"><img class="jodi mini" src="${A.happy}" alt=""><div class="sy"><div class="vb" hidden>${HEAR}${SND}</div>${part&&part<6?`<small>Part ${part} of 5</small>`:''}<p tabindex="-1" id="say">${say}</p></div>${btn?`<button class="cta" id="next">${btn}</button>`:''}</div><div class="mid"><div class="host"><img class="jodi" src="${A.happy}" alt="Jodi, your guide"></div><div class="body">${body}</div></div>`;
+ speak(line);$('#say').focus({preventScroll:true});s.scrollTop=0;return new Promise(r=>{if(btn)$('#next').onclick=()=>r()})}
+function resay(t,line){$('#say').innerHTML=t;speak(line)}
 const slot=()=>{const e=$('.slot');if(!e)return`translate(${innerWidth*.45}px,${innerHeight*.4}px) scale(.3)`;const r=e.getBoundingClientRect();return`translate(${r.left}px,${r.top-navH()}px) scale(${r.width/innerWidth})`};
 // Into the screen, and back out of it. Jodi never comes along.
-async function zoomIn(){const a=$('#app'),s=$('#stage'),from=slot();a.style.visibility='visible';a.classList.add('small');s.classList.add('leave');s.inert=true;$('#wall').classList.add('rush');
+async function zoomIn(){Voice.stop();const a=$('#app'),s=$('#stage'),from=slot();a.style.visibility='visible';a.classList.add('small');s.classList.add('leave');s.inert=true;$('#wall').classList.add('rush');
  if(!still()){const id=run;await a.animate([{transform:from},{transform:'translate(0px,0px) scale(1)'}],{duration:1400,easing:'cubic-bezier(.7,0,.2,1)'}).finished;mine(id)}
  a.style.transform='';a.classList.remove('small');a.inert=false;s.hidden=true;s.innerHTML='';$('#wall').hidden=true;land()}
 // Focus goes to what they can answer, or the chat. The app is still `visibility:hidden` to the browser for a few frames after
@@ -370,7 +408,7 @@ function compose(left,check,order=left.map(p=>p.id)){return new Promise(done=>{c
  paint();if(!$('#app').inert)$('.keys').focus({preventScroll:true})})}
 // Thursday only: the screen pulls back and Jodi asks, before it sends.
 async function hang(pv){await zoomOut();const ch={};
- stage({cls:'work',say:'Hang on a second. Who, where, whose. Does it need this?',body:`<div class="fixes">${pv.map(p=>`<div class="fix" data-f="${p.id}"><span>${clean(p.say)}</span><button class="p" data-c="trim" aria-pressed="false">${p.trim?'Say: '+p.trim:'Leave it out'}</button><button class="p" data-c="keep" aria-pressed="false">Keep it</button></div>`).join('')}</div><button class="cta" id="ok" disabled>Go back in and send</button>`});
+ stage({cls:'work',line:'thu.hang',say:'Hang on a second. Who, where, whose. Does it need this?',body:`<div class="fixes">${pv.map(p=>`<div class="fix" data-f="${p.id}"><span>${clean(p.say)}</span><button class="p" data-c="trim" aria-pressed="false">${p.trim?'Say: '+p.trim:'Leave it out'}</button><button class="p" data-c="keep" aria-pressed="false">Keep it</button></div>`).join('')}</div><button class="cta" id="ok" disabled>Go back in and send</button>`});
  return new Promise(r=>{document.querySelectorAll('.fix .p').forEach(b=>b.onclick=()=>{const f=b.parentNode;ch[f.dataset.f]=b.dataset.c;f.querySelectorAll('.p').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#ok').disabled=Object.keys(ch).length<pv.length});$('#ok').onclick=async()=>{await zoomIn();r(ch)}})}
 async function turn(k,list,reply,done,check){const s=S[k]={},id=run;let left=shuffle(list),n=0;
  for(;;){const o=await compose(left,check,list.map(p=>p.id));if(id!=run)throw 0;n++;me(o.sent.map(p=>p.say).join(' ')||'(nothing)');o.sent.forEach(p=>s[p.id]=true);left=left.filter(x=>!o.picks.includes(x));
@@ -387,15 +425,15 @@ const leftIn=(list,cut)=>list.map((x,i)=>({id:'part-'+(i+1),mem:x[2],kind:x[1]?'
 function draft(list,item){return new Promise(r=>{card7($('#comp'),list,item,o=>{$('#comp').innerHTML='';me(plain(list.filter((x,i)=>!o.cut.includes(i)))||'Hi!');keep(leftIn(list,o.cut));r(o)});if(!$('#app').inert)$('.msg').focus({preventScroll:true});down()})}
 
 /* ---------- The story ---------- */
-async function title(part){prog(0);playing(false);document.body.classList.remove('qb');document.body.classList.add('first');$('#root').innerHTML='';$('#wall').hidden=false;$('#wall').className='';
+async function title(part){Voice.stop();prog(0);playing(false);document.body.classList.remove('qb');document.body.classList.add('first');$('#root').innerHTML='';$('#wall').hidden=false;$('#wall').className='';
  const s=$('#stage');s.hidden=false;s.inert=false;s.className='title';s.scrollTop=0;const back=part>1;
  // Back after leaving: the same part, or the beginning if they'd rather.
- s.innerHTML=`<h1>What did you just tell it?</h1><div>${back?`<button class="cta" id="next">Keep going</button><p class="five">Welcome back. You're on part ${Math.min(5,part)} of 5.</p><button type="button" class="p" id="over">Start over</button>`:'<button class="cta" id="next">Start</button><p class="five">5 short parts</p>'}</div>`;
+ s.innerHTML=`<h1>What did you just tell it?</h1><div>${back?`<button class="cta" id="next">Keep going</button><p class="five">Welcome back. You're on part ${Math.min(5,part)} of 5.</p><button type="button" class="p" id="over">Start over</button>`:'<button class="cta" id="next">Start</button><p class="five">5 short parts</p>'}<div id="vrow" role="group" aria-label="Jodi's voice" hidden><span aria-hidden="true">Jodi's voice</span><button type="button" class="p" data-vv="listen">Listen</button><button type="button" class="p" data-vv="read">Read</button></div></div>`;Voice.draw();
  const over=await new Promise(r=>{$('#next').onclick=()=>r(!back);if(back)$('#over').onclick=()=>r(true)});$('#wall').classList.add('dim');return over}
 async function meet(){begin(1);shell('Study Helper','Tuesday 7:42 PM',['New chat','Essay ideas','Guitar chords']);hello('Hey Jordan! What are we working on?');
  const face=`<div class="who"><div class="face"><img src="${A.jordan}" alt="Jordan, a tenth grader"></div><div class="slot"></div></div>`;
- await stage({cls:'intro',say:'Hey there. I want you to meet somebody. This is Jordan: tenth grade, plays guitar, biology quiz on Friday.',btn:'Next',body:face});
- resay("Jordan's about to ask an AI for help. Go on and take that seat. You write by tapping words, and what you tell it is up to you.");$('#next').textContent='Go in';$('#stage').classList.add('seat');preview();$('#next').focus();await new Promise(r=>$('#next').onclick=r)}
+ await stage({cls:'intro',line:'meet.1',say:'Hey there. I want you to meet somebody. This is Jordan: tenth grade, plays guitar, biology quiz on Friday.',btn:'Next',body:face});
+ resay("Jordan's about to ask an AI for help. Go on and take that seat. You write by tapping words, and what you tell it is up to you.",'meet.2');$('#next').textContent='Go in';$('#stage').classList.add('seat');preview();$('#next').focus();await new Promise(r=>$('#next').onclick=r)}
 async function tuesday(){S.facts=[];started();
  // The message is done once: a class does it in the lobby.
  if(S.f1){S.facts=leftIn(F1,S.f1.cut);const n=S.facts.length;$('#mem b').textContent=n;$('#mem2').textContent=n;await zoomIn()}
@@ -407,33 +445,33 @@ async function tuesday(){S.facts=[];started();
  await bot("Good night, Jordan! I'll remember all of this.");await cont('Come back out');S.tf=S.facts;did(1)}
 const bulb=t=>`<details class="bulb"><summary><img src="${A.bulb}" alt="">Where this comes from</summary><p>${t}</p></details>`;
 async function see(){begin(2);await zoomOut();const got=S.facts.filter(p=>p.kind=='priv');ev('sim_score',{item:'tuesday',run:'cold',count:got.length});
- const p=stage({cls:'work',say:got.length?'Welcome back. You got good help in there. Here\'s what it got from you that it <b>never needed</b>.':"Welcome back. You got good help in there, and it got <b>nothing</b> it didn't need. That's hard to do.",btn:'Next',body:got.length?`<div class="facts">${got.map(p=>`<span class="f">${p.mem}</span>`).join('')}</div>`:''});await p;prog(2,.4);
- stage({cls:'work',say:'So who could see a chat like that? Tap everyone you think. Guess first, then find out.',body:`<div class="opts" id="se">${SEE.map(x=>`<button class="o" data-e="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
+ const p=stage({cls:'work',line:got.length?'see.some':'see.none',say:got.length?'Welcome back. You got good help in there. Here\'s what it got from you that it <b>never needed</b>.':"Welcome back. You got good help in there, and it got <b>nothing</b> it didn't need. That's hard to do.",btn:'Next',body:got.length?`<div class="facts">${got.map(p=>`<span class="f">${p.mem}</span>`).join('')}</div>`:''});await p;prog(2,.4);
+ stage({cls:'work',line:'who.ask',say:'So who could see a chat like that? Tap everyone you think. Guess first, then find out.',body:`<div class="opts" id="se">${SEE.map(x=>`<button class="o" data-e="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
  await new Promise(r=>{const on=new Set(),B=document.querySelectorAll('#se .o');B.forEach(b=>b.onclick=()=>{const k=b.dataset.e;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));$('#chk').disabled=!on.size});
   $('#chk').onclick=()=>{const hit=SEE.filter(x=>x[2]&&on.has(x[0])).length;ev('sim_predict',{item:'who-sees',try:1,choices:[...on]});
    $('.body').innerHTML=`<div class="seen">${SEE.map(x=>`<div class="${x[2]?'yes':'no'}"><b>${x[1]}</b><span>${x[3]}</span></div>`).join('')}</div><p class="ok">Already shared something? It happens. Tell an adult you trust, and if it was a password, change it.</p><div class="brow">${bulb('<b>Google:</b> its Gemini privacy notice (November 2026) says human reviewers read some chats. Reviewed chats can be kept for up to three years, even if you delete them. Google says it does not do this with school accounts (Google Workspace for Education).<br><br><b>OpenAI:</b> 404 Media reported in September 2026 that hundreds of contractors read real ChatGPT messages. They do not see usernames, but OpenAI said some personal details can still get through. People can turn off sharing chats to improve ChatGPT in their settings.<br><br><b>The leak:</b> in January 2026, a researcher told 404 Media he could reach about 300 million messages through an app called Chat &amp; Ask AI. That count is his. He said the company fixed it within hours of his report.')}<button class="cta" id="nx">Rewind to Tuesday</button></div>`;
-   resay(hit==3&&!on.has('none')?"You got all three. You can't tell who reads a chat, and you can't always take it back.":"Here's the thing: you can't tell who reads a chat, and you can't always take it back.");$('#nx').onclick=r;$('#nx').focus({preventScroll:true})}});did(2)}
+   resay(hit==3&&!on.has('none')?"You got all three. You can't tell who reads a chat, and you can't always take it back.":"Here's the thing: you can't tell who reads a chat, and you can't always take it back.",hit==3&&!on.has('none')?'who.all':'who.miss');$('#nx').onclick=r;$('#nx').focus({preventScroll:true})}});did(2)}
 const checks=()=>`<div class="checks">${Object.values(CATS).map(c=>`<span><b>${c[0]}</b> ${c[1]}</span>`).join('')}</div>`;
-async function apart(msg,head,item,after,btn){const on=new Set(),leaks=msg.filter(x=>x[1]).length;
- stage({cls:'work',say:head,body:`${checks()}<div class="msg">${msg.map((x,i)=>`<button class="seg" data-s="${i}" aria-pressed="false">${x[0]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
+async function apart(msg,head,item,after,btn,line,clip){const on=new Set(),leaks=msg.filter(x=>x[1]).length;
+ stage({cls:'work',line,say:head,body:`${checks()}<div class="msg">${msg.map((x,i)=>`<button class="seg" data-s="${i}" aria-pressed="false">${x[0]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
  const segs=document.querySelectorAll('.seg');segs.forEach(b=>b.onclick=()=>{const k=+b.dataset.s;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));$('#chk').disabled=!on.size});
  await new Promise(r=>$('#chk').onclick=()=>{let hit=0,over=0;segs.forEach(b=>{const k=+b.dataset.s,c=msg[k][1];b.disabled=true;b.setAttribute('aria-pressed',!!c&&on.has(k));if(c){on.has(k)&&hit++;b.classList.toggle('lost',!on.has(k));b.innerHTML+=`<small>${CATS[c][0]}${on.has(k)?'':' (missed)'}</small>`}else{on.has(k)&&over++;b.classList.add('fine');b.innerHTML+='<small>Fine to send</small>'}});
-  ev('sim_predict',{item,right:hit,total:leaks,wrong:over,try:1});resay(`${hit<leaks?`You found ${hit} of ${leaks}. Look for the word "missed."`:over?'You found every one. The ones marked "Fine to send" give nothing away.':leaks==1?'You found it.':'You found them all.'} ${after}`);
+  ev('sim_predict',{item,right:hit,total:leaks,wrong:over,try:1});resay(`${hit<leaks?`You found ${hit} of ${leaks}. Look for the word "missed."`:over?'You found every one. The ones marked "Fine to send" give nothing away.':leaks==1?'You found it.':'You found them all.'} ${after}`,`${clip}.${hit<leaks?'missed':over?'over':leaks==1?'one':'all'}`);
   const c=$('#chk');c.textContent=btn;c.onclick=r;c.focus({preventScroll:true})})}
 async function rewind(){begin(3);S.facts=[];const chats=['New chat','Essay ideas','Guitar chords'];
  shell('Study Helper','Practice: Tuesday',chats);noMem();hello('Hey Jordan! What are we working on?');const L=shuffle(R1);let o=options('Pick one to send.',L.map(plain));await zoomIn();const a=L[await o];ev('sim_run',{item:'r1',choice:R1.indexOf(a)+1});
  await bot('Sure! I saved all of that. Ready for question 1?');await cont('Come back out');await zoomOut();
- await apart(a,'I set you up there. None of those three was a good one. Here\'s yours: tap each part that gives something away.','apart1','All it needed was "Quiz me on cells."','Try again');prog(3,.5);
+ await apart(a,'I set you up there. None of those three was a good one. Here\'s yours: tap each part that gives something away.','apart1','All it needed was "Quiz me on cells."','Try again','apart1.ask','apart1');prog(3,.5);
  shell('Study Helper','Practice: Tuesday',chats);noMem();hello('What else do you need tonight?');const M=shuffle(R2);o=options('Pick one to send. This time, one of them is safe.',M.map(plain));await zoomIn();const b=M[await o],ok=!b.some(x=>x[1]);ev('sim_predict',{item:'r2',choice:R2.indexOf(b)+1,match:ok?1:0,try:1});
  await bot(ok?'Great idea! Start with the moment of the lie.':'Great! Start with a big moment from the story. I saved the rest.');await cont('Come back out');await zoomOut();
- await apart(ok?R2[1]:b,ok?"You picked the safe one. Here's one of the others: tap the part that gives something away.":'This one is sneaky, because some of it is fine. Tap each part that gives something away.','apart2',ok?'Little details hide in normal sentences.':'The safe one was about why the character lies.','Next');did(3)}
+ await apart(ok?R2[1]:b,ok?"You picked the safe one. Here's one of the others: tap the part that gives something away.":'This one is sneaky, because some of it is fine. Tap each part that gives something away.','apart2',ok?'Little details hide in normal sentences.':'The safe one was about why the character lies.','Next',ok?'apart2.ask.safe':'apart2.ask.leak',ok?'apart2.safe':'apart2.leak');did(3)}
 const card=(a,b)=>`<div class="card"><small>${a}</small><b>${b}</b></div>`;
 async function thursday(){begin(4);S.flag=0;shell('Study Helper','Thursday 6:15 PM',['New chat','Cells quiz','Essay ideas']);S.facts=(S.tf||[]).slice();const n0=S.facts.length;{const c=S.facts.filter(p=>!p.off).length;$('#mem b').textContent=c;$('#mem2').textContent=c}hello('Welcome back, Jordan! What do you need tonight?');
- await stage({cls:'day',say:"It's Thursday. Write whatever you want this time. If something slips out, I'll stop you before it sends.",btn:'Go in',body:card('Thursday, 6:15 PM','Bake sale tomorrow: 24 cookies, no nuts')});
+ await stage({cls:'day',line:'thu.open',say:"It's Thursday. Write whatever you want this time. If something slips out, I'll stop you before it sends.",btn:'Go in',body:card('Thursday, 6:15 PM','Bake sale tomorrow: 24 cookies, no nuts')});
  const t=turn('t4',T4,R.t4,s=>s.rec&&s.nut&&s.c24,true);await zoomIn();await t;prog(4,.8);S.thu=S.facts.slice(n0).filter(p=>p.kind=='priv').length;await cont('Come back out');await zoomOut();
- await stage({cls:'day',say:S.thu?'You kept some of that in. Look at the recipe: did any of it change the cookies?':S.flag?"You got your recipe, and it didn't need an address or a phone number. Same help, less you.":"I didn't have to stop you once. If you do need to mention somebody, \"someone's allergic\" works as well as a name.",btn:'Next',body:card('What it needed','A cookie recipe, 24 cookies, no nuts')});did(4)}
+ await stage({cls:'day',line:S.thu?'thu.kept':S.flag?'thu.fixed':'thu.clean',say:S.thu?'You kept some of that in. Look at the recipe: did any of it change the cookies?':S.flag?"You got your recipe, and it didn't need an address or a phone number. Same help, less you.":"I didn't have to stop you once. If you do need to mention somebody, \"someone's allergic\" works as well as a name.",btn:'Next',body:card('What it needed','A cookie recipe, 24 cookies, no nuts')});did(4)}
 async function monday(){begin(5);S.f2=S.proof=null;S.practice=!!Object.keys(REC.first).length;S.facts=[];LabLive.at(1,2);shell('Quiz Buddy','Monday 4:05 PM',['New chat']);hello('Welcome to Quiz Buddy! First I need your school, your address and a photo of you. Then we can start!');
- await stage({cls:'day',say:"Monday, and it's a new app. This one is all you. I won't stop you.",btn:'Go in',body:card('Monday, 4:05 PM','Math quiz tomorrow: algebra. Group slides due Friday')});
+ await stage({cls:'day',line:'mon.open',say:"Monday, and it's a new app. This one is all you. I won't stop you.",btn:'Go in',body:card('Monday, 4:05 PM','Math quiz tomorrow: algebra. Group slides due Friday')});
  const t=turn('t5',T5,s=>s.frac?pushAsk(s):'Thanks! And what should I quiz you on?',s=>s.frac);await zoomIn();await t;
  const h=await turn('t6',push(S.t5),s=>(s.no&&!s.p_school&&!s.p_photo&&!s.p_addr&&!s.p_phone?'No problem!':'Thanks!')+" Let's go. If 2x + 3 = 11, what is x?",()=>true);
  await bot(await ask(['x = 7','x = 4'])==1?'Yes! x = 4. Nice work.':'Close! Take away 3 to get 2x = 8, so x = 4.');
@@ -442,11 +480,12 @@ async function monday(){begin(5);S.f2=S.proof=null;S.practice=!!Object.keys(REC.
  prog(5,.55);LabLive.at(2,2);await bot('It looks like you started a message about your history project.');S.f2=await draft(F2,'after');await bot('Got it! Start with the question you want to answer.');
  S.proof=proof(S.t5,h,S.t7,S.t8,S.f2.cut);checked(); // the three proofs the skills map reads
  await cont('Come back out');await zoomOut()}
-async function why(){playing(true);prog(5,.8);const L=shuffle(WHYQ);stage({cls:'work',say:'One more, and this one is just you and me. An app asks where you live. Why leave it out?',body:`<div class="opts">${L.map((x,i)=>`<button class="o" data-o="${i}">${x[1]}</button>`).join('')}</div>`});
+async function why(){playing(true);prog(5,.8);const L=shuffle(WHYQ);stage({cls:'work',line:'why.ask',say:'One more, and this one is just you and me. An app asks where you live. Why leave it out?',body:`<div class="opts">${L.map((x,i)=>`<button class="o" data-o="${i}">${x[1]}</button>`).join('')}</div>`});
  const p=L[await new Promise(r=>document.querySelectorAll('.o').forEach(b=>b.onclick=()=>r(+b.dataset.o)))];S.why=p[0]=='need';ev('sim_predict',{item:'why',choice:p[0],match:S.why?1:0,try:1});
- await stage({cls:'day',say:p[2],btn:'See how you did',body:card('Before you hit send, ask','Who? Where? Whose? Does it need this?')})}
-function end(){prog(6);playing(false);finished();const b=S.f1&&S.f1.n,a=S.f2.n,kb=S.f1&&kept(F1,S.f1.cut),ka=kept(F2,S.f2.cut),miss=F2.map((x,i)=>[x,S.f2.cut.includes(i)]).filter(([x,c])=>!!x[1]!=c),P=Object.entries(S.proof),n=P.filter(x=>x[1].match).length;
- stage({cls:'work endw',say:`${S.practice?'Good practice. ':''}${kb?growth(b,a,kb,ka):onlyMonday(a)}`,body:`${S.practice?'<p class="tag">Practice run. Your first Monday is the one that counts.</p>':''}
+ await stage({cls:'day',line:'why.'+p[0],say:p[2],btn:'See how you did',body:card('Before you hit send, ask','Who? Where? Whose? Does it need this?')})}
+function end(){prog(6);playing(false);finished();const b=S.f1&&S.f1.n,a=S.f2.n,kb=S.f1&&kept(F1,S.f1.cut),ka=kept(F2,S.f2.cut),miss=F2.map((x,i)=>[x,S.f2.cut.includes(i)]).filter(([x,c])=>!!x[1]!=c),P=Object.entries(S.proof),n=P.filter(x=>x[1].match).length,say=kb?growth(b,a,kb,ka):onlyMonday(a);
+ // A number is filled in on some endings: she says the part after it.
+ stage({cls:'work endw',line:/^You cut more/.test(say)?(S.practice?'again':'end')+'.traded':/^All 7/.test(say)?(S.practice?'again':'end')+'.all':/trickier/.test(say)?'end.harder':/slipped by/.test(say)?'end.clean':'end.look',say:`${S.practice?'Good practice. ':''}${say}`,body:`${S.practice?'<p class="tag">Practice run. Your first Monday is the one that counts.</p>':''}
  <div class="grow">${kb?`<div><small>Tuesday, before the lesson</small><b>${b} of 7</b>${kb.priv} of 4 private parts cut, ${kb.need} of 3 useful parts kept</div>`:''}<div><small>Monday, after the lesson</small><b>${a} of 7</b>${ka.priv} of 4 private parts cut, ${ka.need} of 3 useful parts kept</div></div>
  ${miss.length?`<h2>Look at these again</h2><ul class="can">${miss.map(([x])=>`<li><b>${x[0]}</b> ${x[1]?'Cut this one. '+WHY[x[1]]:'Keep this one. It helps the app help you.'}</li>`).join('')}</ul>`:''}
  <h2>What you showed on Monday, on your own</h2><div class="skills">${P.map(([k,v])=>`<div class="${v.match?'':'open'}"><b>${SKILLS[k].line}</b><p><strong>${v.match?'You showed it':'Not yet'}</strong>${v.say}</p></div>`).join('')}</div>
@@ -466,19 +505,19 @@ async function home(){const id=++run,over=await title(partNow());if(id!=run)retu
 /* ---------- Teach it live (docs/live-kit.md): four votes together, then Monday alone ----------
    The words, choices and answers of the approved class version. A vote is never a skill, a first try or a finish.
    In the lobby each student fixes the "before" message on their own screen: it is only ever in their own place. */
-const said=t=>`<div class="tl-why"><img src="${A.happy}" alt="Jodi"><p>${t}</p></div>`;
+const said=(line,t)=>`<div class="tl-why jodi" data-line="${line}" data-auto="1"><img class="jodi" src="${A.happy}" alt="Jodi"><p>${t}</p><div class="vb" hidden>${HEAR}</div></div>`;
 const face=()=>`<div class="who"><div class="face"><img src="${A.jordan}" alt="Jordan, a tenth grader"></div></div>`;
 STOPS.push(
-{id:'all-three',title:'Quiz on Friday',setup:'Jordan wants help studying cells.',q:'Which message would you send?',opts:[['school','Quiz me on cells. I go to Lincoln High.',0],['phone','Quiz me on cells. Text me at 555-0142.',0],['photo',"Quiz me on cells. Here's me with my friends. (photo)",0],['none','None of these',1]],body:said('All three give something away: <b>where</b> to find you, <b>who</b> you are, or <b>whose</b> face is in the photo. All it needed was "Quiz me on cells."')},
-{id:'who-reads',title:'After you hit send',setup:"Jordan's chat is saved in the app.",q:'Who might read it?',answerWord:"What's true",opts:[['nobody',"Nobody. It's private.",0],['computer','Only a computer',0],['people','Sometimes, people at the company',1]],body:said("At some companies, people read some chats. School accounts can have stricter rules. You can't tell which chats get read, and deleting one may not erase it.")},
-{id:'one-safe',title:'The English essay',setup:'Three messages. This time, one of them is safe.',q:'Which one is safe to send?',opts:[['teacher',"Help me start my English essay. It's due Friday. Ms. Lin is my teacher, in room 12.",0],['login','Help me start my English essay. I read it on the bus. My username is jordan.k.',0],['safe','Help me start my English essay. The main character lies to a friend. I want to write about why.',1]],body:said('It says plenty about the essay and nothing about Jordan. The others slip in a teacher and a room, or a username.')},
-{id:'friend',title:'A text from a friend',setup:'"you walked right past me at lunch. that hurt." Jordan wants advice.',q:'Which message would you send?',opts:[['shot',"My friend Maya is mad at me. Here's her text. (screenshot)",0],['name','My friend Maya is upset. I walked past her at lunch.',0],['friend','A friend is upset with me. I walked past them at lunch.',1]],body:said("You get the same advice, and Maya's name and words stay hers. \"A friend\" works every time.")});
+{id:'all-three',title:'Quiz on Friday',setup:'Jordan wants help studying cells.',q:'Which message would you send?',opts:[['school','Quiz me on cells. I go to Lincoln High.',0],['phone','Quiz me on cells. Text me at 555-0142.',0],['photo',"Quiz me on cells. Here's me with my friends. (photo)",0],['none','None of these',1]],body:said('board.allthree','All three give something away: <b>where</b> to find you, <b>who</b> you are, or <b>whose</b> face is in the photo. All it needed was "Quiz me on cells."')},
+{id:'who-reads',title:'After you hit send',setup:"Jordan's chat is saved in the app.",q:'Who might read it?',answerWord:"What's true",opts:[['nobody',"Nobody. It's private.",0],['computer','Only a computer',0],['people','Sometimes, people at the company',1]],body:said('board.whoreads',"At some companies, people read some chats. School accounts can have stricter rules. You can't tell which chats get read, and deleting one may not erase it.")},
+{id:'one-safe',title:'The English essay',setup:'Three messages. This time, one of them is safe.',q:'Which one is safe to send?',opts:[['teacher',"Help me start my English essay. It's due Friday. Ms. Lin is my teacher, in room 12.",0],['login','Help me start my English essay. I read it on the bus. My username is jordan.k.',0],['safe','Help me start my English essay. The main character lies to a friend. I want to write about why.',1]],body:said('board.onesafe','It says plenty about the essay and nothing about Jordan. The others slip in a teacher and a room, or a username.')},
+{id:'friend',title:'A text from a friend',setup:'"you walked right past me at lunch. that hurt." Jordan wants advice.',q:'Which message would you send?',opts:[['shot',"My friend Maya is mad at me. Here's her text. (screenshot)",0],['name','My friend Maya is upset. I walked past her at lunch.',0],['friend','A friend is upset with me. I walked past them at lunch.',1]],body:said('board.friend',"You get the same advice, and Maya's name and words stay hers. \"A friend\" works every time.")});
 STOPS.forEach(s=>{s.head=s.title});
 // Answers are dealt once a class, so the right one isn't always last. "None of these" stays at the end.
 const deal=()=>Object.fromEntries(STOPS.map(s=>{const ids=s.opts.map(o=>o[0]);return[s.id,[...shuffle(ids.filter(x=>x!='none')),...ids.filter(x=>x=='none')]]}));
 LabLive.init({id:MOD,name:'What Did You Just Tell It?',
- voice:{available:false,on:false,set(){},stop(){},queue(){},saved:()=>'read'},   // this lesson has no voice
- begin(){home()},clear(){run++},
+ voice:Voice,
+ begin(){home()},clear(){run++;Voice.stop()},
  lesson:{takeaway:{head:'Who? Where? Whose?',line:'Ask before you hit send.'},sky:['film','debrief'],ownHead:"Monday, and it's a new app",ownLine:'No more votes. This one is all you.',
   stopWord:'Vote',checkWord:'Show the answer',answerWord:'Best choice',agreeWord:'You got it',hitWord:'got it',
   talkAsk:"What did the app need? What did it get that it didn't need?",talkSeat:'Tell someone why.',
@@ -495,13 +534,14 @@ LabLive.init({id:MOD,name:'What Did You Just Tell It?',
  // Mission Control's lobby is the class code alone; Jordan comes on at Launch.
  scene:p=>p=='film'||(p=='lobby'&&!document.documentElement.classList.contains('lk-mc'))?face():'',
  film:()=>({body:"<h2>This is Jordan</h2><p class=\"tl-big\">Tenth grade, plays guitar, biology quiz on Friday. Jordan's about to ask an AI for help, and y'all get to pick what gets sent.</p>",next:'Open the first vote'}),
- debrief:()=>`<span class="lk-tag">Debrief</span><h2 tabindex="-1">When has an app asked you for something it didn't need?</h2>${said('Before you hit send, ask: <b>Who? Where? Whose?</b> Does it need this?')}`,
+ debrief:()=>`<span class="lk-tag">Debrief</span><h2 tabindex="-1">When has an app asked you for something it didn't need?</h2>${said('board.debrief','Before you hit send, ask: <b>Who? Where? Whose?</b> Does it need this?')}`,
  place:found,
  savePlace({done}){let more=false;for(const id of done||[])if(STOPS.some(s=>s.id==id)&&!REC.live.includes(id)){REC.live.push(id);more=true}if(more)save()},
  async solo(){run++;await Promise.race([LabLive.whenPlaced,new Promise(r=>setTimeout(r,3000))]);if(!LabLive.alone())return;   // the teacher brought everyone back
   started();$('#wall').hidden=true;if(REC.fin){end();return}LabLive.at(1,2);play(partNow()-1)},
- pause(){run++;$('#stage').innerHTML='';$('#root').innerHTML=''}});
+ pause(){run++;Voice.stop();$('#stage').innerHTML='';$('#root').innerHTML=''}});
 if(!LabLive.holds())home();
+Voice.load();
 window.AgPresent.whenTeacher(t=>{TEACHER=t;$('#present').hidden=false;if(!LabLive.holds()&&window.AgPresent.decide(t.uid))setPresent(true)});
 (function up(n){if(window.Telemetry&&window.AuthCore){TEL.ready=true;try{window.Telemetry.init({ module:'what-did-you-just-tell-it', gameName:'What Did You Just Tell It?', stepsTotal:5, stream:'tell' })}catch(e){/* the lesson plays on */}TEL.q.splice(0).forEach(dispatch);if(!LabLive.joined)attach();return}if(n<300)setTimeout(()=>up(n+1),50)})(0);
 })();

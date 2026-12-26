@@ -300,7 +300,7 @@ Its first tries are also kept in `module_progress/start-it` (`state`), the share
 
 Its first tries are also kept in `module_progress/make-the-call` (`state`), as above.
 
-**What Did You Just Tell It?** (`sim_*`, stream `tell`, AA-216, WT1, 2026-12-25): the shared sim kit. Every event carries `sim: "what-did-you-just-tell-it"` and `v: "1"`; no new event or meta key. They carry item ids and choices, never a word the student saw or sent, and nothing on the page can be typed. A vote in a live class sends nothing. Admin · Teacher. 2 years.
+**What Did You Just Tell It?** (`sim_*`, stream `tell`, AA-216, WT1, 2026-12-25): the shared sim kit. Every event carries `sim: "what-did-you-just-tell-it"` and `v: "1"`; no new event or meta key. They carry item ids and choices, never a word the student saw or sent, and nothing on the page can be typed. A vote in a live class sends nothing. Jodi's voice (AA-219) sends the shared `audio_mode` unprefixed, as The Dig does. Admin · Teacher. 2 years.
 
 | Event | When, and its meta | Decision it serves |
 |---|---|---|

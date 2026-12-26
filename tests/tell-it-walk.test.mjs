@@ -6,12 +6,14 @@
 //                    cut off or scrolling sideways; each skill result is the one their Monday earned, saved and sent.
 //   keyboard         the whole lesson with focus and Enter, and focus never falls off the page.
 //   motion on        once with the animations running.
+//   Jodi's voice     every line on the screen is the clip's words; Listen, Read, Hear and the speaker; no clips, no buttons.
 //   her place        leaves in part 3 through the site nav; Home says so; "Keep going" opens part 3; done once, a replay is practice.
 //   a teacher        assigns it, sees who finished and each skill; her own look around keeps no place or answers.
 // LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member } from './helpers/live-walk.mjs';
+import { readFileSync } from 'node:fs';
+import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member, listening } from './helpers/live-walk.mjs';
 import { play, events, checksOf } from './helpers/tell-it-play.mjs';
 
 const ID = 'what-did-you-just-tell-it', URL_ = `/simulations/${ID}/`;
@@ -20,6 +22,9 @@ const WANT = { careful: { 'mon-details': 1, 'mon-enough': 1, 'mon-friends': 1 },
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
 
+const SAYS = Object.fromEntries(JSON.parse(readFileSync(new URL('../scripts/tell-it-jodi-lines.json', import.meta.url), 'utf8')).lines.map((l) => [l.id, l.text]));
+// The clip that goes with the screen says what the screen says: all of it, or what follows a number.
+const inHerWords = async (page, seen) => { const l = await page.evaluate(() => { const r = document.querySelector('#stage .sp'); return r && { id: r.dataset.line, say: document.querySelector('#say').textContent, hear: !!r.querySelector('.hear').getClientRects().length }; }); if (!l) return; assert.ok(SAYS[l.id], `a line for "${l.say}"`); assert.ok(l.say.endsWith(SAYS[l.id]), `${l.id}: the screen says "${l.say}"`); assert.ok(l.hear, `${l.id}: Hear is there`); seen?.add(l.id); };
 const record = async (uid) => (await D(`users/${uid}/module_progress/${ID}`).get()).data();
 const open = async (page) => { await page.goto(`${base}${URL_}`); await page.waitForSelector('#next'); };
 const finished = async (uid) => { await until(async () => ((await record(uid)) || {}).completed === true, 'the finish is saved'); return record(uid); };
@@ -34,6 +39,7 @@ for (const size of SIZES) {
             await open(s.page);
             await play(s.page, kind, { look: async (page, st, n) => {
                 assert.deepEqual(st.wide, [], `${kind} at ${size.width}, tap ${n}: ${st.say}`);
+                await inHerWords(page);
                 // One axe run per kind of screen: what is on it, not which words.
                 const sig = [st.cut > 0, st.k.length > 0, st.send, st.ans > 0, st.fix > 0, st.btn.join(), st.o > 0, st.seg > 0, st.end, st.title].join();
                 if (seen.has(sig)) return; seen.add(sig);
@@ -67,6 +73,30 @@ test('the whole lesson by keyboard, and once with motion on', { skip, timeout: 4
             look: async (page, st) => { if (!st.title) await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => assert.fail(`focus is lost: ${st.say} ${JSON.stringify(st)}`)); /* a screen change takes a few frames */ } });
     })(), (async () => { await open(m.page); await play(m.page, 'careful'); assert.deepEqual(firsts(await finished(m.uid)), WANT.careful); })()]);
     assert.deepEqual([k, m].flatMap((x) => x.errors), []); await Promise.all([k, m].map((x) => x.ctx.close()));
+});
+
+test("Jodi's voice: Listen, Read, Hear, the speaker, and no clips", { skip, timeout: 200000 }, async () => {
+    const CODE = `TWV${RUN}`; await D(`classrooms/${CODE}`).set({ teacherUid: 'nobody', teacherName: 'Ms. Rivera', createdAt: new Date() });
+    const [s, n] = await Promise.all([member(CODE, LAPTOP), member(CODE, LAPTOP)]), p = s.page;
+    const now = () => p.evaluate(() => { const a = document.querySelector('#jodi-audio'); return { clip: a.paused ? '' : a.src.replace(/^.*tell-it\/|-[0-9a-f]{8}\.mp3$/g, ''), saved: localStorage.getItem('aa_jodi_voice'), on: document.querySelector('.snd')?.getAttribute('aria-pressed') }; });
+    const says = (id) => until(async () => (await now()).clip === id, `she says ${id}`);
+    await listening(s); await p.goto(`${base}${URL_}`); await p.waitForSelector('#vrow:not([hidden])'); assert.equal(await p.getAttribute('[data-vv="listen"]', 'aria-pressed'), 'true');
+    // Listen: each screen says its own line, a new line stops the last, and she is quiet inside the app.
+    await p.click('#next'); await says('meet-1'); await p.click('#next'); await says('meet-2'); await p.click('#next'); await p.waitForSelector('#comp .seg'); assert.equal((await now()).clip, '', 'quiet in the chat');
+    await play(p, 'careful', { stop: (st) => /^Welcome back/.test(st.say) }); await until(async () => /^see-/.test((await now()).clip), 'she is back');
+    // The speaker stops her and is remembered; Hear still plays the line, and stops it.
+    await p.click('.snd'); assert.deepEqual(await now(), { clip: '', saved: 'read', on: 'false' });
+    await p.click('.hear'); await until(async () => /^see-/.test((await now()).clip), 'Hear plays it'); await p.click('.hear'); assert.equal((await now()).clip, '');
+    await p.click('#next'); await p.waitForSelector('#chk'); await p.waitForTimeout(300); assert.equal((await now()).clip, '', 'Read: nothing plays on its own'); await inHerWords(p);
+    await p.click('.snd'); await says('who-ask'); assert.deepEqual((await events(p)).filter((e) => e.ev === 'audio_mode').map((e) => e.meta.mode), ['read', 'listen']);
+    // The choice on the first screen, and a line that plays to its end.
+    await until(async () => ((await record(s.uid)) || {}).step === 1, 'part 1 is saved');
+    await open(p); await p.waitForSelector('#over'); await p.waitForSelector('#vrow:not([hidden])'); await p.click('[data-vv="read"]'); assert.equal((await now()).saved, 'read'); await axe(p, 'the voice choice'); await p.reload(); await p.waitForSelector('#vrow:not([hidden])'); assert.equal(await p.getAttribute('[data-vv="read"]', 'aria-pressed'), 'true');
+    await p.click('#next'); await p.waitForSelector('.hear'); await p.click('.hear'); await p.waitForSelector('.sp.talking'); await p.waitForSelector('.sp:not(.talking)', { timeout: 20000 });
+    // No clips: she is read, not heard, and nothing about sound shows.
+    await n.page.route('**/audio/tell-it/manifest.json', (r) => r.fulfill({ status: 404, body: '' })); await open(n.page); await n.page.waitForTimeout(600); assert.equal(await n.page.isVisible('#vrow'), false);
+    await n.page.click('#next'); await n.page.waitForSelector('#say'); assert.equal(await n.page.locator('.hear:visible, .snd:visible').count(), 0);
+    assert.deepEqual(s.errors, []); await Promise.all([s, n].map((x) => x.ctx.close()));
 });
 
 test('leaves in part 3 and comes back to part 3; a replay is practice', { skip, timeout: 300000 }, async () => {

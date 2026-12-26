@@ -1873,7 +1873,7 @@
     {
       "id": "what-did-you-just-tell-it",
       "name": "What Did You Just Tell It?",
-      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:98f7d7bdf111"},
+      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:66bfd07719cf"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [
@@ -1892,7 +1892,7 @@
       "eventPrefix": "sim",
       "stepsTotal": 5,
       "durationMinutes": 15,
-      "events": ["module_complete", "module_open", "present_mode", "sim_check", "sim_finish", "sim_predict", "sim_run", "sim_score", "sim_start", "step"],
+      "events": ["audio_mode", "module_complete", "module_open", "present_mode", "sim_check", "sim_finish", "sim_predict", "sim_run", "sim_score", "sim_start", "step"],
       "mastery": null,
       "evidence": [],
       "skillTags": [],

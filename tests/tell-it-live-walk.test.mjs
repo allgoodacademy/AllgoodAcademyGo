@@ -10,7 +10,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, counted, live, ballots, teacher, member, device, tap, seatSays, canLeave, boardSays, nameless, boardEnd, privateView } from './helpers/live-walk.mjs';
+import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, counted, live, ballots, teacher, member, device, tap, seatSays, canLeave, boardSays, nameless, boardEnd, privateView, listening } from './helpers/live-walk.mjs';
 import { play, events, checksOf, PRIVATE_PARTS } from './helpers/tell-it-play.mjs';
 
 const ID = 'what-did-you-just-tell-it', URL_ = `/simulations/${ID}/`, ASSIGNED = { assignedSims: [ID] };
@@ -25,6 +25,8 @@ const start = async (t) => { await t.goto(`${base}${URL_}`); await t.waitForSele
 const rec = async (uid) => { const d = (await D(`users/${uid}/module_progress/${ID}`).get()).data(); return d && { ...d, state: JSON.parse(d.state) }; };
 const draftDone = async (k, cut) => { await k.page.waitForSelector('#lob7 .seg', { timeout: 30000 }); for (const i of cut) await k.page.click(`#lob7 [data-s="${i}"]`); await k.page.click('#lob7 #back'); await seatSays(k, /You're in/); };
 const alone = (k) => k.page.waitForFunction(() => !document.documentElement.classList.contains('lk-seated') && /Monday, and it's a new app/.test((document.querySelector('#stage') || {}).textContent || ''), null, { timeout: 60000 });
+// The clip that is playing, by its file name, or ''.
+const saying = (p) => p.evaluate(() => { const a = document.querySelector('#jodi-audio'); return a.paused ? '' : a.src.split('/').pop(); });
 async function vote(code, kids, choices, round = 1) {
     await until(async () => { const r = await live(code); return r.phase === 'vote' && r.round === round; }, 'the vote is open');
     const r = await live(code), letters = choices.map((c) => 'ABCDEF'[r.order[r.stopId].indexOf(c)]);
@@ -89,19 +91,19 @@ test('thirty students at once: every count right, Monday is their own, and every
 for (const size of [LAPTOP, { width: 1000, height: 560 }, PHONE]) {
     const at = String(size.width);
     test(`the whole lesson at ${at}, axe on every screen`, { skip, timeout: 300000 }, async () => {
-        const CODE = `TL${at}${RUN}`, T = await teacher(`tell_walk_${at}`, [CODE], size, ASSIGNED), t = T.page;
+        const CODE = `TL${at}${RUN}`, T = await teacher(`tell_walk_${at}`, [CODE], size, ASSIGNED), t = T.page; await listening(T);
         const seen = async (label) => {
             await axe(t, `${label} at ${at}`); await shot(t, `live-${at}-${label.replace(/\W+/g, '-')}`);
             const cta = t.locator('#ll-foot .lk-cta').first(); if (await cta.count()) { const b = await cta.boundingBox(); assert.ok(b && b.y >= 0 && b.y + b.height <= size.height + 1 && b.x + b.width <= size.width + 1, `the main button is on screen: ${label} at ${at}`); }
             assert.deepEqual(await t.evaluate(() => [...document.querySelectorAll('#ll-board img')].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src)), []);
-            assert.equal(await t.isVisible('#ll-voice'), false, 'no recordings, so no voice button');
+            assert.equal(await t.isVisible('#ll-voice'), true, 'Jodi can be turned off');
         };
         await t.goto(`${base}/#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 });
         await t.evaluate((id) => window.agShowcase.teacherHooks().openDetail(id), ID); const dash = t.locator('#sc-detail a:has-text("Teach it live")'); await dash.waitFor(); await axe(t, `the lesson page at ${at}`); await shot(t, `live-${at}-lesson-page`);
         await dash.click(); await t.waitForSelector('#lk-go', { timeout: 30000 });
         await t.click('#lk-back'); await t.waitForSelector('#tbar [data-teach-live]'); assert.equal(await t.isVisible('#present'), true); await axe(t, `the first screen at ${at}`); await shot(t, `live-${at}-first-screen`);
         await t.click('#tbar [data-teach-live]'); await t.waitForSelector('#lk-go');
-        const s = await member(CODE, size), more = await Promise.all(Array.from({ length: 4 }, () => member(CODE, PHONE, { light: true }))), five = [s, ...more];
+        const s = await member(CODE, size), more = await Promise.all(Array.from({ length: 4 }, () => member(CODE, PHONE, { light: true }))), five = [s, ...more]; await listening(s);
         await Promise.all(five.map((k) => sit(k, CODE))); await boardSays(t, '#lk-here', '5 students aboard'); assert.match(await t.textContent('#ll-body'), /While the crew checks in, fix the message on your screen/);
         await nameless(t, 'the lobby'); await seen('lobby'); const v = await privateView(T, size); await v.says('.lv-line', '5 of 5 here'); await v.axe(`lobby at ${at}`); await v.shot(`live-${at}-private-lobby`); await s.page.waitForSelector('#lob7 .seg'); await axe(s.page, `the lobby message at ${at}`); await shot(s.page, `live-${at}-seat-lobby`);
         assert.equal(await s.page.locator('.lk-lobby img').count(), 0, 'Jodi is never in the chat app'); await draftDone(s, PRIVATE_PARTS); await axe(s.page, `the seat at ${at}`);
@@ -117,14 +119,14 @@ for (const size of [LAPTOP, { width: 1000, height: 560 }, PHONE]) {
             if (id === 'all-three') { await tap(more[0], 'A'); await v.says('.lv-line', '1 of 5 answered'); await v.axe(`vote at ${at}`); await v.secret(t); await v.shot(`live-${at}-private-vote`); }
             await vote(CODE, five, id === 'all-three' ? [best(id), others(id)[0], others(id)[1], best(id), others(id)[0]] : [best(id), best(id), best(id), best(id), others(id)[0]]); await t.click('#lk-show');
             if (id === 'all-three') { await t.waitForSelector('#lk-talk'); await seen('answers'); await t.click('#lk-talk'); await t.waitForSelector('#lk-clock'); assert.match(await t.textContent('#ll-body'), /What did the app need\?/); await seen('talk'); await t.click('#lk-again'); await vote(CODE, five, [best(id), best(id), best(id), best(id), others(id)[0]], 2); await t.click('#lk-show'); }
-            await t.waitForSelector('#lk-check'); await t.click('#lk-check'); await t.waitForSelector('#lk-next'); await seen(`${id} reveal`); await axe(s.page, `${id} answer on a device at ${at}`); if (id === 'who-reads') await shot(s.page, `live-${at}-seat-reveal`);
+            await t.waitForSelector('#lk-check'); await t.click('#lk-check'); await t.waitForSelector('#lk-next'); assert.match(await saying(t), new RegExp(`^board-${id.replace('-', '')}-`), 'the board says why'); assert.equal(await t.locator('.tl-why .hear:visible').count(), 1); await seen(`${id} reveal`); await axe(s.page, `${id} answer on a device at ${at}`); if (id === 'who-reads') await shot(s.page, `live-${at}-seat-reveal`);
             assert.equal(/What's true/.test(await t.textContent('#ll-board')), id === 'who-reads');
             await t.click('#lk-next');
         }
-        await alone(s); await seen('own pace'); await v.says('.lv-line', '0 of 5 finished'); await v.axe(`solo at ${at}`); await v.shot(`live-${at}-private-solo`); await shot(s.page, `live-${at}-seat-monday`);
+        await alone(s); assert.deepEqual([await saying(s.page), await s.page.locator('.hear:visible, .snd:visible').count()], ['', 0], 'a student in a live class hears nothing from their own device'); await seen('own pace'); await v.says('.lv-line', '0 of 5 finished'); await v.axe(`solo at ${at}`); await v.shot(`live-${at}-private-solo`); await shot(s.page, `live-${at}-seat-monday`);
         await t.click('#lk-bring'); await s.page.waitForSelector('html.lk-seated'); assert.equal(await s.page.isVisible('#stage'), false); assert.equal(await s.page.isVisible('#app'), false);
         await t.click('[data-lk="own"]'); await alone(s); await play(s.page, 'careful', { look: (p, st, n) => assert.deepEqual(st.wide, [], `alone at ${at}, tap ${n}`) }); await boardSays(t, '#lk-pace', 'Finished1'); await axe(s.page, 'the ending'); await shot(s.page, `live-${at}-seat-ending`);
-        await t.click('#lk-debrief'); await t.waitForFunction(() => /When has an app asked you/.test(document.querySelector('#ll-body').textContent)); await seen('debrief');
+        await t.click('#lk-debrief'); await t.waitForFunction(() => /When has an app asked you/.test(document.querySelector('#ll-body').textContent)); assert.match(await saying(t), /^board-debrief-/); await t.click('#ll-voice'); assert.equal(await saying(t), ''); await seen('debrief');
         await t.click('#lk-back'); await t.waitForSelector('#lk-pace'); await t.click('#lk-end'); await boardEnd(t); await seen('mission complete'); assert.match(await t.textContent('.mc-end'), /Who\? Where\? Whose\?Ask before you hit send\.On “Quiz on Friday,” 2 of you had it at first\. After talking it over, 4 did\./);
         await v.says('h3', 'Your report'); await v.axe(`report at ${at}`); await v.shot(`live-${at}-private-report`); await v.page.click('[data-lv-report]'); await v.page.waitForSelector('[data-live-class]'); assert.match(await v.page.textContent('[data-live-class]'), /2 of 5.*4 of 5/s); await v.page.close();
         await until(async () => (await ballots(CODE)).length === 0, 'the ballots are gone'); await t.click('#lk-home'); await t.waitForFunction(() => !document.documentElement.classList.contains('lk-live')); await t.waitForSelector('#stage.title');
