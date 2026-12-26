@@ -162,7 +162,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         const page = await open(w, h);
         const name = w > 1000 ? 'Maya' : 'Theo';
         await joinClass(page, name);
-        await until(async () => /Digital Decisions Challenge[\s\S]*about 10 min a topic/i.test(await page.locator('#step-joined').innerText()), 'the assignment on the joined screen');
+        await until(async () => /Digital Decisions Challenge[\s\S]*about 8 min a topic \(our estimate\)/i.test(await page.locator('#step-joined').innerText()), 'the assignment on the joined screen');
 
         // Home -> tile -> topic: two taps to the first situation.
         await home(page);
@@ -171,7 +171,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         await tile.scrollIntoViewIfNeeded(); await shot(page, `${w}-home-tile`);
         await tile.click();
         await page.waitForSelector('#sc-detail[open]');
-        assert.match(await page.locator('#sc-detail').innerText(), /About 10 min a topic/);
+        assert.match(await page.locator('#sc-detail').innerText(), /About 8 min a topic \(our estimate\)/);
         assert.deepEqual(await page.$$eval('.sc-topics a', (els) => els.map((e) => e.textContent)), TOPICS);
         await axe(page, 'the pop-up', '#sc-detail');
         await shot(page, `${w}-popup`);
@@ -186,7 +186,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         await page.goto(base + URL_);
         await page.waitForSelector('#s-start.on .tcard');
         assert.equal(await page.textContent('#start-h'), 'What would you actually do?');
-        assert.equal(await page.textContent('#startlede'), 'Pick a topic. 7 real situations, about 10 minutes.');
+        assert.equal(await page.textContent('#startlede'), 'Pick a topic. 7 real situations, about 8 minutes (our estimate).');
         assert.match(await page.innerText('#startmeta'), /Want all four\?\s+28 situations\.\s+Your place is saved\./);
         assert.equal(await page.isVisible('#startbtn'), false, 'no main button for a new student');
         assert.deepEqual(await cards(page), TOPICS.map((t) => [t, '']));

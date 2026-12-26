@@ -476,7 +476,7 @@ export const ARTICLES = [
         id: 'challenge-topics', who: 'student', group: 'Getting started', read: '15-second read',
         title: 'Do a Challenge one topic at a time',
         steps: [
-            'Open the Digital Decisions Challenge or the Real World Ready Challenge and press a topic. Each one is 7 or 8 situations, about 10 minutes.',
+            'Open the Digital Decisions Challenge or the Real World Ready Challenge and press a topic. Each one is 7 or 8 situations, about 8 to 10 minutes (our estimate).',
             'When a topic is done, go on to the next one or stop. Stopping is fine: your place is saved.',
             'When you come back, press the button to pick up where you left off. Each topic says how far you got.',
             'The full result and the badge need every topic.',

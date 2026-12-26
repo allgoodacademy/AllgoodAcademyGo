@@ -590,7 +590,7 @@
     {
       "id": "ddc",
       "name": "Digital Decisions Challenge",
-      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:dc76428a3a93"},
+      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:f313cc581ede"},
       "telemetryModule": "digital-decisions",
       "launchNames": ["Digital Decisions"],
       "topics": [
@@ -613,8 +613,8 @@
       ],
       "badgeThreshold": 68,
       "maxScore": 84,
-      "durationMinutes": 40,
-      "minutes": "About 10 min a topic",
+      "durationMinutes": 30,
+      "minutes": "About 8 min a topic (our estimate)",
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 68 },
       "evidence": [],
@@ -1873,7 +1873,7 @@
     {
       "id": "what-did-you-just-tell-it",
       "name": "What Did You Just Tell It?",
-      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:66bfd07719cf"},
+      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:6e2ec082fd9f"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [
