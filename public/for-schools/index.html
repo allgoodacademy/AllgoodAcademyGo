@@ -159,7 +159,11 @@ p code{display:inline}
 </div>
 <style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
+.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
+:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
+@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
+@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
 body.present .nav-shell.activity{display:none}
 .nav-shell,.nav-shell *{box-sizing:border-box}
 .nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
@@ -202,7 +206,7 @@ body.present .nav-shell.activity{display:none}
   .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   .nav-shell .wrap{padding-left:10px;padding-right:10px}
   .site-nav.nav{padding-left:14px;padding-right:8px}
   .site-nav .wordmark{font-size:18px}

@@ -24,6 +24,15 @@ PR description checklist line:
 
 - [ ] Help and Playbook updated for anything a teacher or student sees, or "No help changes needed" and why.
 
+## The site nav stays on every screen (NV1, AA-219, 2026-12-25)
+
+**The site nav is visible on every screen of every lesson, simulation, game, story and Challenge, first screen to last.** A student can always leave: one tap on **My dashboard**, with their place saved. (William's rule.)
+
+- It may get slimmer on a short window. It may not hide, scroll away, or be covered by a start screen, a result, a film or a dialog the lesson opens by itself.
+- Only two things may put it away, and each shows its own way out: **Present mode** (its row carries "Exit present") and **a class board or a student's live seat** (the board's End class; the seat's "Leave class").
+- `nav/nav.js` keeps the bar at the top and its height in `--site-h` (0 while it's hidden). Pin your own bar with `top: var(--site-h, 0px)`, and size a full-height screen with `calc(100dvh - var(--site-h, 0px))`.
+- `npm run test:nav-walk` plays every page in `PAGES` at three sizes and fails if the nav goes. A new module is covered as soon as it's in the registry; the test fails until it's in `PAGES` too.
+
 ## Thumbnails (TH1, 2026-12-09)
 
 Every item on the dashboard shows a thumbnail: a window into the moment the student steps into, not an icon on a tile. The rules (theme, the three tests, the safe zone, no text, no faces, brand tokens) are the **[Allgood Thumbnail Rules](https://app.notion.com/p/431ef9eef41a81c9a397e0b3e145c09b)** page in Notion (Sprint HQ).

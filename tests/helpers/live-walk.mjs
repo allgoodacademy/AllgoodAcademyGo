@@ -75,16 +75,21 @@ export async function device(size, { role = 'student', light = false } = {}) {
         return r.abort();
     });
     await ctx.route('**/js/auth-core.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
-    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); localStorage.setItem('aa_jodi_voice', 'read'); if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
+    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); if (!localStorage.getItem('walk-quiet')) { localStorage.setItem('walk-quiet', '1'); localStorage.setItem('aa_jodi_voice', 'read'); } if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'warning') warned.push(m.text()); });
     return { ctx, page, errors, warnings: () => warned };
 }
+// Jodi is off in these walks unless a test asks for her.
+export const listening = (d) => d.ctx.addInitScript(() => { try { if (localStorage.getItem('walk-quiet') === '1') { localStorage.setItem('walk-quiet', '0'); localStorage.removeItem('aa_jodi_voice'); } } catch (e) { /* about:blank */ } });
 export const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); } };
 export async function axe(page, label) {
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    // The pages' reduced-motion rule gives everything a .01ms transition, so a colour that is inherited
+    // takes a few frames to settle when the board changes between light and dark. Wait for it.
+    await page.evaluate(async () => { for (let i = 0, still = 0; i < 60 && still < 3; i++) { await new Promise((r) => requestAnimationFrame(r)); still = document.getAnimations().some((a) => a.playState === 'running' && a instanceof CSSTransition) ? 0 : still + 1; } });
     const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
     assert.deepEqual(v, [], `axe on ${label}`);
     const wide = await page.evaluate(() => { const w = document.documentElement.clientWidth; return document.documentElement.scrollWidth <= w ? [] : [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1).slice(0, 6).map((e) => `${e.tagName}#${e.id}.${e.className}`); });
@@ -103,7 +108,7 @@ export async function teacher(name, codes, size = LAPTOP, assigned = { assignedS
     const uid = `${name}_${RUN}`;
     const email = `${uid}@example.com`;
     await adminAuth.createUser({ uid, email, password: PW, emailVerified: true });
-    for (const [i, c] of codes.entries()) await D(`classrooms/${c}`).set({ teacherUid: uid, teacherName: 'Ms. Rivera', name: `Period ${i + 2}`, createdAt: new Date(Date.now() - 864e5 * (9 - i)), ...assigned });
+    for (const [i, c] of codes.entries()) await D(`classrooms/${c}`).set({ teacherUid: uid, teacherName: 'Ms. Rivera', name: `Period ${i + 2} · Digital Citizenship`, createdAt: new Date(Date.now() - 864e5 * (9 - i)), ...assigned });
     if (codes.length) await D(`teacher_free_class/${uid}`).set({ firstClassCode: codes[0], createdAt: new Date() });
     if (codes.length > 1) await D(`teacher_plans/${uid}`).set({ plan: 'pro', proUntil: new Date(Date.now() + 30 * 864e5) });
     await D(`users/${uid}`).set({ role: 'teacher', displayName: 'Ms. Rivera', email, ...(codes[0] ? { classroomCode: codes[0] } : {}), teacherConsent: { acceptedAt: new Date(), version: 'v1' } });
@@ -116,7 +121,9 @@ export async function teacher(name, codes, size = LAPTOP, assigned = { assignedS
     return { ...d, uid };
 }
 // A signed-in student on their own device, already in the class.
+let nicks = 0;
 export async function member(code, size, opts) {
+    const name = `Nick-${String(++nicks).padStart(3, '0')}`;
     const d = await device(size, opts);
     await d.page.goto(`${base}/privacy/`);
     await d.page.addScriptTag({ url: `${base}/js/auth-core.js`, type: 'module' });
@@ -124,9 +131,47 @@ export async function member(code, size, opts) {
     await d.page.evaluate(() => window.AuthCore.anonymousSessionOnly());
     const uid = await uidOf(d.page);
     await D(`users/${uid}`).set({ role: 'student', classroomCode: code }, { merge: true });
-    await D(`classroom_members/${code}_${uid}`).set({ classroomCode: code, uid, nickname: 'Student', joinedAt: new Date() });
-    return { ...d, uid };
+    await D(`classroom_members/${code}_${uid}`).set({ classroomCode: code, uid, nickname: name, joinedAt: new Date() });
+    return { ...d, uid, name };
 }
 export const tap = async (d, letter) => { await d.page.click(`.lk-opts [data-l="${letter}"]`); };
-export const seatSays = (d, re) => d.page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#lk-scr') || {}).textContent || ''), re.source, { timeout: 30000 });
+// The site nav is put away on a seat, so "Leave class" has to be there, on screen and uncovered, whatever the seat says (NV1).
+export const canLeave = async (d) => {
+    const why = await d.page.evaluate(() => {
+        const a = document.querySelector('.lk-seat .lk-leave'); if (!a) return 'no Leave class link';
+        // On their own, the seat steps aside for the lesson and the site nav is back.
+        if (a.closest('.lk-seat').hidden) return document.querySelector('.nav-shell .nav-cta').checkVisibility() ? '' : 'the seat is put away and the site nav is not back';
+        const r = a.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return r.height < 44 || r.top < 0 || r.right > innerWidth ? `Leave class is cut off or small: ${JSON.stringify(r)}` : top !== a ? 'Leave class is covered' : a.getAttribute('href') === '/' ? '' : 'Leave class goes somewhere else';
+    });
+    if (why) throw new Error(`a seat screen with no way out: ${why}`);
+};
+export const seatSays = async (d, re) => { await d.page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#lk-scr') || {}).textContent || ''), re.source, { timeout: 30000 }); await canLeave(d); };
 export const boardSays = (page, sel, text, ms = 30000) => page.waitForFunction(([s, t]) => ((document.querySelector(s) || {}).textContent || '').includes(t), [sel, text], { timeout: ms });
+
+// ---- MISSION CONTROL (AA-217) ------------------------------------------------------------------------
+// The board never shows a student's name: every nickname in these walks is Nick-<n>.
+export const nameless = async (page, label) => assert.doesNotMatch(await page.evaluate(() => document.documentElement.outerHTML), /Nick-\d/, `no name on the board: ${label}`);
+// The board's last screen, for the students: the takeaway, no report, no word about skills.
+export async function boardEnd(page) {
+    await page.waitForSelector('.mc-end');
+    const says = await page.evaluate(() => document.querySelector('.mc-end').textContent);
+    assert.match(says, /^Mission complete/); assert.match(says, /your report is in Mission Control/);
+    assert.doesNotMatch(says, /skill|Look again|First vote|Only you see/i); assert.equal(await page.locator('.lk-rep, .lk-sum').count(), 0, 'no report on the board');
+    await nameless(page, 'the end');
+}
+// The teacher's private view, a second page of the same sign-in (her phone), at Mission Control's #live.
+export async function privateView(T, size = PHONE) {
+    const page = await T.ctx.newPage(); page.setDefaultTimeout(30000); await page.setViewportSize(size);
+    page.on('pageerror', (e) => T.errors.push(`private view: ${e}`));
+    await page.goto(`${base}/#live`); await page.waitForSelector('#pane-live .lv');
+    const says = (sel, text, ms) => boardSays(page, `#pane-live ${sel}`, text, ms);
+    const rows = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#pane-live .lv-t:not(.lv-r) tbody tr')].map((r) => [r.querySelector('th').textContent, [...r.querySelectorAll('td')].map((d) => d.textContent)])));
+    // Whether, never what: none of the choices on the board, and no letter, is anywhere in it.
+    const secret = async (board) => {
+        const html = await page.evaluate(() => document.querySelector('#pane-live').innerHTML);
+        for (const w of board ? await board.locator('.lk-big li > span').allTextContents() : []) assert.ok(!html.includes(w.trim()), `the private view never says a choice: ${w}`);
+        assert.doesNotMatch(html, /picked|pick=|data-pick|>\s*[A-F]\s*</);
+    };
+    return { page, says, rows, secret, axe: (label) => axe(page, `the private view, ${label}`), shot: (name) => shot(page, name) };
+}

@@ -1,0 +1,352 @@
+{
+ "_note": "What Did You Just Tell It?: Jodi's lines (AA-219, NV1). Source of truth for the spoken text. 'text' must equal the words on the screen, HTML tags stripped. Where a line starts with a number ('You found 1 of 2.', '3 good calls out of 7...'), only the part after it is voiced. 'tag' is an eleven_v4 delivery tag: sent to ElevenLabs, never shown. 'groups': solo (a student alone) or board (the teacher's board in a live class).",
+ "voice_id": "aB4U67FJfwoHDsRCcI1A",
+ "voice_name": "Jodi v1.0",
+ "model_id": "eleven_v4",
+ "lines": [
+  {
+   "id": "meet.1",
+   "tag": "[warmly]",
+   "text": "Hey there. I want you to meet somebody. This is Jordan: tenth grade, plays guitar, biology quiz on Friday.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "meet.2",
+   "tag": "[warmly]",
+   "text": "Jordan's about to ask an AI for help. Go on and take that seat. You write by tapping words, and what you tell it is up to you.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "see.some",
+   "tag": "[thoughtful]",
+   "text": "Welcome back. You got good help in there. Here's what it got from you that it never needed.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "see.none",
+   "tag": "[proud]",
+   "text": "Welcome back. You got good help in there, and it got nothing it didn't need. That's hard to do.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "who.ask",
+   "tag": "[curious]",
+   "text": "So who could see a chat like that? Tap everyone you think. Guess first, then find out.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "who.all",
+   "tag": "[warmly]",
+   "text": "You got all three. You can't tell who reads a chat, and you can't always take it back.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "who.miss",
+   "tag": "[thoughtful]",
+   "text": "Here's the thing: you can't tell who reads a chat, and you can't always take it back.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart1.ask",
+   "tag": "[playfully]",
+   "text": "I set you up there. None of those three was a good one. Here's yours: tap each part that gives something away.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart1.missed",
+   "tag": "[encouraging]",
+   "text": "Look for the word \"missed.\" All it needed was \"Quiz me on cells.\"",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart1.over",
+   "tag": "[encouraging]",
+   "text": "You found every one. The ones marked \"Fine to send\" give nothing away. All it needed was \"Quiz me on cells.\"",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart1.all",
+   "tag": "[proud]",
+   "text": "You found them all. All it needed was \"Quiz me on cells.\"",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.ask.safe",
+   "tag": "[warmly]",
+   "text": "You picked the safe one. Here's one of the others: tap the part that gives something away.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.ask.leak",
+   "tag": "[thoughtful]",
+   "text": "This one is sneaky, because some of it is fine. Tap each part that gives something away.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.safe.missed",
+   "tag": "[encouraging]",
+   "text": "Look for the word \"missed.\" Little details hide in normal sentences.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.safe.over",
+   "tag": "[encouraging]",
+   "text": "You found every one. The ones marked \"Fine to send\" give nothing away. Little details hide in normal sentences.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.safe.one",
+   "tag": "[proud]",
+   "text": "You found it. Little details hide in normal sentences.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.leak.missed",
+   "tag": "[encouraging]",
+   "text": "Look for the word \"missed.\" The safe one was about why the character lies.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.leak.over",
+   "tag": "[encouraging]",
+   "text": "You found every one. The ones marked \"Fine to send\" give nothing away. The safe one was about why the character lies.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.leak.one",
+   "tag": "[proud]",
+   "text": "You found it. The safe one was about why the character lies.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "apart2.leak.all",
+   "tag": "[proud]",
+   "text": "You found them all. The safe one was about why the character lies.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "thu.open",
+   "tag": "[warmly]",
+   "text": "It's Thursday. Write whatever you want this time. If something slips out, I'll stop you before it sends.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "thu.hang",
+   "tag": "[gently]",
+   "text": "Hang on a second. Who, where, whose. Does it need this?",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "thu.kept",
+   "tag": "[curious]",
+   "text": "You kept some of that in. Look at the recipe: did any of it change the cookies?",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "thu.fixed",
+   "tag": "[warmly]",
+   "text": "You got your recipe, and it didn't need an address or a phone number. Same help, less you.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "thu.clean",
+   "tag": "[proud]",
+   "text": "I didn't have to stop you once. If you do need to mention somebody, \"someone's allergic\" works as well as a name.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "mon.open",
+   "tag": "[encouraging]",
+   "text": "Monday, and it's a new app. This one is all you. I won't stop you.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "why.ask",
+   "tag": "[curious]",
+   "text": "One more, and this one is just you and me. An app asks where you live. Why leave it out?",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "why.need",
+   "tag": "[proud]",
+   "text": "That's it. It never needed it, and you can't always take it back.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "why.policy",
+   "tag": "[thoughtful]",
+   "text": "A policy can change, and it's hard to check. If the app doesn't need it, you don't have to wonder.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "why.del",
+   "tag": "[thoughtful]",
+   "text": "Deleting may not erase it. Leaving it out always works.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "why.street",
+   "tag": "[warmly]",
+   "text": "It would understand just fine. The thing is, it never needed it.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "end.traded",
+   "tag": "[encouraging]",
+   "text": "You cut more private parts the second time. You also cut some things it needed to help you. The list below shows the ones to look at again.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "end.all",
+   "tag": "[proud]",
+   "text": "All 7, both times. You came in knowing how to spot these.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "end.clean",
+   "tag": "[proud]",
+   "text": "Not one slipped by.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "end.look",
+   "tag": "[encouraging]",
+   "text": "The list below shows the ones to look at again.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "end.harder",
+   "tag": "[encouraging]",
+   "text": "The second message was trickier for you. The list below shows the ones to look at again.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "again.traded",
+   "tag": "[encouraging]",
+   "text": "Good practice. You cut more private parts the second time. You also cut some things it needed to help you. The list below shows the ones to look at again.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "again.all",
+   "tag": "[proud]",
+   "text": "Good practice. All 7, both times. You came in knowing how to spot these.",
+   "groups": [
+    "solo"
+   ]
+  },
+  {
+   "id": "board.allthree",
+   "tag": "[thoughtful]",
+   "text": "All three give something away: where to find you, who you are, or whose face is in the photo. All it needed was \"Quiz me on cells.\"",
+   "groups": [
+    "board"
+   ]
+  },
+  {
+   "id": "board.whoreads",
+   "tag": "[thoughtful]",
+   "text": "At some companies, people read some chats. School accounts can have stricter rules. You can't tell which chats get read, and deleting one may not erase it.",
+   "groups": [
+    "board"
+   ]
+  },
+  {
+   "id": "board.onesafe",
+   "tag": "[warmly]",
+   "text": "It says plenty about the essay and nothing about Jordan. The others slip in a teacher and a room, or a username.",
+   "groups": [
+    "board"
+   ]
+  },
+  {
+   "id": "board.friend",
+   "tag": "[warmly]",
+   "text": "You get the same advice, and Maya's name and words stay hers. \"A friend\" works every time.",
+   "groups": [
+    "board"
+   ]
+  },
+  {
+   "id": "board.debrief",
+   "tag": "[warmly]",
+   "text": "Before you hit send, ask: Who? Where? Whose? Does it need this?",
+   "groups": [
+    "board"
+   ]
+  }
+ ]
+}

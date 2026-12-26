@@ -91,7 +91,7 @@ function mountShowcase() {
     host.innerHTML = `<div class="mcx sc-mcx" data-teacher>
         <div id="class-banner"></div>
         <div id="confirm-email" hidden></div>
-        <nav class="sc-ctabs" aria-label="Class sections">${sub.map(([v, l]) => `<a class="sc-chip" href="#${v}" data-sc-view="${v}">${l}${v === 'students' ? '<span class="n" id="cnt-students"></span>' : ''}</a>`).join('')}</nav>
+        <nav class="sc-ctabs" aria-label="Class sections"><a class="sc-chip" id="chip-live" href="#live" data-sc-view="live" hidden>Live now</a>${sub.map(([v, l]) => `<a class="sc-chip" href="#${v}" data-sc-view="${v}">${l}${v === 'students' ? '<span class="n" id="cnt-students"></span>' : ''}</a>`).join('')}</nav>
         <section class="sc-cpane" data-pane="class" aria-labelledby="cls-title">
           <h2 class="sr" id="cls-title" tabindex="-1">Overview</h2>
           <p class="sub" id="cls-sub"></p>
@@ -117,6 +117,10 @@ function mountShowcase() {
           <h2 class="sr" id="gd-title" tabindex="-1">Teacher guides</h2>
           <p class="sub">Facilitator guides for the Lab Packs, simulations and historias.</p>
           <div id="pane-guides"></div>
+        </section>
+        <section class="sc-cpane" data-pane="live" aria-labelledby="lv-title" hidden>
+          <h2 class="sr" id="lv-title" tabindex="-1">Live now</h2>
+          <div id="pane-live"></div>
         </section>
       </div>`;
 }
@@ -422,12 +426,12 @@ document.addEventListener('visibilitychange', () => {
 // overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
 // mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
 // screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js), mc:restart (Start
-// a new semester, AA-185; /dashboard/restart.js).
+// a new semester, AA-185; /dashboard/restart.js), mc:live (the private view of a live lesson, AA-217).
 let tabView = null;          // the Class tab's own view, to go back to when an overlay closes
 function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
 }
-const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', guides: 'mc:guides' };
+const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', guides: 'mc:guides', live: 'mc:live' };
 function viewOfTab(tab) {
     // The Reports list with the Skills card at its top is its own view (AA-130), so Insider can
     // count Skills views; a drill-down keeps the view it was opened from.
@@ -655,6 +659,7 @@ async function load() {
     const [plan, classes] = await Promise.all([readPlan(user.uid), readClasses(user.uid, state.code, state.classroom)]);
     state.plan = plan;
     state.classes = classes;
+    followLive();
     state.marker = await readMarker(user.uid);
     state.readOnly = !state.plan.pro && state.marker != null && state.marker.firstClassCode !== state.code;
     if (state.plan.pro) recordProUse(['lastMissionControlAt', ...(state.marker && state.marker.firstClassCode !== state.code ? ['lastProClassAt'] : [])]);
@@ -732,12 +737,7 @@ async function load() {
     // Teach it live (AA-188): the counts each live class left, newest first. No student is in them.
     // The newest 20 only, so the read never grows with the year.
     state.liveClasses = [];
-    try {
-        const lSnap = await getDocs(query(collection(db, 'artifacts', appId, 'classrooms', state.code, 'live_results'), orderBy('createdAt', 'desc'), limit(20)));
-        state.liveClasses = lSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (e) {
-        console.warn('[Mission Control] live classes unavailable', e && e.code);
-    }
+    await readLiveClasses();
 
     // Postcard rubric taps (Embarque → Aduana, flag on only): the teacher's own notes on a
     // postcard written on paper or in Google Classroom. Only the taps are stored.
@@ -804,6 +804,14 @@ function assignmentFor(uid) {
     return assignmentForStudent(state.classroom || {}, state.extrasByUid[uid] || null, MODULE_DATA);
 }
 
+async function readLiveClasses() {
+    try {
+        const lSnap = await getDocs(query(collection(db, 'artifacts', appId, 'classrooms', state.code, 'live_results'), orderBy('createdAt', 'desc'), limit(20)));
+        state.liveClasses = lSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+        console.warn('[Mission Control] live classes unavailable', e && e.code);
+    }
+}
 async function readClassSummary(code) {
     try {
         const snap = await getDoc(doc(db, 'artifacts', appId, 'class_summary', code));
@@ -1369,8 +1377,8 @@ async function openLinkedCode() {
    catalog there, exactly as the Assign tab did. setTab() keeps its old names so the moved
    code below still says what it means.
    ═════════════════════════════════════════════════════════════════════════════ */
-const VIEW_OF_TAB = { overview: 'class', assign: 'class', students: 'students', reports: 'reports', guides: 'guides' };
-const DEFAULT_TAB = { class: 'overview', students: 'students', reports: 'reports', guides: 'guides' };
+const VIEW_OF_TAB = { overview: 'class', assign: 'class', students: 'students', reports: 'reports', guides: 'guides', live: 'live' };
+const DEFAULT_TAB = { class: 'overview', students: 'students', reports: 'reports', guides: 'guides', live: 'live' };
 let api = null;          // the dashboard's hooks (showView, renderCatalog), set by start()
 let navigatingTo = null; // the tab setTab() asked for, while the dashboard switches view
 function setTab(tab, { focus = false } = {}) {
@@ -1386,11 +1394,15 @@ function setTab(tab, { focus = false } = {}) {
 // last drill-down); setTab() lands where it asked.
 function renderView(view) {
     if (!DEFAULT_TAB[view]) return;
+    if (view === 'live' && !liveOn()) view = 'class';
     showPane(view);
+    showLiveChip();
     let tab = navigatingTo && VIEW_OF_TAB[navigatingTo] === view ? navigatingTo : DEFAULT_TAB[view];
     if (!navigatingTo && view === 'reports') state.drillId = null;
     state.tab = tab;
     tabView = viewOfTab(tab);
+    // The private view needs only her classes, so it doesn't wait for the class to load.
+    if (view === 'live' && liveV) liveV.open();
     if (!state.code) return;   // still loading: load() renders (and reports the view) when it is done
     renderTab(tab);
     tabView = viewOfTab(tab);  // after drawing: the Reports list knows now whether it shows Skills
@@ -1404,6 +1416,31 @@ function showPane(view) {
     document.querySelectorAll('.sc-ctabs [data-sc-view]').forEach((a) => {
         if (a.dataset.scView === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+}
+/* THE PRIVATE VIEW OF A LIVE LESSON (AA-217): ./live-view.js, loaded once her classes are known. Its
+   chip shows while a class is live, and while the view is open. It never puts a name in an event. */
+let liveV = null, liveLoading = null;
+const liveOn = () => { const g = window.AG_CONFIG; return !!(g && g.missionControlFor && g.missionControlFor(state.user || auth.currentUser)); };
+function showLiveChip() { $('chip-live').hidden = !(liveV && liveV.live.length) && !(liveOn() && location.hash === '#live'); }
+async function followLive() {
+    if (!liveOn()) return;
+    try {
+        liveLoading = liveLoading || import('./live-view.js').then((m) => m.mountLive($('pane-live'), {
+            cap: (list) => capRoster(list, { limit: FREE_STUDENT_LIMIT, pro: state.plan.pro }),
+            stopsOf: (lesson) => ((state.registryById && state.registryById.get(lesson)) || {}).liveStops || [],
+            onList() { showLiveChip(); window.dispatchEvent(new CustomEvent('ag:live')); },
+            async openReport(code, lesson) {
+                if (state.code !== code) await switchClass(code);
+                if (state.code !== code) return;
+                await readLiveClasses();
+                window.agTeacher.openReport(lesson);
+            },
+        }));
+        liveV = await liveLoading;
+        liveV.classes(state.classes.map((c) => ({ code: c.code, name: className(c) })));
+        if (location.hash === '#live') liveV.open();
+        showLiveChip();
+    } catch (e) { liveLoading = null; console.warn('[Mission Control] the live view did not load', e); }
 }
 function scrollTop() {
     const main = MAIN();
@@ -3463,6 +3500,8 @@ function publishApi() {
         get pro() { return !!state.plan.pro; },
         get readOnly() { return !!state.readOnly; },
         get hiddenCount() { return state.hiddenCount || 0; },
+        // Her classes that are live now (AA-217), for Home's card. [] while the switch is off.
+        get live() { return liveV ? liveV.live : []; },
         // Students as the Showcase shows them: a name and initials, never a face.
         get students() { return state.students.map((s) => ({ uid: s.uid, name: s.name, initials: initialsOf(s.name) })); },
         checkIns() {

@@ -30,6 +30,17 @@ there is no startup / power-up screen: the content is the first thing on the pag
 - [ ] The header has no sign-in button. Where older modules had one, there is a "My
   progress" link to `/dashboard/` instead.
 
+## The site nav stays (NV1, AA-219)
+
+- [ ] The page is in `nav/nav.js` `PAGES` with `activity: true`, and `npm run build:nav` has written the nav in.
+- [ ] The nav is on screen on **every screen, first to last** (rule in `CONTRIBUTING.md`): no `display:none` while playing,
+  no full-screen layer over it. Bars of your own sit at `top: var(--site-h, 0px)`; full-height screens are
+  `calc(100dvh - var(--site-h, 0px))`; a scroll to the top of a step leaves room for both.
+- [ ] Nothing is cut off under it at 1366x650, 1000x560 and 390x844.
+- [ ] My dashboard, pressed in the middle of the lesson, goes to `/`, and coming back lands in the same place.
+- [ ] `NAV_ONLY=<folder> npm run test:nav-walk` passes. If its student can't play your page by tapping, teach
+  `tests/helpers/nav-walk.mjs` the new control; don't add the page to `CANNOT_PLAY`.
+
 ## Registry registration
 
 - [ ] Add an entry to **`public/data/modules-registry.json`** (`id`, `name`, `type`, `pack`,

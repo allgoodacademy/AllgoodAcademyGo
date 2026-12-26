@@ -105,7 +105,8 @@ test("William's wrap-screen copy (AA-63)", () => {
 
 // The warm-up wall (AA-221): every warm-up state with Red Mesa right and not yet prints William's exact words.
 test('before and after: 5 warm-up states x Red Mesa right and not yet', () => {
-    const lines = new Function(`${fnSource('warmLines')}\nreturn warmLines;`)();
+    const said = pageValue('WARM'), raw = new Function(`${fnSource('warmLines')}\nreturn warmLines;`)();
+    const lines = (w, mesa) => { const l = raw(w, mesa); return { ...l, jodi: said[l.jodi] }; };   // the id's words, as the box shows them
     const AT = 'At the start, on the warm-up wall: ';
     const TOP = `${AT}you started at the top. Most people read a wall like a page, top to bottom.`, THICK = `${AT}you picked the thickest layer as the oldest. Thick doesn't mean old.`;
     const SWITCH = "That's the switch scientists make. Rock reads from the bottom up, and now you read it that way too.";
@@ -131,7 +132,7 @@ test('the warm-up in a saved place: read back only when it is the three layers',
 });
 test('the debrief: Case 1\'s own counts, one box or two, or none', () => {
     const at = PAGE.indexOf('debrief:function(counts){'), end = PAGE.indexOf('  say:function(t)', at);
-    const { debrief } = new Function('JODI', `return {${PAGE.slice(at, end).trim().replace(/,$/, '')}};`)({ happy: 'x' });
+    const { debrief } = new Function('JODI', 'DEBRIEF_SEND', 'hearBtn', `return {${PAGE.slice(at, end).trim().replace(/,$/, '')}};`)({ happy: 'x' }, pageValue('DEBRIEF_SEND'), () => '');
     const boxes = (c) => [...debrief(c).matchAll(/<div class="dbv">(.*?)<\/div><\/div>/g)].map((m) => strip(m[1].replace(/<\/div>/g, ' | ')));
     assert.deepEqual(boxes({ meet: { r1: { same: 3, no: 1, cliff: 1, cant: 0 }, r2: { same: 1, no: 5 } } }), ['First vote1 of 5 read the rock right | After talking5 of 6 read the rock right']);
     assert.deepEqual(boxes({ meet: { r1: { no: 9, same: 1 }, hands: [1] } }), ['9 of 10 read the rock right']);
@@ -161,7 +162,7 @@ test('the page\'s own CSS leaves the generated nav alone', () => {
 });
 
 // ── Jodi's voice (AA-83) ─────────────────────────────────────────────────────────────────────
-// scripts/dig-jodi-lines.json is the source of the 26 lines. Every line's text must be on the
+// scripts/dig-jodi-lines.json is the source of the 32 lines. Every line's text must be on the
 // page word for word (HTML tags stripped), every id must have a hashed clip in the manifest, and
 // the groups that hear a Case setup on their own must match the lines file.
 const LINES = JSON.parse(fs.readFileSync(new URL('../scripts/dig-jodi-lines.json', import.meta.url), 'utf8'));
@@ -196,12 +197,14 @@ CASES.forEach((c, k) => {
     onPage[`c${k + 1}.miss`] = strip(c.miss);
 });
 onPage['mesa.all'] = MESA.all; onPage['mesa.some'] = MESA.some;
+for (const [k, text] of Object.entries(pageValue('WARM'))) onPage[`warm.${k}`] = text;
+onPage['debrief.send'] = pageValue('DEBRIEF_SEND');
 onPage['wrap.send'] = `${WRAP_HEAD} ${WRAP_SEND}`;
 
-test('voice: the lines file is Jodi v1.0, 26 lines, each with a tag and groups', () => {
+test('voice: the lines file is Jodi v1.0, 32 lines, each with a tag and groups', () => {
     assert.equal(LINES.voice_id, 'aB4U67FJfwoHDsRCcI1A');
     assert.equal(LINES.model_id, 'eleven_v4');
-    assert.equal(LINES.lines.length, 26);
+    assert.equal(LINES.lines.length, 32);
     for (const l of LINES.lines) {
         assert.match(l.tag, /^\[[a-z ]+\]$/, `${l.id}: a delivery tag`);
         assert.ok(l.groups.length && l.groups.every((g) => ['explorer', 'builder', 'mixed'].includes(g)), `${l.id}: groups`);
@@ -214,8 +217,8 @@ test('voice: every line\'s text is on the page word for word', () => {
     // The hook card keeps its question; the intro film's first caption is intro.1.
     assert.ok(PAGE.includes('<p>Could a T. rex have fought a Stegosaurus?</p>'));
     assert.equal(SHOTS[0].line, 'intro.1');
-    // The page's own id list (what it accepts from the manifest) is the same 26.
-    const ids = new Function('SHOTS', 'CASES', `${fnSource('voiceIds')}\nreturn voiceIds();`)(SHOTS, CASES);
+    // The page's own id list (what it accepts from the manifest) is the same 32.
+    const ids = new Function('SHOTS', 'CASES', 'WARM', `${fnSource('voiceIds')}\nreturn voiceIds();`)(SHOTS, CASES, pageValue('WARM'));
     assert.deepEqual([...ids].sort(), LINES.lines.map((l) => l.id).sort());
 });
 

@@ -16,7 +16,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { skip, setUp, tearDown, base, db, APP, LAPTOP, RUN, D, device, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots } from './helpers/live-walk.mjs';
+import { skip, setUp, tearDown, base, db, APP, LAPTOP, RUN, D, device, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots, nameless, boardEnd, privateView } from './helpers/live-walk.mjs';
 import { pick, next } from './helpers/lab-walk.mjs';
 
 const TABLET = { width: 1024, height: 768 }, PHONE = { width: 390, height: 844 };
@@ -76,7 +76,8 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
         await open(t); await t.click('.ll-spot [data-teach-live]'); await t.waitForSelector('#lk-go');
         const early = kids.slice(0, 29);
         await Promise.all(early.map((k) => sit(k, CODE)));
-        await boardSays(t, '#lk-here', '29 students are here');
+        await boardSays(t, '#lk-here', '29 students aboard');
+        const v = await privateView(T); await v.says('.lv-line', '29 of 30 here'); await v.says('.lv-wait', `Not here yet, 1: ${kids[29].name}`);
         await t.click('#lk-go'); await t.click('#ll-film-go'); await act(t, 'c2');
         // Case 2: one drops off with their vote in, one joins late, and the teacher's page reloads mid-vote.
         const [w1, w2] = others('c2'), c2 = kids.map((k, i) => (i % 2 ? w1 : best('c2')));
@@ -84,6 +85,7 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
         await kids[7].ctx.setOffline(true); await seatSays(kids[7], /Reconnecting/);
         await sit(kids[29], CODE); await kids[29].page.waitForSelector('.lk-opts');
         await boardSays(t, '#lk-n', '29 of 30 answered');
+        await v.says('.lv-wait', `Waiting on 1: ${kids[29].name}`); await v.secret(t); await nameless(t, 'the first vote');
         await t.reload(); await boardSays(t, '#lk-n', '29 of 30 answered');
         let r = await live(CODE); await tap(kids[29], 'ABC'[r.order.c2.indexOf(c2[29])]); await boardSays(t, '#lk-n', '30 of 30 answered');
         await t.click('#lk-show'); await t.waitForSelector('#lk-talk'); r = await counted(CODE, 'c2', 'r1');
@@ -116,7 +118,9 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
         const own = async (k, i) => { await shown(k.page, 6); await pick(k.page, 'c6', { v: L.c6[i % 3] }); await next(k.page, 6); };
         for (let i = 0; i < N; i += 10) await Promise.all(kids.slice(i, i + 10).map((k, j) => own(k, i + j)));
         await boardSays(t, '#lk-pace', 'Finished30', 90000);
-        await t.click('#lk-end'); await t.waitForSelector('.lk-rep');
+        await v.says('.lv-wait', 'Everyone here has finished'); await v.secret(); await nameless(t, 'solo');
+        { const all = await v.rows(); assert.equal(Object.keys(all).length, 30); for (const k of kids) assert.deepEqual(all[k.name], ['✓Answered', '✓Answered', '✓Answered', '✓Answered', 'Finished']); }
+        await t.click('#lk-end'); await boardEnd(t); await v.says('.lv-r', `${stopOf('c2').title}15 of 30, then 25 of 30`);
         await until(async () => (await ballots(CODE)).length === 0, 'every ballot is deleted at the end');
         const kept = (await D(`classrooms/${CODE}/live_results/${run}`).get()).data();
         assert.equal(kept.here, 30); assert.deepEqual(Object.keys(kept.counts).sort(), STOPS);
@@ -160,8 +164,8 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
             await t.click(`${pop} >> text=Restart Lab`); assert.equal(await t.isVisible('.ll-spot [data-teach-live]'), true);
             await t.click('.ll-spot [data-teach-live]'); await t.waitForSelector('#lk-go');
             const s = await member(CODE, size), more = await Promise.all(Array.from({ length: 4 }, () => member(CODE, PHONE, { light: true }))), five = [s, ...more];
-            await Promise.all(five.map((k) => sit(k, CODE))); await boardSays(t, '#lk-here', '5 students are here');
-            await seen('lobby'); await axe(s.page, `the seat at ${at}`);
+            await Promise.all(five.map((k) => sit(k, CODE))); await boardSays(t, '#lk-here', '5 students aboard');
+            await nameless(t, 'the lobby'); await seen('lobby'); const v = await privateView(T, size); await v.says('.lv-line', '5 of 5 here'); await axe(s.page, `the seat at ${at}`);
             await t.click('#lk-go'); await t.waitForSelector('#ll-film-go'); await seen('case 1');
             assert.match(await t.textContent('#ll-body'), /First, be honest:.*No vote and no hands/s);
             assert.equal(await t.locator('#ll-body button:not(.hear), #ll-body input').count(), 0, 'Case 1 asks and nothing takes an answer');
@@ -209,8 +213,8 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
             assert.match(await s.page.textContent('#end-jodi'), /So\./); assert.doesNotMatch(await s.page.textContent('#end-jodi'), /you told me/);
             await boardSays(t, '#lk-pace', 'Finished1'); await t.click('#lk-debrief'); await t.waitForFunction(() => /What you practiced/.test(document.querySelector('#ll-body').textContent)); await seen('debrief');
             assert.equal(await t.locator('#ll-body .prints li').count(), await t.locator('#page-7 .prints li').count()); assert.doesNotMatch(await t.textContent('#ll-board'), /988|you told me/);
-            await t.click('#lk-back'); await t.waitForSelector('#lk-pace'); await t.click('#lk-end'); await t.waitForSelector('.lk-rep'); await seen('report');
-            const rows = await t.locator('.lk-sum tbody tr').allTextContents(); assert.equal(rows.length, 4); assert.ok(rows[0].startsWith(`${stopOf('c2').title}2 of 54 of 5`), rows[0]);
+            await t.click('#lk-back'); await t.waitForSelector('#lk-pace'); await t.click('#lk-end'); await boardEnd(t); await seen('mission complete'); await v.says('h3', 'Your report'); await v.axe(`report at ${at}`);
+            const rows = await v.page.locator('.lv-r tbody tr').allTextContents(); assert.equal(rows.length, 4); assert.ok(rows[0].startsWith(`${stopOf('c2').title}2 of 5, then 4 of 5`), rows[0]); await v.page.close();
             await until(async () => (await ballots(CODE)).length === 0, 'the ballots are gone');
             await t.click('#lk-home'); await t.waitForFunction(() => !document.documentElement.classList.contains('lk-live')); assert.equal(await t.isVisible('#gb'), true);
             // The board never touched the teacher's own lab.
@@ -240,15 +244,15 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
             await boardSays(p, '#lk-n', '17 hands'); await p.click('#lk-show'); await p.click('#lk-check'); await p.waitForSelector('#lk-next');
         };
         for (const id of STOPS) { await hands(h, id); if (id !== 'c5') await h.click('#lk-next'); }
-        await h.click('[data-lk="end"]'); await h.waitForSelector('.lk-rep');
-        assert.equal(((await h.textContent('.lk-sum')).match(/14 of 17/g) || []).length, 4);
+        const hv = await privateView(Q); await hv.says('.lv-note', 'counted by hands'); await h.click('[data-lk="end"]'); await boardEnd(h); await hv.says('.lv-r', '14 of 17');
+        assert.equal(((await hv.page.textContent('.lv-r')).match(/14 of 17/g) || []).length, 4);
         // `worked` did Cases 1 and 2 before class, the ordinary way.
         const wp = worked.page; await wp.locator('#page-1 [data-v="kinda"]').click(); await next(wp, 1);
         for (let i = 0; i < 6 && !(await wp.locator('#page-2 .opts').isVisible()); i++) await wp.locator('#page-2 [data-rev]:not(.on)').first().click();
         await pick(wp, 'c2', { v: others('c2')[0] }); await next(wp, 2); await until(async () => (await place(worked.uid))?.highestUnlocked === 2, 'their own place');
         await open(t); await t.click('.ll-spot [data-teach-live]'); await t.waitForSelector('#lk-go');
         for (const k of [worked, neu]) await sit(k, CODE);
-        await boardSays(t, '#lk-here', '2 students are here'); await t.click('#lk-go'); await t.click('#ll-film-go');
+        await boardSays(t, '#lk-here', '2 students aboard'); await t.click('#lk-go'); await t.click('#ll-film-go');
         await hands(t, 'c2'); await t.click('#lk-next'); await hands(t, 'c3');
         await until(async () => (await place(neu.uid))?.state.live?.length === 2, 'the place is saved'); await t.click('#lk-next'); await t.waitForFunction(() => /Case 4/.test(document.querySelector('#ll-body').textContent));
         // Their own pace in the middle, then everyone back to the same step.
@@ -257,7 +261,7 @@ for (const [ID, L] of Object.entries(LABS).filter(([id]) => !only || id === only
         await t.click('[data-lk="own"]'); for (const k of [worked, neu]) await shown(k.page, 4);
         const p = await place(worked.uid); assert.deepEqual(p.state.answers, { c1: 'kinda', c2: others('c2')[0] }, 'their own answers are kept'); assert.equal(p.creditStory, 'kinda');
         assert.deepEqual(await wp.evaluate(() => [...document.querySelectorAll('.with-class')].map((x) => x.id)), ['page-3'], 'the Cases they did alone still show their own work');
-        await t.click('[data-lk="end"]'); await t.waitForSelector('.lk-rep');
+        await t.click('[data-lk="end"]'); await boardEnd(t);
         // Home, and back later: the same place. Then Restart: nothing of the class's stays.
         const np = neu.page; await np.goto(`${base}${LAB}`); await np.waitForFunction(() => !document.getElementById('page-4').hidden); assert.equal(await np.locator('.with-class').count(), 3); await axe(np, 'back later');
         assert.deepEqual(await attempts(neu.uid), {});

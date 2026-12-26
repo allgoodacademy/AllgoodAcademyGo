@@ -307,6 +307,11 @@ test('a teacher, presenting or not, and a teacher preview: nothing saved, nothin
         await guess(t.page, 'first');
         await t.page.waitForTimeout(1500);
         assert.equal(await placeOf(uid), undefined, `${url} saves nothing`);
+        if (!url.endsWith('#present')) continue;
+        // On a board there is no before-and-after box, so Jodi's older Red Mesa line is still hers to say (AA-221).
+        await t.page.click('#next'); for (const id of ['log', 'sea', 'gone', 'cut']) { await guess(t.page, id); await t.page.click('#next'); }
+        await redMesa(t.page);
+        assert.equal(await t.page.locator('.ba').count(), 0); assert.match(await t.page.textContent('#pbody'), /top to bottom, with no help/);
     }
     assert.deepEqual(t.errors, []);
     await t.ctx.close();
@@ -360,6 +365,13 @@ for (const size of SIZES) test(`${size.width}: the warm-up wall shows once befor
     assert.deepEqual(await line(page), ["At the start, on the warm-up wall: you picked the thickest layer as the oldest. Thick doesn't mean old.", 'On Red Mesa: you started at the bottom and got all four in order.']);
     await until(async () => (await placeOf(uid)).completed === true, 'finished');
     assert.deepEqual((await placeOf(uid)).state.warm, ['green', 'gray', 'tan']);
+    // One Jodi's take, the box's own. Her older line ("top to bottom") is not shown and not played, even with her voice on.
+    const played = []; page.on('request', (r) => { const m = /the-dig\/((?:mesa|warm)-[a-z]+)-/.exec(r.url()); if (m) played.push(m[1]); });
+    const takes = () => page.$$eval('#pbody .jodi p', (p) => p.map((x) => x.textContent));
+    assert.deepEqual([(await takes()).length, /top to bottom, with no help/.test(await page.textContent('#pbody'))], [1, false]);
+    await page.click('#voice'); assert.equal(await page.getAttribute('#voice', 'aria-pressed'), 'true');
+    await until(async () => played.length, 'the box\'s own line plays'); await page.waitForTimeout(600); assert.deepEqual([...new Set(played)], ['warm-switch']);
+    assert.deepEqual(await page.$$eval('#pbody .hear', (b) => b.map((x) => x.dataset.line)), ['warm.switch']);
     // Kept to herself: no event and no session says it.
     const evs = (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((d) => JSON.stringify(d.data())).join('');
     assert.doesNotMatch(evs + JSON.stringify(await sessionsOf(uid)), /warm|"tan"|"gray"/);
@@ -371,6 +383,12 @@ for (const size of SIZES) test(`${size.width}: the warm-up wall shows once befor
     await page.click('#cn'); await page.check('input[name=g][value="layers"]', { force: true }); await page.click('#cn');
     await page.waitForSelector('#fin');
     assert.equal((await line(page))[1], 'On Red Mesa: not yet. Try it again, starting at the bottom.');
+    // Not a perfect read: her other line has no clash, so it stays, and plays.
+    assert.equal((await takes()).length, 2); await until(async () => played.includes('warm-notyet'), 'the box\'s line plays by itself');
+    assert.deepEqual(await page.$$eval('#pbody .hear', (b) => b.map((x) => x.dataset.line)), ['warm.notyet', 'mesa.some']);
+    await page.click('.hear[data-line="mesa.some"]'); await until(async () => played.includes('mesa-some'), 'her other line plays'); assert.ok(!played.includes('mesa-all'));
+    // Back to Read: the same screen says nothing by itself.
+    await page.click('#voice'); played.length = 0; await page.click('#again'); await redMesa(page); await page.waitForTimeout(600); assert.deepEqual(played, []);
     // A finished dig opened again: the wall is not asked twice.
     await page.goto(base + DIG); await stillAtStart(page);
     await page.click('#go'); await page.click('#filmgo'); await onCase(page, 1);

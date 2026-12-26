@@ -24,5 +24,11 @@
  "c6.miss": "/assets/audio/the-dig/c6-miss-23b8273f.mp3",
  "mesa.all": "/assets/audio/the-dig/mesa-all-c7e06117.mp3",
  "mesa.some": "/assets/audio/the-dig/mesa-some-c298073f.mp3",
+ "warm.none": "/assets/audio/the-dig/warm-none-0a8f9b17.mp3",
+ "warm.both": "/assets/audio/the-dig/warm-both-7ac04154.mp3",
+ "warm.switch": "/assets/audio/the-dig/warm-switch-6c929e2e.mp3",
+ "warm.middle": "/assets/audio/the-dig/warm-middle-05874573.mp3",
+ "warm.notyet": "/assets/audio/the-dig/warm-notyet-7efe17d6.mp3",
+ "debrief.send": "/assets/audio/the-dig/debrief-send-e394eec4.mp3",
  "wrap.send": "/assets/audio/the-dig/wrap-send-e3c6cce6.mp3"
 }

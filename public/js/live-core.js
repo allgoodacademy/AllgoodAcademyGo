@@ -146,6 +146,59 @@ export function reportRows(counts, stops) {
     const again = rows.length ? rows.reduce((a, b) => (b.share < a.share ? b : a)) : null;
     return { rows, again: again && again.share < 1 ? again : null };
 }
+// The vote that moved most after talking, for the board's last screen (AA-217): counts of the class. Null when none went up.
+export function bestMove(rows) {
+    const up = rows.filter((r) => r.second && r.second.hit > r.first.hit);
+    return up.length ? up.reduce((a, b) => (b.second.hit - b.first.hit > a.second.hit - a.first.hit ? b : a)) : null;
+}
+
+// A title inside quotes, with the comma or full stop that follows it: “Quiz on Friday,” but “Which came first?”
+export const quoted = (title, mark) => `“${title}${/[.?!]$/.test(title) ? '' : mark}”`;
+
+// ---- Mission Control (AA-217, WT2) -----------------------------------------------------------
+// The track along the top of the board: Join, each vote, Solo, Debrief. `view` is 'debrief' while the lesson's
+// ending plays (the record still says 'own'). A vote the class skipped is never shown as done.
+export function trackOf(rec, view = '') {
+    const p = rec.phase, n = rec.stops.length;
+    const now = p === 'end' || view === 'debrief' ? n + 2 : p === 'own' ? n + 1 : p === 'lobby' || (p === 'film' && !isBefore(rec)) ? 0 : rec.stop + 1;
+    return ['Join', ...rec.stops.map((s, i) => String(i + 1)), 'Solo', 'Debrief'].map((label, i) => {
+        const vote = i > 0 && i <= n;
+        return { label: vote && i === now ? `Vote ${label}` : label, vote, state: i === now ? 'on' : i > now ? '' : vote && i > (rec.done || 0) ? '' : 'did' };
+    });
+}
+
+// WHO HAS ANSWERED, for the teacher's private view (public/mission-control/live-view.js). Whether, never
+// what: a ballot comes in here as `voted`, yes or no, so the letter a student picked is never kept and
+// never drawn. A ballot holds one vote (the next one is written over it), so
+// this adds up what the view has seen since it was opened. Nothing of it is ever saved.
+export const newWho = (run = '') => ({ run, here: new Set(), votes: {}, pace: {}, known: new Set(), ownSeen: false });
+export function whoSees(who, rec, ballots) {    // ballots: [{ uid, run, stop, round, voted, pace }]
+    if (who.run !== rec.run) who = newWho(rec.run);
+    ballots.forEach((b) => {
+        if (b.run !== rec.run) return;
+        who.here.add(b.uid);
+        if (b.voted && b.stop) { const v = who.votes[b.uid] || (who.votes[b.uid] = {}); (v[b.stop] || (v[b.stop] = new Set())).add(b.round); }
+        who.pace[b.uid] = b.pace || '';
+    });
+    // Seen as this vote closed: from here on, no answer means they missed it.
+    if (['bars', 'talk', 'rock'].includes(rec.phase)) who.known.add(rec.stopId);
+    if (rec.phase === 'own') who.ownSeen = true;
+    return who;
+}
+// members: [{ uid, name }]. One row each: here, votes ('yes' | 'missed' | 'hands' | '' not known, or not yet), alone.
+export function whoRows(who, rec, members) {
+    const solo = rec.phase === 'own' || (rec.phase === 'end' && who.ownSeen);
+    const isPast = (i) => i < rec.stop || (i === rec.stop && ['bars', 'talk', 'rock', 'own', 'end'].includes(rec.phase));
+    return members.map((m) => {
+        const mineV = who.votes[m.uid] || {}, p = who.pace[m.uid] || '', here = who.here.has(m.uid);
+        return {
+            uid: m.uid, name: m.name, here,
+            votes: rec.stops.map((id, i) => (mineV[id] ? 'yes' : ((rec.counts[id] || {}).hands || []).length ? 'hands' : here && isPast(i) && who.known.has(id) ? 'missed' : '')),
+            alone: !solo || !here ? '' : p === 'done' ? 'Finished' : rec.phase === 'end' ? 'Not finished' : p === 'mesa' ? 'Last part' : 'Working',
+            waiting: here && (rec.phase === 'vote' ? !(mineV[rec.stopId] && mineV[rec.stopId].has(rec.round)) : rec.phase === 'own' && p !== 'done'),
+        };
+    });
+}
 // What the live_ended event says: counts of the class, never who.
 export function endMeta(rec, here) {
     return { itemId: rec.lesson, stopsAnswered: Object.values(rec.counts).filter((c) => c.r1 && sum(c.r1)).length, count: here, rounds: Object.values(rec.counts).filter((c) => c.r2 && sum(c.r2)).length };

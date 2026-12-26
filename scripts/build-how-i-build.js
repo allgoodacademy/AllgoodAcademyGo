@@ -430,7 +430,8 @@ ${articles.map((a) => `<item>
 // minus sign-in and app screens, plus the How I build hub and every article.
 function renderSitemap() {
     const { PAGES } = require('../nav/nav.js');
-    const skip = new Set(['mission-control', 'pattern-lab']);
+    // The Watch + Answer videos are drafts: they carry the nav (NV1), but whether search engines list them is a separate call.
+    const skip = new Set(['mission-control', 'pattern-lab', 'video']);
     const urls = [];
     for (const p of PAGES) {
         if (skip.has(p.slug)) continue;

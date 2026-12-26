@@ -79,10 +79,10 @@ button,input{font:inherit;color:inherit}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}
 
 /* Header: the shared Allgood Academy header */
-.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:50;background:var(--paper);color:var(--ink);border:1px solid var(--paper-b);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;top:calc(var(--site-h,0px) + 70px);transform:translateX(-50%);z-index:50;background:var(--paper);color:var(--ink);border:1px solid var(--paper-b);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 
 /* The field */
-.app{position:relative;height:calc(100vh - 60px);height:calc(100dvh - 60px);min-height:360px;overflow:hidden}
+.app{position:relative;height:calc(100vh - 60px - var(--site-h,0px));height:calc(100dvh - 60px - var(--site-h,0px));min-height:360px;overflow:hidden}
 .world{position:absolute;inset:0}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:14px;top:12px;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;max-width:calc(100% - var(--nbw) - 44px);z-index:4}
@@ -209,7 +209,7 @@ body.present .cnt b{font-size:22px}
 /* Phones held upright and narrow windows: map pinned on top, notebook scrolls under it */
 @media (max-width:759px), (orientation:portrait) and (max-width:1000px){
   .app{height:auto;overflow:visible;min-height:0}
-  .world{position:sticky;top:60px;height:58vh;height:58svh;z-index:6;border-bottom:1px solid var(--line)}
+  .world{position:sticky;top:calc(var(--site-h,0px) + 60px);height:calc(58vh - var(--site-h,0px));height:calc(58svh - var(--site-h,0px));z-index:6;border-bottom:1px solid var(--line)}
   .hud{max-width:calc(100% - 16px);left:8px;top:8px;gap:5px;flex-wrap:nowrap}
   .chip{padding:3px 7px;border-radius:10px}
   .chip.yr{min-width:0} .chip.yr span{font-size:10px} .chip.yr b{font-size:16px}
@@ -230,7 +230,7 @@ body.present .cnt b{font-size:22px}
    every simulation page has the same row. Change it there and here together. The two lines after the copy pin what the
    header takes from Water Cycle's page rules (header teal, .wrap width, Present widths), so this
    page's own palette and layout cannot move it. */
-.top{background:var(--header);color:var(--on-header);position:sticky;top:0;z-index:30;box-shadow:0 2px 6px color-mix(in srgb, var(--color-ink) 18%, transparent)}
+.top{background:var(--header);color:var(--on-header);position:sticky;top:var(--site-h,0px);z-index:30;box-shadow:0 2px 6px color-mix(in srgb, var(--color-ink) 18%, transparent)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .wordmark{font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--on-header);text-decoration:none;white-space:nowrap}
@@ -280,7 +280,11 @@ body.present .wm-sub,body.present .pill{display:none}
 </div>
 <style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
+.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
+:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
+@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
+@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
 body.present .nav-shell.activity{display:none}
 .nav-shell,.nav-shell *{box-sizing:border-box}
 .nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
@@ -323,7 +327,7 @@ body.present .nav-shell.activity{display:none}
   .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   .nav-shell .wrap{padding-left:10px;padding-right:10px}
   .site-nav.nav{padding-left:14px;padding-right:8px}
   .site-nav .wordmark{font-size:18px}
@@ -354,6 +358,14 @@ body.present .nav-shell.activity{display:none}
   nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
   document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<script>
+(function(){var s=document.querySelector('.nav-shell'),n=s.querySelector('.site-nav'),r=document.documentElement;
+  function set(){if(!n.classList.contains('open'))r.style.setProperty('--site-h',s.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(s);else addEventListener('resize',set);
+  function stuck(){var on=scrollY>2;if(on&&!s.classList.contains('stuck'))r.style.setProperty('--page-bg',getComputedStyle(document.body).backgroundColor);s.classList.toggle('stuck',on);}
+  addEventListener('scroll',stuck,{passive:true});stuck();
 })();
 </script>
 <!-- END GENERATED NAV -->

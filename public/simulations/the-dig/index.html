@@ -333,7 +333,11 @@ html[data-mode="warm"] #stage,html.present[data-mode="warm"] #stage{grid-templat
 </div>
 <style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
+.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
+:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
+@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
+@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
 body.present .nav-shell.activity{display:none}
 .nav-shell,.nav-shell *{box-sizing:border-box}
 .nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
@@ -376,7 +380,7 @@ body.present .nav-shell.activity{display:none}
   .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   .nav-shell .wrap{padding-left:10px;padding-right:10px}
   .site-nav.nav{padding-left:14px;padding-right:8px}
   .site-nav .wordmark{font-size:18px}
@@ -407,6 +411,14 @@ body.present .nav-shell.activity{display:none}
   nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
   document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<script>
+(function(){var s=document.querySelector('.nav-shell'),n=s.querySelector('.site-nav'),r=document.documentElement;
+  function set(){if(!n.classList.contains('open'))r.style.setProperty('--site-h',s.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(s);else addEventListener('resize',set);
+  function stuck(){var on=scrollY>2;if(on&&!s.classList.contains('stuck'))r.style.setProperty('--page-bg',getComputedStyle(document.body).backgroundColor);s.classList.toggle('stuck',on);}
+  addEventListener('scroll',stuck,{passive:true});stuck();
 })();
 </script>
 <!-- END GENERATED NAV -->
@@ -704,7 +716,7 @@ var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/the-dig/manifest.json'
 /* Who hears a line on their own in Listen mode (explorer = Grades 3 to 5, builder = Grades 6 to 8).
    A line not listed here plays for everyone. Everyone gets the Hear button on every line. */
 var VOICE_GROUPS={'c1.setup':['explorer','mixed'],'c2.setup':['explorer','mixed'],'c3.setup':['explorer','mixed'],'c4.setup':['explorer','mixed'],'c5.setup':['explorer','mixed'],'c6.setup':['mixed']};
-function voiceIds(){return SHOTS.map(function(s){return s.line}).concat(CASES.reduce(function(a,c,k){return a.concat(['c'+(k+1)+'.setup','c'+(k+1)+'.hit','c'+(k+1)+'.miss'])},[]),['mesa.all','mesa.some','wrap.send'])}
+function voiceIds(){return SHOTS.map(function(s){return s.line}).concat(CASES.reduce(function(a,c,k){return a.concat(['c'+(k+1)+'.setup','c'+(k+1)+'.hit','c'+(k+1)+'.miss'])},[]),['mesa.all','mesa.some','wrap.send','debrief.send'],Object.keys(WARM).map(function(k){return 'warm.'+k}))}
 var V={available:false,manifest:{},on:false,id:null,done:null,timer:null,blocked:null,el:$('#jodi-audio')};
 function vHas(id){return V.available&&typeof V.manifest[id]==='string'}
 function vAuto(id){var g=VOICE_GROUPS[id];return !g||g.indexOf(S.level)>-1}
@@ -743,7 +755,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 $('#voice').onclick=function(){vSet(!V.on,'toggle');var film=root.dataset.mode==='film';
   if(V.on){if(film){if(!F.paused)filmLine(SHOTS[F.k].line)}else if(S.vline&&vAuto(S.vline))vPlay(S.vline)}
   else if(film)filmTimer()};
-function vLoad(){if(!window.fetch)return;
+/* A page opened from a live class never loads the clips: thirty devices stay silent, and the board has the voice (AA-221). */
+function vLoad(){if(!window.fetch||SEAT_AT)return;
   V.loaded=fetch(MANIFEST_URL,{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(m){
     var clips={};if(m&&typeof m==='object'&&!Array.isArray(m))voiceIds().forEach(function(id){if(typeof m[id]==='string'&&m[id])clips[id]=m[id]});
     if(!Object.keys(clips).length)return;
@@ -812,12 +825,18 @@ function warmUp(){W.order=[];resetScene();root.classList.remove('numbered');mode
   pfoot.innerHTML='<button class="ghost" id="warmskip" type="button">Skip to Case 1</button><button class="cta" id="warmgo" type="button" disabled>Start Case 1</button>';
   function go(){show(0);pbody.focus({preventScroll:true})}
   $('#warmskip').onclick=function(){W.skip=true;go()};$('#warmgo').onclick=go;pbody.scrollTop=0;pbody.focus({preventScroll:true})}
+/* Jodi's take in the before-and-after box. Voiced: warm.<key>. */
+var WARM={none:'You started at the bottom. That\'s how a geologist reads a cliff.',
+ both:'Bottom up, both times. That\'s how a geologist reads a cliff.',
+ switch:'That\'s the switch scientists make. Rock reads from the bottom up, and now you read it that way too.',
+ middle:'You started at the bottom both times, and now the middle is in order too.',
+ notyet:'Flip it in your head: the bottom was there first. Give Red Mesa one more read.'};
 /* Her before and after, for the dig report: the warm-up order (or null), and whether Red Mesa's order was right. */
 function warmLines(w,mesa){var right=!!w&&w.join()==='gray,green,tan',first=w&&w[0];
   return {start:!w?'You didn\'t get to the warm-up today.':'At the start, on the warm-up wall: '+(right?'you read it bottom up, oldest first.':first==='tan'?'you started at the top. Most people read a wall like a page, top to bottom.':first==='green'?'you picked the thickest layer as the oldest. Thick doesn\'t mean old.':'you started at the bottom, then mixed up the middle.'),
     mesa:mesa?'On Red Mesa: you started at the bottom and got all four in order.':'On Red Mesa: not yet. Try it again, starting at the bottom.',
-    jodi:!mesa?'Flip it in your head: the bottom was there first. Give Red Mesa one more read.':!w?'You started at the bottom. That\'s how a geologist reads a cliff.':right?'Bottom up, both times. That\'s how a geologist reads a cliff.':first==='gray'?'You started at the bottom both times, and now the middle is in order too.':'That\'s the switch scientists make. Rock reads from the bottom up, and now you read it that way too.'}}
-function warmBox(mesa){if(PRESENT)return '';var l=warmLines(S.warm,mesa);return '<div class="ba"><p>'+l.start+'</p><p>'+l.mesa+'</p>'+jodiTake('warm',mesa?JODI.happy:JODI.enc,l.jodi)+'</div>'}
+    jodi:!mesa?'notyet':!w?'none':right?'both':first==='gray'?'middle':'switch'}}
+function warmBox(mesa){if(PRESENT)return '';var l=warmLines(S.warm,mesa);return '<div class="ba"><p>'+l.start+'</p><p>'+l.mesa+'</p>'+jodiTake('warm.'+l.jodi,mesa?JODI.happy:JODI.enc,WARM[l.jodi])+'</div>'}
 
 /* ---------- a case ---------- */
 function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');var pick=S.picks[c.id];telStep(CASES.indexOf(c)+1);if(!fresh)S.votes={};
@@ -889,14 +908,19 @@ function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter
   var L=list().filter(function(x){return !S.live[x.id]}),hits=L.filter(function(x){var r=x.opts.filter(function(o){return o[2]})[0];return S.picks[x.id]===r[0]}).length;
   send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});save(true);if(SEAT)SEAT.pace('done');
   S.check.order=[1,2,3,4];mesaNums();
+  /* mesa.all says "top to bottom", and the before-and-after box says "bottom up" (AA-221). Where the box
+     shows, its own Jodi line stands alone. On a board (Present mode) there is no box, so mesa.all stays. */
+  var line=!all?'mesa.some':PRESENT?'mesa.all':'';
   var envTxt=[1,2,3].map(function(n){return 'The '+ML[n][2]+' layer: '+(ML[n][3]==='water'?'under water':'dry land')}).join('. ')+'.';
   pbody.innerHTML='<span class="tag">Your dig report</span><h2>Red Mesa, read</h2><div class="rep">'+
    '<div class="'+(o1?'m':'')+'"><b>'+(o1?'Order: you and the rock agree':'Order: take another look')+'</b>'+(o1?'Bottom to top: fish, leaves, seashells, tracks.':'The rock\'s order is bottom to top: fish, leaves, seashells, tracks. Remember the laundry pile: what is on the bottom got there first.')+'</div>'+
    '<div class="'+(envN===3?'m':'')+'"><b>'+(envN===3?'Places: you and the rock agree':'Places: '+envN+' of 3 match the rock')+'</b>'+envTxt+(envN<3?' Let the fossil tell you: fish and shells mean water, leaves mean land.':'')+'</div>'+
    '<div class="'+(o3?'m':'')+'"><b>'+(o3?'Could they meet: you and the rock agree':'Could they meet: take another look')+'</b>'+(o3?'Different layers, different times. Three whole layers settled between that fish and those tracks.':'The strongest reason is in the layers. Three whole layers settled between that fish and those tracks, so the fish lived long before.')+'</div></div>'+warmBox(o1)+
-   jodiTake(all?'mesa.all':'mesa.some',all?JODI.proud:JODI.enc,MESA[all?'all':'some']);
+   (line?jodiTake(line,all?JODI.proud:JODI.enc,MESA[all?'all':'some']):'');
   pfoot.innerHTML='<button class="ghost" id="again" type="button">Try Red Mesa again</button><button class="cta" id="fin" type="button">Finish the dig</button>';
-  $('#again').onclick=check;$('#fin').onclick=wrap;$('#live').textContent='Your dig report is ready.';vScreen(all?'mesa.all':'mesa.some')}
+  $('#again').onclick=check;$('#fin').onclick=wrap;$('#live').textContent='Your dig report is ready.';
+  /* In Listen, the box's line plays, then the take under it, in the order she reads them. */
+  if(PRESENT)vScreen(line);else{S.vline='warm.'+warmLines(S.warm,o1).jodi;if(V.on)vPlay(S.vline,function(){if(line)vPlay(line)})}}
 
 /* ---------- wrap ---------- */
 /* The send-off (voiced: wrap.send) is the heading plus the line under it. */
@@ -916,9 +940,12 @@ function wrap(){mode('wrap');log('finish',{level:S.level});
    The shared live kit runs it: /js/live-board.js (the teacher's board) and /js/live-seat.js (a
    student's screen), loaded only when needed. This object is everything they know about The Dig;
    what each part means is in docs/live-kit.md. The switch is PRODUCTION_TEACH_LIVE in /js/site-config.js. */
+/* Jodi's send-off for the class (voiced: debrief.send). */
+var DEBRIEF_SEND='Y\'all read a wall today. Next time a movie mixes up its dinosaurs, you\'ll know which layer to point at.';
 var LIVE={classes:null,mod:null},BOARD={film:null,pre:''},SEAT=null;
 var LESSON={id:'the-dig',name:'The Dig',
   groups:[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']],groupAsk:'Who is digging today?',
+  takeaway:{head:WRAP_HEAD,line:WRAP_SEND},
   stopWord:'Case',checkWord:'Check the rock',answerWord:'The rock says',agreeWord:'You and the rock',hitWord:'read it that way',deepWord:'How do scientists know?',
   talkAsk:'What do you see in the rock that made you pick your answer?',talkSeat:'What did you see in the rock?',
   paceWords:['Still on the cases','Reading Red Mesa'],aloneButton:'Send them to Red Mesa on their own',
@@ -935,7 +962,7 @@ var LESSON={id:'the-dig',name:'The Dig',
   debrief:function(counts){var c=counts.meet||{},boxes=[['First vote',c.r1],['After talking',c.r2]].map(function(b){var n=0;for(var k in b[1]||{})n+=b[1][k];return n?[b[0],(b[1].no||0)+' of '+n+' read the rock right']:null}).filter(Boolean);
     return '<span class="lk-tag">Debrief</span><h2 tabindex="-1">Back to where we started</h2><p><b>Case 1: Could they have met?</b></p>'+(boxes.length?'<div class="dbv">'+boxes.map(function(b){return '<div>'+(boxes.length>1?'<b>'+b[0]+'</b>':'')+b[1]+'</div>'}).join('')+'</div>':'')+
       '<p class="dbq">A movie puts a T. rex and a Stegosaurus in the same fight. You\'re the science advisor. What do you tell the director, and what in the rock backs you up?</p>'+
-      '<div class="jodi"><img alt="" src="'+JODI.happy+'"><div><b>Jodi</b><p>Y\'all read a wall today. Next time a movie mixes up its dinosaurs, you\'ll know which layer to point at.</p></div></div>'},
+      '<div class="jodi"><img alt="" src="'+JODI.happy+'"><div><div class="who"><b>Jodi</b>'+hearBtn('debrief.send')+'</div><p>'+DEBRIEF_SEND+'</p></div></div>'},
   say:function(t){$('#live').textContent=t},
   hear:function(c){return hearBtn('c'+(CASES.indexOf(c)+1)+'.setup','Hear Jodi read this case')},
   /* the board */
@@ -950,7 +977,7 @@ var LESSON={id:'the-dig',name:'The Dig',
     if(phase==='lobby'||phase==='report'){BOARD.pre='';resetScene();root.classList.remove('numbered');mode(phase==='report'?'wrap':'start');return}
     if(phase==='own'){BOARD.pre='';resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa','locked');$('#sitetag').textContent='Red Mesa';$('#scenedesc').textContent='Red Mesa, a new cliff with four layers.';return}
     /* The wall again, with Case 1's two dinosaurs circled: what the question asks about. */
-    if(phase==='debrief'){BOARD.pre='';resetScene();root.classList.add('numbered');mode('check');$('#progtxt').textContent='Debrief';co('meet');dim([4,6]);$('#scenedesc').textContent=CASES[0].desc;return}
+    if(phase==='debrief'){BOARD.pre='';resetScene();root.classList.add('numbered');mode('check');$('#progtxt').textContent='Debrief';co('meet');dim([4,6]);$('#scenedesc').textContent=CASES[0].desc;vScreen('debrief.send');return}
     S.i=i;
     if(phase==='rock'){BOARD.pre='';resetScene();mode('case');root.classList.toggle('numbered',i>0);$('#scenedesc').textContent=c.desc+' '+c.head;c.post(true);return}
     if(BOARD.pre===c.id){vStop();progress();return}

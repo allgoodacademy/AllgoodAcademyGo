@@ -4,13 +4,14 @@
 //
 //   <script src="/jsh/shared/lab-live.js"></script>
 //   <script src="/jsh/real-world-ready-lab/rwr-live.js"></script>     both in <head>, classic scripts
-//   window.RwrLive.start({ id, name, setup })                          once #lab is on the page
+//   window.RwrLive.start({ id, name, takeaway, setup })                once #lab is on the page
 //   window.RwrLive.withClass()                                         after a saved place is back
 //
 // The board plays Case 1 with no vote and no hands (its question is personal). The class votes in
 // Cases 2 to 5; Case 6 is always done alone, on each student's own screen; the debrief plays on the board.
 // Every word is the lab's own, read from the page: its #lab as it was written (MAIN_HTML), JODI_LINES,
 // CASE_DATA, CASE_TITLES, DEALT and BEST. A stop's id is the lab's own question id, c2 to c5.
+// `takeaway`: { head, line }, the board's last screen: the lab's own closing words (its JODI_LINES end.x).
 // `setup`: how many sentences of Jodi's Case intro go up with the vote. The rest of the line says what
 // to tap, and by then the class has tapped it.
 //
@@ -130,7 +131,7 @@
         window.renderLocks();
     }
 
-    function start({ id, name, setup: sentences }) {
+    function start({ id, name, takeaway: remember, setup: sentences }) {
         setup = sentences || {};
         const six = CASE_TITLES[ALONE];
         window.LabLive.init({
@@ -138,6 +139,7 @@
             begin() { if (Voice.available && fresh()) StartCard.open(); },
             clear() { StartCard.close(); window.closeSystemMenu(); window.closeCaseMenu(); },
             lesson: {
+                takeaway: remember,
                 stopWord: 'Case', checkWord: 'Show the best answer', answerWord: 'The best answer', agreeWord: 'Good call', hitWord: 'picked it',
                 talkAsk: 'What on the board made you pick your answer?', talkSeat: 'What on the board made you pick it?',
                 paceWords: ['Still on earlier Cases', 'On Case 6, alone'], aloneButton: 'Send them to Case 6 on their own',

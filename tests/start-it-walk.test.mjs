@@ -174,7 +174,7 @@ function driver(page, { keys = false } = {}) {
     const fits = async (what) => {
         const over = await page.evaluate(() => (document.getElementById('home').hidden && document.documentElement.scrollHeight > innerHeight
             ? [...document.querySelectorAll('body, body > *, #left > *, #play > *')].map((e) => [e.id || e.tagName, Math.round(e.getBoundingClientRect().bottom)]).filter((x) => x[1] > innerHeight) : null));
-        assert.equal(over, null, `${what}: a playing screen scrolls (${JSON.stringify(over)})`);
+        assert.equal(over, null, `${what}: a playing screen scrolls ("${over && await page.textContent("#msg")}" ${JSON.stringify(over)})`);
     };
     const press = async (sel) => {
         const el = page.locator(sel).first();

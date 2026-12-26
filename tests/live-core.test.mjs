@@ -133,3 +133,62 @@ test('nothing in the kit takes typed text: the only input is a hand count', () =
     assert.doesNotMatch(src, /<textarea|contenteditable|type="text"|prompt\(/);
     assert.deepEqual([...new Set([...src.matchAll(/<input type="(\w+)"/g)].map((m) => m[1]))].sort(), ['number', 'radio']);
 });
+
+// ---- MISSION CONTROL (AA-217) ------------------------------------------------------------------------
+test('the track: where the class is, what it did, and never a skipped vote shown as done', () => {
+    const say = (rec, view) => L.trackOf(rec, view).map((s) => `${s.label}${s.state === 'on' ? '*' : s.state === 'did' ? '+' : ''}`).join(' ');
+    let r = start(); assert.equal(say(r), 'Join* 1 2 Solo Debrief');
+    r = L.moves.film(r); assert.equal(say(r), 'Join* 1 2 Solo Debrief');
+    r = L.moves.ask(r, 0, 1); assert.equal(say(r), 'Join+ Vote 1* 2 Solo Debrief');
+    r = L.moves.show(L.moves.close(r), { no: 5 }, false); r = L.moves.rock(r); assert.equal(say(r), 'Join+ Vote 1* 2 Solo Debrief');
+    assert.equal(say(L.moves.before(r, 1)), 'Join+ 1+ Vote 2* Solo Debrief', 'something to tap first is part of its vote');
+    const own = L.moves.own(r); assert.equal(say(own), 'Join+ 1+ 2 Solo* Debrief', 'vote 2 never happened');
+    assert.equal(say(own, 'debrief'), 'Join+ 1+ 2 Solo+ Debrief*'); assert.equal(say(L.moves.end(own)), 'Join+ 1+ 2 Solo+ Debrief*');
+});
+test('the board ends on the vote that moved most, and says nothing when none went up', () => {
+    const row = (title, a, b) => ({ title, first: { hit: a, of: 10 }, second: b == null ? null : { hit: b, of: 10 } });
+    assert.equal(L.bestMove([row('x', 2, 4), row('y', 1, 9), row('z', 3)]).title, 'y');
+    assert.equal(L.bestMove([row('x', 5, 5), row('y', 6, 2), row('z', 3)]), null); assert.equal(L.bestMove([]), null);
+});
+test('the private view: whether, never what; it adds up what it has seen and guesses nothing', () => {
+    const v = (uid, stop, round, voted = true, pace = '', run = 'run12345') => ({ uid, run, stop, round, voted, pace });
+    const kids = [{ uid: 'a', name: 'Ace' }, { uid: 'b', name: 'Bee' }, { uid: 'c', name: 'Cleo' }], rows = (w, r) => Object.fromEntries(L.whoRows(w, r, kids).map((x) => [x.name, x]));
+    let r = L.moves.ask(start(), 0, 1), w = L.whoSees(L.newWho(), r, [v('a', 'meet', 1), v('b', '', 0, false), v('zz', 'meet', 1, true, '', 'an-old-run')]);
+    let t = rows(w, r);
+    assert.deepEqual([t.Ace.votes, t.Ace.waiting], [['yes', ''], false]); assert.deepEqual([t.Bee.here, t.Bee.votes, t.Bee.waiting], [true, ['', ''], true], 'still open: nobody has missed it yet');
+    assert.deepEqual([t.Cleo.here, t.Cleo.waiting], [false, false], 'not on a device: not waited for');
+    assert.ok(!w.here.has('zz'), 'a ballot from an earlier class counts for nothing');
+    r = L.moves.show(L.moves.close(r), { no: 1 }, false); w = L.whoSees(w, r, [v('a', 'meet', 1), v('b', '', 0, false)]);
+    assert.deepEqual(rows(w, r).Bee.votes, ['missed', '']);
+    // The second vote waits for everyone again; then a new vote is written over the old one.
+    r = L.moves.ask(r, 0, 2); w = L.whoSees(w, r, [v('a', 'meet', 1), v('b', 'meet', 2)]); t = rows(w, r);
+    assert.deepEqual([t.Ace.waiting, t.Ace.votes[0], t.Bee.waiting, t.Bee.votes[0]], [true, 'yes', false, 'yes']);
+    r = L.moves.show(L.moves.close(r), { no: 2 }, false); r = L.moves.ask(L.moves.rock(r), 1, 1); w = L.whoSees(w, r, [v('a', 'cut', 1)]);
+    assert.deepEqual(rows(w, r).Ace.votes, ['yes', 'yes'], 'the first vote is remembered after its ballot is gone');
+    // Alone, and after End class, when every ballot is deleted.
+    r = L.moves.own(r); w = L.whoSees(w, r, [v('a', 'cut', 1, true, 'done'), v('b', 'meet', 2, true, 'mesa')]); t = rows(w, r);
+    assert.deepEqual([t.Ace.alone, t.Ace.waiting, t.Bee.alone, t.Bee.waiting, t.Cleo.alone], ['Finished', false, 'Last part', true, '']);
+    t = rows(w, L.moves.end(r)); assert.deepEqual([t.Ace.alone, t.Bee.alone, t.Bee.waiting], ['Finished', 'Not finished', false]);
+    // Opened late: the votes it never saw are not known, so nobody is said to have missed one.
+    const late = L.whoSees(L.newWho(), { ...r, phase: 'vote', stop: 1, stopId: 'cut', round: 1 }, [v('a', 'cut', 1)]);
+    assert.deepEqual(rows(late, { ...r, phase: 'vote', stop: 1, stopId: 'cut', round: 1 }).Ace.votes, ['', 'yes']);
+    // Hands: no names for that vote.
+    const h = L.moves.show(L.moves.ask(start(), 0, 1), { no: 9 }, true); assert.equal(rows(L.whoSees(L.newWho(), h, [v('a', '', 0, false)]), h).Ace.votes[0], 'hands');
+    assert.deepEqual([...L.whoSees(w, { ...start(), run: 'another-run' }, []).here], [], 'a new class starts empty');
+});
+test('the private view reads a pick once, as yes or no, writes nothing, and puts no name in an event', () => {
+    const src = read('public/mission-control/live-view.js'), code = src.replace(/^\s*\/\/.*$/gm, '');
+    assert.equal((code.match(/\.pick\b/g) || []).length, 1); assert.match(code, /voted: !!b\.pick/);
+    assert.doesNotMatch(code, /setDoc|updateDoc|addDoc|writeBatch|deleteDoc|localStorage|sessionStorage|Telemetry|gtag|console\.(log|info)/);
+    assert.doesNotMatch(read('public/js/live-board.js'), /nickname|displayName|classroom_members/, 'the board never reads a student\'s name');
+});
+test('every live lesson has its takeaway, and the board\'s end has no report', () => {
+    const at = { 'the-dig': 'public/simulations/the-dig/index.html', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
+    assert.deepEqual(Object.keys(at).sort(), Object.keys(L.LIVE_LESSONS).sort()); for (const [id, p] of Object.entries(at)) assert.match(read(p), /takeaway:\s*\{\s*head:/, id);
+});
+test('Mission Control\'s switch: off on the live site, on for staging and a tester who asked', () => {
+    const cfg = (host, search = '') => { const store = {}, w = { location: { hostname: host, search, href: '', pathname: '/' }, sessionStorage: { getItem: (k) => store[k] || null, setItem(k, v) { store[k] = v; }, removeItem() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }; w.window = w; new Function('window', 'location', 'sessionStorage', 'localStorage', 'document', 'URLSearchParams', read('public/js/site-config.js'))(w, w.location, w.sessionStorage, w.localStorage, { documentElement: { dataset: {}, classList: { add() {} } }, addEventListener() {} }, URLSearchParams); return w.AG_CONFIG; };
+    const on = /PRODUCTION_MISSION_CONTROL = (true|false);/.exec(read('public/js/site-config.js'))[1] === 'true', some = { uid: 'x', email: 'teacher@school.org' }, uat = { uid: 'y', email: 'uat-test-2026@example.com' };
+    assert.equal(!!cfg('allgoodacademy.com').missionControlFor(some), on); assert.equal(!!cfg('allgoodacademy.com', '?live=preview').missionControlFor(some), on, 'asking is not enough');
+    assert.equal(!!cfg('allgoodacademy.com').missionControlFor(uat), on); assert.equal(!!cfg('allgoodacademy.com', '?live=preview').missionControlFor(uat), true); assert.equal(!!cfg('127.0.0.1').missionControlFor(some), true);
+});

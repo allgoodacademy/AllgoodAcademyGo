@@ -16,7 +16,7 @@
 // Skips (does not fail) without Playwright or the emulator. LIVE_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { skip, setUp, tearDown, base, db, APP, LAPTOP, PHONE, RUN, D, device, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots } from './helpers/live-walk.mjs';
+import { skip, setUp, tearDown, base, db, APP, LAPTOP, PHONE, RUN, D, device, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots, nameless, boardEnd, privateView } from './helpers/live-walk.mjs';
 
 const DIG = '/simulations/the-dig/';
 before(async () => { if (!skip) await setUp(); });
@@ -43,7 +43,7 @@ test('a vote that landed as the connection dropped still shows as theirs', { ski
     const kids = await Promise.all(Array.from({ length: 5 }, () => member(CODE, { width: 390, height: 780 }, { light: true })));
     await startLive(T.page); await T.page.click('#teach'); await T.page.waitForSelector('#lk-go');
     await Promise.all(kids.map((k) => sit(k, CODE)));
-    await boardSays(T.page, '#lk-here', '5 students are here');
+    await boardSays(T.page, '#lk-here', '5 students aboard');
     await T.page.click('#lk-go'); await T.page.click('#filmgo');
     await Promise.all(kids.map(async (k) => { await k.page.waitForSelector('.lk-opts'); await tap(k, 'A'); }));
     await boardSays(T.page, '#lk-n', '5 of 5 answered');
@@ -71,7 +71,8 @@ test('thirty students at once: two votes, three drop and come back, two join lat
     await T.page.click('#teach');
     await T.page.waitForSelector('#lk-go');
     await Promise.all(kids.slice(0, 28).map((k) => sit(k, CODE)));
-    await boardSays(T.page, '#lk-here', '28 students are here');
+    await boardSays(T.page, '#lk-here', '28 students aboard');
+    const v = await privateView(T); await v.says('.lv-line', '28 of 30 here'); await v.says('.lv-wait', 'Not here yet, 2:');
     await T.page.click('#lk-go');
     await T.page.waitForSelector('#filmgo'); await T.page.click('#filmgo');
     await T.page.waitForSelector('#lk-show');
@@ -92,6 +93,7 @@ test('thirty students at once: two votes, three drop and come back, two join lat
     await Promise.all(kids.slice(28).map((k) => k.page.waitForSelector('.lk-opts')));
     await tap(kids[28], 'A'); p1.push('A');
     await boardSays(T.page, '#lk-n', '29 of 30 answered');
+    await v.says('.lv-wait', `Waiting on 1: ${kids[29].name}`); await v.secret(T.page); await nameless(T.page, 'the first vote');
     await T.page.click('#lk-show'); await T.page.waitForSelector('#lk-talk');
     let r = await counted(CODE, 'meet', 'r1');
     assert.deepEqual(r.counts.meet.r1, await want(r, p1), 'first vote: the counts are the taps, dropped students included');
@@ -124,8 +126,10 @@ test('thirty students at once: two votes, three drop and come back, two join lat
     };
     for (let i = 0; i < N; i += 10) await Promise.all(kids.slice(i, i + 10).map(solo));
     await boardSays(T.page, '#lk-pace', 'Finished30', 150000);   // 30 whole lessons' saves, one emulator
-    await T.page.click('#lk-end');
-    await T.page.waitForSelector('.lk-rep');
+    await v.says('.lv-wait', 'Everyone here has finished'); await v.secret(); await nameless(T.page, 'solo');
+    { const all = await v.rows(); assert.equal(Object.keys(all).length, 30); for (const k of kids) assert.deepEqual([all[k.name][0], all[k.name].at(-1)], ['✓Answered', 'Finished']); }
+    await T.page.click('#lk-end'); await boardEnd(T.page);
+    await v.says('.lv-r', `, then ${r.counts.meet.r2.no} of 30`);
     await until(async () => (await ballots(CODE)).length === 0, 'every ballot is deleted at the end');
     for (const k of kids) {
         const d = (await D(`users/${k.uid}/module_progress/the-dig`).get()).data();
@@ -183,7 +187,8 @@ for (const size of [LAPTOP, PHONE]) {
         await j.waitForURL(/the-dig\/#live=/, { timeout: 30000 }); await seatSays(joiner, LOBBY);
         // Four more in the room.
         const more = []; for (let i = 0; i < 4; i++) { const m = await member(B, PHONE, { light: true }); await sit(m, B); more.push(m); }
-        await boardSays(t, '#lk-here', '6 students are here');
+        await boardSays(t, '#lk-here', '6 students aboard');
+        if (size.width > 1200) assert.ok(await t.evaluate(() => document.querySelector('.mc-strip').closest('header').offsetHeight) < 60, 'a long class name never wraps the bar');
         await axe(t, `the lobby at ${at}`); await shot(t, `${at}-4-lobby`);
         await t.click('#lk-go'); await seatSays(joiner, /Eyes on the board/);
         await t.waitForSelector('#filmgo'); await shot(t, `${at}-5-film`); await t.click('#filmgo');
@@ -204,6 +209,16 @@ for (const size of [LAPTOP, PHONE]) {
         await tap(more[2], 'D'); await tap(more[3], 'D');
         await boardSays(t, '#lk-n', '6 of 6 answered');
         await axe(t, `the vote at ${at}`); await shot(t, `${at}-7-vote`);
+        if (size.width > 1200) for (const [width, height] of [[1366, 768], [1280, 720], [1920, 1080], [1366, 650]]) {
+            await t.setViewportSize({ width, height });
+            // codes are dealt at random, and a wide one takes the name's room: measure with the widest
+            await t.evaluate(() => { const j = document.querySelector('.lk-join'); j.dataset.was = j.innerHTML; j.innerHTML = j.innerHTML.replace(/[A-Z0-9]{6,}/, (c) => 'W'.repeat(c.length)); });
+            await t.waitForTimeout(250);
+            const cut = await t.evaluate(() => { const b = document.querySelector('.lk-big').closest('.pbody'), n = document.querySelector('.mc-class'); return { hidden: b.scrollHeight - b.clientHeight, name: n.offsetWidth, bar: n.closest('header').offsetHeight }; });
+            assert.ok(cut.hidden <= 1 && cut.name > 50 && cut.bar < 80, `every choice, the class's name and one bar at ${width}x${height}: ${JSON.stringify(cut)}`);
+            await shot(t, `fit-${width}x${height}`);
+            await t.evaluate(() => { const j = document.querySelector('.lk-join'); j.innerHTML = j.dataset.was; });
+        }
         // A student's phone reloads: their pick is still theirs.
         await j.reload(); await j.waitForSelector('.lk-opts [data-l="B"][aria-pressed="true"]');
         await t.click('#lk-show'); await t.waitForSelector('#lk-talk'); await axe(t, `the answers at ${at}`); await shot(t, `${at}-8-answers`);
@@ -231,9 +246,12 @@ for (const size of [LAPTOP, PHONE]) {
         await j.waitForSelector('#lock'); assert.match(await j.textContent('#pbody'), /Your turn, on your own.*Case 3 of/s); await axe(j, `on their own at ${at}`); await shot(j, `${at}-17-seat-own`);
         await t.click('#lk-bring'); await seatSays(joiner, /Jodi's take/);
         await t.click('#lk-next'); await j.waitForSelector('.lk-opts');
-        await t.click('[data-lk="end"]'); await t.waitForSelector('.lk-rep'); await axe(t, `the report at ${at}`); await shot(t, `${at}-18-report`);
-        const rows = await t.locator('.lk-sum tbody tr').allTextContents();
-        assert.equal(rows.length, 2); assert.match(rows[1], /9 of 10No second vote/);
+        const v = await privateView(T, size); await v.says('.lv-where', 'Period'); await v.axe(`open late at ${at}`); await v.says('.lv-note', 'Vote 2 was counted by hands'); await v.shot(`${at}-18-private-late`);
+        await t.click('[data-lk="end"]'); await boardEnd(t); await axe(t, `mission complete at ${at}`); await shot(t, `${at}-18-mission-complete`);
+        await v.says('h3', 'Your report'); const rows = await v.page.locator('.lv-r tbody tr').allTextContents();
+        assert.equal(rows.length, 2); assert.match(rows[1], /9 of 10$/); await v.axe(`report at ${at}`); await v.shot(`${at}-18-private-report`);
+        // This isn't the class she has open: the full report opens it there first.
+        await v.page.click('[data-lv-report]'); await v.page.waitForSelector('[data-live-class]', { timeout: 30000 }); assert.equal(await v.page.evaluate(() => window.agTeacher.code), B); await v.page.close();
         await seatSays(joiner, /That's a wrap/); await axe(j, `the wrap at ${at}`); await shot(j, `${at}-19-seat-wrap`);
         await until(async () => (await ballots(B)).length === 0, 'the ballots are gone');
         assert.equal((await db.collection(`artifacts/${APP}/classrooms/${B}/live_results`).get()).size, 1);
@@ -267,8 +285,10 @@ for (const size of [LAPTOP, PHONE]) {
         await startLive(t); await t.click('#teach'); await t.waitForSelector('#lk-go');
         assert.match(await t.textContent('.lk-lob'), /While the crew checks in, read the warm-up wall on your screen\. On your own\./);
         const early = all.filter((k) => k !== late);
+        // Thirty devices stay silent: a page opened from the live class never asks for a clip.
+        const clips = []; for (const k of all) k.page.on('request', (r) => { if (/\/assets\/audio\/the-dig\//.test(r.url())) clips.push(r.url()); });
         await Promise.all(early.map((k) => sit(k, CODE)));
-        await boardSays(t, '#lk-here', '5 students are here');
+        await boardSays(t, '#lk-here', '5 students aboard');
         await done.page.waitForSelector('.lk-lobby .wwall'); await axe(done.page, `the wall at ${at}`); await shot(done.page, `${at}-w1-wall`);
         await wall(done, ['gray', 'green', 'tan']); await wall(top, ['tan', 'green', 'gray']); await wall(half, ['gray', 'green']);
         await seatSays(done, /You're in\. Eyes on the board when your teacher starts\..*No right or wrong shown yet\. You'll find out at Red Mesa\./);
@@ -308,14 +328,18 @@ for (const size of [LAPTOP, PHONE]) {
         assert.deepEqual(await box(top), ['At the start, on the warm-up wall: you started at the top. Most people read a wall like a page, top to bottom.', 'On Red Mesa: not yet. Try it again, starting at the bottom.', 'Flip it in your head: the bottom was there first. Give Red Mesa one more read.']);
         for (const k of [half, late]) assert.deepEqual(await box(k), ["You didn't get to the warm-up today.", YES, "You started at the bottom. That's how a geologist reads a cliff."]);
         for (const [k, name] of [[done, 'right'], [top, 'not-yet']]) { await k.page.locator('.ba').scrollIntoViewIfNeeded(); await axe(k.page, `the dig report (${name}) at ${at}`); await shot(k.page, `${at}-w4-report-${name}`); }
+        // Jodi's older line, "top to bottom", never sits under the box that says "bottom up".
+        for (const k of all) assert.doesNotMatch(await k.page.textContent('#pbody'), /top to bottom, with no help/);
+        assert.deepEqual(clips, [], 'student devices are silent'); for (const k of all) assert.equal(await k.page.locator('.hear:visible').count(), 0);
         // Everyone has finished: the debrief is the main button.
         await boardSays(t, '#lk-pace', 'Finished6'); assert.equal(await t.getAttribute('#lk-debrief', 'class'), 'lk-cta');
         await t.click('#lk-debrief'); await t.waitForSelector('.dbq');
         assert.equal(await t.evaluate(() => document.activeElement.textContent), 'Back to where we started');
         assert.deepEqual(await t.$$eval('.dbv div', (b) => b.map((x) => x.textContent)), ['First vote2 of 6 read the rock right', 'After talking5 of 6 read the rock right']);
+        assert.deepEqual(await t.$$eval('#pbody .hear', (b) => b.map((x) => x.dataset.line)), ['debrief.send'], 'the board has the voice');
         await axe(t, `the debrief at ${at}`); await shot(t, `${at}-w5-debrief`);
         await t.click('#lk-back'); await t.waitForSelector('#lk-pace'); await t.click('#lk-debrief'); await t.waitForSelector('.dbq');
-        await t.click('#lk-end'); await t.waitForSelector('.lk-rep');
+        await t.click('#lk-end'); await boardEnd(t);
         assert.deepEqual([T, ...all].flatMap((x) => x.errors), []);
         await Promise.all([T, ...all].map((x) => x.ctx.close()));
     });
@@ -352,4 +376,17 @@ test('who sees the button: a teacher with a class; not a visitor, a student or a
     await T.page.locator('#lk-count').click(); assert.ok(await T.page.locator('.lk-hands input').first().isVisible());
     assert.deepEqual([none, T, s, v].flatMap((x) => x.errors), []);
     await Promise.all([none, T, s, v].map((x) => x.ctx.close()));
+});
+
+// PRODUCTION_MISSION_CONTROL off (AA-217): the board as it was, its report included, and no private view.
+test('with Mission Control switched off: the earlier board and report, no Live now, and #live is the Class tab', { skip, timeout: 120000 }, async () => {
+    const CODE = `OFF${RUN}`, T = await teacher('tl_off', [CODE]), t = T.page;
+    await T.ctx.route('**/js/site-config.js*', async (r) => { const b = await (await r.fetch()).text(), off = b.replace('missionControlFor: function (user) { return ', 'missionControlFor: function (user) { return false; return '); assert.notEqual(off, b); return r.fulfill({ status: 200, contentType: 'text/javascript', body: off }); });
+    await startLive(t); await t.click('#teach'); await t.waitForSelector('#lk-go'); assert.equal(await t.textContent('#lk-go'), 'Start the intro');
+    assert.equal(await t.locator('.mc-strip, .mc-teacher').count(), 0); assert.equal(await t.evaluate(() => /lk-(mc|sky)/.test(document.documentElement.className)), false); await axe(t, 'the earlier lobby');
+    const p = await T.ctx.newPage(); await p.goto(`${base}/#live`); await p.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 });
+    assert.equal(await p.isVisible('#pane-overview'), true); assert.equal(await p.isVisible('#chip-live'), false); assert.equal(await p.locator('.lv').count(), 0); await p.close();
+    await t.click('#lk-go'); await t.click('#filmgo'); await t.click('#lk-count'); await t.fill('.lk-hands [data-h="no"]', '9'); await t.click('#lk-show'); await t.click('#lk-check'); await t.waitForSelector('.lk-ans');
+    assert.equal(await t.locator('.mc-answers').count(), 0); await t.click('[data-lk="end"]'); await t.waitForSelector('.lk-rep'); assert.match(await t.textContent('.lk-rep'), /Only you see this.*9 of 9/s); await axe(t, 'the earlier report');
+    await t.click('#lk-home'); await t.waitForSelector('#teach'); assert.deepEqual(T.errors, []); await T.ctx.close();
 });
