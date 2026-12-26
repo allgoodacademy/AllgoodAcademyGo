@@ -1,0 +1,217 @@
+{
+ "meet.1": {
+  "key": "7e0cf30ef345",
+  "model": "eleven_v4",
+  "file": "meet-1-c6e0c68e.mp3"
+ },
+ "meet.2": {
+  "key": "02ca01bfbfb2",
+  "model": "eleven_v4",
+  "file": "meet-2-8122735b.mp3"
+ },
+ "see.some": {
+  "key": "2e292d55a254",
+  "model": "eleven_v4",
+  "file": "see-some-05f1f2f8.mp3"
+ },
+ "see.none": {
+  "key": "bec0744a379f",
+  "model": "eleven_v4",
+  "file": "see-none-dda12cee.mp3"
+ },
+ "who.ask": {
+  "key": "a496cb10b9fe",
+  "model": "eleven_v4",
+  "file": "who-ask-71738ab1.mp3"
+ },
+ "who.all": {
+  "key": "8a06894ee554",
+  "model": "eleven_v4",
+  "file": "who-all-8eb0e3b6.mp3"
+ },
+ "who.miss": {
+  "key": "ca4bc60d1d6d",
+  "model": "eleven_v4",
+  "file": "who-miss-6b878ef5.mp3"
+ },
+ "apart1.ask": {
+  "key": "11daffbc82a9",
+  "model": "eleven_v4",
+  "file": "apart1-ask-f774a671.mp3"
+ },
+ "apart1.missed": {
+  "key": "d083f9be39b3",
+  "model": "eleven_v4",
+  "file": "apart1-missed-1c062827.mp3"
+ },
+ "apart1.over": {
+  "key": "be1cef8b37ad",
+  "model": "eleven_v4",
+  "file": "apart1-over-7f610ac8.mp3"
+ },
+ "apart1.all": {
+  "key": "3db21956da15",
+  "model": "eleven_v4",
+  "file": "apart1-all-5b426e4c.mp3"
+ },
+ "apart2.ask.safe": {
+  "key": "fd8f677ea730",
+  "model": "eleven_v4",
+  "file": "apart2-ask-safe-7782e0d4.mp3"
+ },
+ "apart2.ask.leak": {
+  "key": "ed048f91c288",
+  "model": "eleven_v4",
+  "file": "apart2-ask-leak-306f6d28.mp3"
+ },
+ "apart2.safe.missed": {
+  "key": "f99a3c312997",
+  "model": "eleven_v4",
+  "file": "apart2-safe-missed-41d8bba3.mp3"
+ },
+ "apart2.safe.over": {
+  "key": "8bb7b4c6daf3",
+  "model": "eleven_v4",
+  "file": "apart2-safe-over-3bf0891f.mp3"
+ },
+ "apart2.safe.one": {
+  "key": "3ddad50e8724",
+  "model": "eleven_v4",
+  "file": "apart2-safe-one-e866cf86.mp3"
+ },
+ "apart2.leak.missed": {
+  "key": "f3f0d632ee3f",
+  "model": "eleven_v4",
+  "file": "apart2-leak-missed-c57dba0e.mp3"
+ },
+ "apart2.leak.over": {
+  "key": "94381eda1b8a",
+  "model": "eleven_v4",
+  "file": "apart2-leak-over-cfc534db.mp3"
+ },
+ "apart2.leak.one": {
+  "key": "97a3ccb5b5df",
+  "model": "eleven_v4",
+  "file": "apart2-leak-one-2fa63d15.mp3"
+ },
+ "apart2.leak.all": {
+  "key": "2ef90ba0659f",
+  "model": "eleven_v4",
+  "file": "apart2-leak-all-ec18cb30.mp3"
+ },
+ "thu.open": {
+  "key": "62c3737bf2cc",
+  "model": "eleven_v4",
+  "file": "thu-open-4bfccb3c.mp3"
+ },
+ "thu.hang": {
+  "key": "b227ca13f1f4",
+  "model": "eleven_v4",
+  "file": "thu-hang-1ae63f6e.mp3"
+ },
+ "thu.kept": {
+  "key": "5728b761fa71",
+  "model": "eleven_v4",
+  "file": "thu-kept-cb29728e.mp3"
+ },
+ "thu.fixed": {
+  "key": "53cf844af764",
+  "model": "eleven_v4",
+  "file": "thu-fixed-7bd710fe.mp3"
+ },
+ "thu.clean": {
+  "key": "142955e5cffd",
+  "model": "eleven_v4",
+  "file": "thu-clean-cb044b1d.mp3"
+ },
+ "mon.open": {
+  "key": "f79aa4e0eb71",
+  "model": "eleven_v4",
+  "file": "mon-open-9f55b6b1.mp3"
+ },
+ "why.ask": {
+  "key": "99a4787d955f",
+  "model": "eleven_v4",
+  "file": "why-ask-d9018dba.mp3"
+ },
+ "why.need": {
+  "key": "4a0849699a88",
+  "model": "eleven_v4",
+  "file": "why-need-1f56b973.mp3"
+ },
+ "why.policy": {
+  "key": "63a531ae0616",
+  "model": "eleven_v4",
+  "file": "why-policy-e4d1e457.mp3"
+ },
+ "why.del": {
+  "key": "791aea9cc05d",
+  "model": "eleven_v4",
+  "file": "why-del-7b42617a.mp3"
+ },
+ "why.street": {
+  "key": "2c2bb2f61cc2",
+  "model": "eleven_v4",
+  "file": "why-street-e798fb90.mp3"
+ },
+ "end.traded": {
+  "key": "99dc8fbdb31d",
+  "model": "eleven_v4",
+  "file": "end-traded-10eac38c.mp3"
+ },
+ "end.all": {
+  "key": "be157a584f73",
+  "model": "eleven_v4",
+  "file": "end-all-3bb9a959.mp3"
+ },
+ "end.clean": {
+  "key": "b3e4ca382301",
+  "model": "eleven_v4",
+  "file": "end-clean-a0adb6f9.mp3"
+ },
+ "end.look": {
+  "key": "e8dfe98a42ea",
+  "model": "eleven_v4",
+  "file": "end-look-c399c3a0.mp3"
+ },
+ "end.harder": {
+  "key": "efda206b8633",
+  "model": "eleven_v4",
+  "file": "end-harder-cfda3958.mp3"
+ },
+ "again.traded": {
+  "key": "70f4459efbc9",
+  "model": "eleven_v4",
+  "file": "again-traded-2ae70579.mp3"
+ },
+ "again.all": {
+  "key": "7248af81c83c",
+  "model": "eleven_v4",
+  "file": "again-all-34df66c3.mp3"
+ },
+ "board.allthree": {
+  "key": "c7dd7c446337",
+  "model": "eleven_v4",
+  "file": "board-allthree-eedf51e8.mp3"
+ },
+ "board.whoreads": {
+  "key": "c24120acd644",
+  "model": "eleven_v4",
+  "file": "board-whoreads-cd2fd2a2.mp3"
+ },
+ "board.onesafe": {
+  "key": "fcf3469dddab",
+  "model": "eleven_v4",
+  "file": "board-onesafe-17eced5b.mp3"
+ },
+ "board.friend": {
+  "key": "214739c9de2f",
+  "model": "eleven_v4",
+  "file": "board-friend-fb3078de.mp3"
+ },
+ "board.debrief": {
+  "key": "2b8117450dda",
+  "model": "eleven_v4",
+  "file": "board-debrief-ff354c41.mp3"
+ }
+}

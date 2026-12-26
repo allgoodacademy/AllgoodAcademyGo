@@ -75,13 +75,15 @@ export async function device(size, { role = 'student', light = false } = {}) {
         return r.abort();
     });
     await ctx.route('**/js/auth-core.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
-    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); localStorage.setItem('aa_jodi_voice', 'read'); if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
+    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); if (!localStorage.getItem('walk-quiet')) { localStorage.setItem('walk-quiet', '1'); localStorage.setItem('aa_jodi_voice', 'read'); } if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'warning') warned.push(m.text()); });
     return { ctx, page, errors, warnings: () => warned };
 }
+// Jodi is off in these walks unless a test asks for her.
+export const listening = (d) => d.ctx.addInitScript(() => { try { if (localStorage.getItem('walk-quiet') === '1') { localStorage.setItem('walk-quiet', '0'); localStorage.removeItem('aa_jodi_voice'); } } catch (e) { /* about:blank */ } });
 export const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); } };
 export async function axe(page, label) {
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
