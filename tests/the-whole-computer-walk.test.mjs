@@ -85,6 +85,17 @@ for (const how of ['keys', 'touch']) for (const half of [[1, 2, 3], [5, 6, 8, 9]
     });
 }
 
+test('a level picked early counts, and focus stays when the stickers arrive', { timeout: 120000 }, async () => {
+    const s = await member(await room('E'), LAPTOP), p = s.page; await open(p); await p.waitForSelector('#st');
+    // Straight after Start, while the lid is still turning over.
+    await p.click('#st'); await p.waitForSelector('button.slot'); await p.evaluate(() => { const b = document.querySelector('[data-l="4"]'); b.focus(); b.click(); }); await p.waitForSelector('.chain');
+    // The saved stickers arrive while she is on a level's button.
+    await p.click('[data-home]'); await p.waitForSelector('button.slot'); await p.waitForTimeout(300); await p.focus('[data-l="3"]'); await p.evaluate(() => { document.querySelector('[data-l="3"]').dataset.old = '1'; changed(); });
+    await p.waitForFunction(() => document.querySelector('[data-l="3"]:not([data-old])')); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.l), '3'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.body.dataset.d === '3');
+    assert.deepEqual(s.errors, []); await s.ctx.close();
+});
+
 test('200% zoom, and motion on', { timeout: 400000 }, async () => {
     const CODE = await room('Z'), [z, m] = await Promise.all([member(CODE, { width: 683, height: 384 }), member(CODE, LAPTOP)]);
     await calm(z.page); await m.page.emulateMedia({ reducedMotion: 'no-preference' });
