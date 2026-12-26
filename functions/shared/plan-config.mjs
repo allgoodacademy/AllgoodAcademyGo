@@ -69,7 +69,10 @@ export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
  *                when a Pro teacher clicks Download. On the free plan the tile shows
  *                "Included with Pro" and the TPT price instead. The PDFs are NOT in public/
  *                or anywhere in this (public) repo: upload them in the Firebase console
- *                (Storage → facilitator-guides/). No storagePath and no tptUrl = not shown.
+ *                (Storage → facilitator-guides/).
+ *   pdfUrl       for a FREE guide the site hosts itself: its PDF under public/for-teachers/guides/
+ *                (AA-218). Never a paid guide: anyone can open it.
+ *                None of storagePath, tptUrl or pdfUrl = not shown (hasGuide below).
  *   teacherSheet not shown in Mission Control (kept for reference)
  *   paper        the free paper version of the pack's lessons: a small link under the button
  */
@@ -117,6 +120,8 @@ export const GUIDES = [
     { id: 'the-whole-computer', kind: 'Simulation', title: 'The Whole Computer', sub: 'Computer basics · lesson plan, poster, exit check',
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Computer-Basics-Lesson-Plan-Poster-Exit-Check-Chromebook-Skills-Grades-4-7-18982601',
       storagePath: null },
+    { id: 'what-did-you-just-tell-it', kind: 'Simulation', title: 'What Did You Just Tell It?', sub: 'Teach it live, or on paper · about 30 minutes (our estimate)',
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-guide-v1.0.pdf' },
     // The three historias with a Class Playbook (AA-58). Free on TPT for every plan. El Viaje
     // has no guide yet: it is left out, not shown as "coming soon".
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',
@@ -129,6 +134,8 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Ser-vs-Estar-Story-Lesson-La-Habana-Class-Playbook-Student-Sheet-18577569',
       storagePath: null },
 ];
+// A guide with somewhere to get it.
+export const hasGuide = (g) => !!(g && (g.storagePath || g.tptUrl || g.pdfUrl));
 // Which guide goes with a dashboard item (AA-58): a Lab's or Challenge's pack id, a
 // simulation's registry id or a story's id. Only where the ids differ.
 export const GUIDE_FOR_ITEM = { 'reasons-for-the-seasons': 'seasons' };

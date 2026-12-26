@@ -44,7 +44,7 @@ import {
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
     PRO_PLANS, PRO_DEFAULT_PLAN, PRO_PROMISE, PRO_REFUND_POLICY_URL, STRIPE_PORTAL_LOGIN_URL,
-    GUIDES, GUIDE_BUNDLE, GUIDE_FOR_ITEM,
+    GUIDES, GUIDE_BUNDLE, GUIDE_FOR_ITEM, hasGuide,
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
@@ -3258,12 +3258,14 @@ function guideThumb(g) {
 }
 function renderGuides() {
     const pro = state.plan.pro;
-    const visible = GUIDES.filter((g) => g.storagePath || g.tptUrl);
+    const visible = GUIDES.filter(hasGuide);
     const cards = visible.map((g) => {
         const paid = g.tpt && g.tpt !== 'FREE';
         const head = `${guideThumb(g)}<div class="eyebrow">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><div class="meta">${esc(g.sub)}</div>`;
         let row;
-        if (!paid) {
+        if (g.pdfUrl) {
+            row = `<button class="btn sm" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the guide (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
+        } else if (!paid) {
             row = `<a class="btn sm" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it free on TPT</a>`;
         } else if (pro && g.storagePath) {
             row = `<button class="btn sm" type="button" data-guide-path="${esc(g.storagePath)}" data-guide-id="${esc(g.id)}" data-guide-name="${esc(`Allgood Academy - ${g.title} facilitator guide.pdf`)}">Download facilitator guide</button>`;
@@ -3296,6 +3298,9 @@ async function guideLink(path) {
 document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-guide-track]');
     if (t) { track('guide_download', { guide: t.dataset.guideTrack, via: 'tpt' }); return; }
+    // A free guide the site hosts (pdfUrl, AA-218): the file itself, in a new tab, on every plan.
+    const f = e.target.closest('[data-guide-pdf]');
+    if (f) { track('guide_download', { guide: f.dataset.guideId, via: 'site' }); window.open(f.dataset.guidePdf, '_blank', 'noopener'); return; }
     const b = e.target.closest('[data-guide-path]');
     if (!b) return;
     e.preventDefault();
@@ -3504,7 +3509,7 @@ function presentUrl(id) {
 function guideFor(id) {
     const it = itemOf(id);
     const gid = GUIDE_FOR_ITEM[id] || (it && (it.type === 'lab' || it.type === 'challenge') ? it.pack : id);
-    const g = GUIDES.find((x) => x.id === gid && (x.storagePath || x.tptUrl));
+    const g = GUIDES.find((x) => x.id === gid && hasGuide(x));
     return g || null;
 }
 function publishApi() {

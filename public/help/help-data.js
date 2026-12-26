@@ -323,7 +323,7 @@ export const ARTICLES = [
         title: 'Download the facilitator guides',
         steps: [
             'Open your avatar menu and press **Teacher guides**, or go to **Class** → **Teacher guides**.',
-            'With Pro, press **Download facilitator guide**. Free guides open on Teachers Pay Teachers.',
+            'With Pro, press **Download facilitator guide**. Free guides open on Teachers Pay Teachers, or as a PDF.',
         ],
         tip: 'only guides that exist are listed. New ones appear there when they\'re ready.',
         shortcuts: ['open-guides'], success: 'guide',

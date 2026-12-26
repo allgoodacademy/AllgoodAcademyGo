@@ -390,7 +390,7 @@ A teacher's own path through the dashboard and Mission Control, for Insider's te
 | `count` | How many items were assigned or removed; for `focus_save`, how many skills were picked. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`, `focus_save`) |
 | `items` | The module ids assigned or removed by a Save (Assign several). Already on the allowlist. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`) |
 | `itemId` | The one module assigned, removed or given a due date from its own sheet, whose report the Skills card opened, whose Assign was pressed in the focus sheet (`focus_assign`), or that was in an invite message (`invite_open`, `invite_copied`). Already on the allowlist. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`, `due_date_set`, `skills_open_report`) |
-| `guide` | The guide's id (`plan-config.js` `GUIDES`). | `t_action` (`guide_download`) |
+| `guide` | The guide's id (`plan-config.js` `GUIDES`). With it, `via` says where it came from: `tpt`, `pro` (a Pro download) or `site` (a free PDF the site hosts, AA-218). | `t_action` (`guide_download`) |
 | `reason` | What opened the Pro panel (`students`, `class`, `csv`, …). | `t_action` (`pro_panel_open`) |
 | `on` | The new weekly-report or class-help-notes setting. Already on the allowlist. | `t_action` (`weekly_report_toggled`, `help_notes_toggled`) |
 | `outcome` | How a Share to Google Classroom press ended: `opened` or `fallback_copy` (AA-136; `shared` is no longer sent, AA-148). Already on the allowlist. Not sent to GA. | `t_action` (`share_gc`) |

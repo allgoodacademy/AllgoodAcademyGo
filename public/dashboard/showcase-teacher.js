@@ -20,7 +20,7 @@
 // reaches a student, or anything about students on Show on screen.
 
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
-import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
+import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE, hasGuide } from '/mission-control/plan-config.js';
 import { teachUrl } from '/js/live-core.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
 import { shareLink, openShare, copyLink, shareBody, copyText, GC_BODY, GC_COPIED } from '/js/gc-share.js';
@@ -58,7 +58,7 @@ function whoLine(w) {
 }
 function guideOf(i) {
     const gid = GUIDE_FOR_ITEM[i.id] || ((i.type === 'lab' || i.type === 'challenge') ? i.pack : i.id);
-    return GUIDES.find((g) => g.id === gid && (g.storagePath || g.tptUrl)) || null;
+    return GUIDES.find((g) => g.id === gid && hasGuide(g)) || null;
 }
 // AN ESTAMPA (AA-118) is assigned as its niveles: "Assign all 3 levels" writes each nivel's id
 // through the same api.assign (Mission Control's setItemAssignment), in order, so every report,
@@ -342,7 +342,8 @@ export function detailAfter(i) {
         const paid = g.tpt && g.tpt !== 'FREE';
         const pro = !!(t && t.pro);
         let line;
-        if (!paid) line = `free on TPT. <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it<span class="sr">: ${esc(g.title)} guide (opens TPT)</span></a>`;
+        if (g.pdfUrl) line = `free. <button class="sc-linkbtn" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the guide (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
+        else if (!paid) line = `free on TPT. <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it<span class="sr">: ${esc(g.title)} guide (opens TPT)</span></a>`;
         else if (pro && g.storagePath) line = `included with Pro. <button class="sc-linkbtn" type="button" data-guide-path="${esc(g.storagePath)}" data-guide-id="${esc(g.id)}" data-guide-name="${esc(`Allgood Academy - ${g.title} facilitator guide.pdf`)}">Download PDF<span class="sr">: ${esc(g.title)}</span></button>`;
         else line = `included with Pro · or <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.tpt)} on TPT</a>`;
         out += `<p class="sc-tnote">Facilitator guide: ${line}</p>`;
