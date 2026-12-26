@@ -19,7 +19,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 - **A vote by raised hands has no names**, and the view says that.
 - It adds one listener on `live/now` per class the teacher has, and one on the ballots and one on the members of the class that is live: about 30 reads to open, and one more for each ballot written.
 
-**Its switch** is `PRODUCTION_MISSION_CONTROL` in `site-config.js`, one for all six lessons. **Off since 2026-12-26, until its live check passes.** Off, the board, its report and the Class tab are as they were; a UAT-TEST teacher or an admin sees it with `?live=preview`.
+**Its switch** is `PRODUCTION_MISSION_CONTROL` in `site-config.js`, one for all six lessons. **On since 2026-12-26**, after a live check with UAT-TEST accounts. Off, the board, its report and the Class tab are as they were; a UAT-TEST teacher or an admin sees it with `?live=preview`.
 
 ## The files
 

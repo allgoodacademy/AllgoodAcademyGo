@@ -106,7 +106,7 @@ export async function teacher(name, codes, size = LAPTOP, assigned = { assignedS
     const uid = `${name}_${RUN}`;
     const email = `${uid}@example.com`;
     await adminAuth.createUser({ uid, email, password: PW, emailVerified: true });
-    for (const [i, c] of codes.entries()) await D(`classrooms/${c}`).set({ teacherUid: uid, teacherName: 'Ms. Rivera', name: `Period ${i + 2}`, createdAt: new Date(Date.now() - 864e5 * (9 - i)), ...assigned });
+    for (const [i, c] of codes.entries()) await D(`classrooms/${c}`).set({ teacherUid: uid, teacherName: 'Ms. Rivera', name: `Period ${i + 2} · Digital Citizenship`, createdAt: new Date(Date.now() - 864e5 * (9 - i)), ...assigned });
     if (codes.length) await D(`teacher_free_class/${uid}`).set({ firstClassCode: codes[0], createdAt: new Date() });
     if (codes.length > 1) await D(`teacher_plans/${uid}`).set({ plan: 'pro', proUntil: new Date(Date.now() + 30 * 864e5) });
     await D(`users/${uid}`).set({ role: 'teacher', displayName: 'Ms. Rivera', email, ...(codes[0] ? { classroomCode: codes[0] } : {}), teacherConsent: { acceptedAt: new Date(), version: 'v1' } });

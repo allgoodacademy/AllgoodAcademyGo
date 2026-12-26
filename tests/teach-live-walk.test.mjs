@@ -184,6 +184,7 @@ for (const size of [LAPTOP, PHONE]) {
         // Four more in the room.
         const more = []; for (let i = 0; i < 4; i++) { const m = await member(B, PHONE, { light: true }); await sit(m, B); more.push(m); }
         await boardSays(t, '#lk-here', '6 students aboard');
+        if (size.width > 1200) assert.ok(await t.evaluate(() => document.querySelector('.mc-strip').closest('header').offsetHeight) < 60, 'a long class name never wraps the bar');
         await axe(t, `the lobby at ${at}`); await shot(t, `${at}-4-lobby`);
         await t.click('#lk-go'); await seatSays(joiner, /Eyes on the board/);
         await t.waitForSelector('#filmgo'); await shot(t, `${at}-5-film`); await t.click('#filmgo');
