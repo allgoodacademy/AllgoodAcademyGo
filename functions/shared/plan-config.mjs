@@ -114,6 +114,9 @@ export const GUIDES = [
     { id: 'the-dig', kind: 'Simulation', title: 'The Dig', sub: 'Rock layers and fossils · MS-ESS1-4',
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/The-Dig-Rock-Layers-and-Fossils-Simulation-Lesson-Free-Earth-Science-5-8-18705976',
       storagePath: null },
+    { id: 'the-whole-computer', kind: 'Simulation', title: 'The Whole Computer', sub: 'Computer basics · lesson plan, poster, exit check',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Computer-Basics-Lesson-Plan-Poster-Exit-Check-Chromebook-Skills-Grades-4-7-18982601',
+      storagePath: null },
     // The three historias with a Class Playbook (AA-58). Free on TPT for every plan. El Viaje
     // has no guide yet: it is left out, not shown as "coming soon".
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',
