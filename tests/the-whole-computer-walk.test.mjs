@@ -96,6 +96,18 @@ test('a level picked early counts, and focus stays when the stickers arrive', { 
     assert.deepEqual(s.errors, []); await s.ctx.close();
 });
 
+test('all of Jodi is inside her bar, still and talking', { timeout: 120000 }, async () => {
+    const s = await member(await room('J'), LAPTOP), p = s.page;
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [w, h] of [[1366, 768], ...Object.values(SIZES)]) {
+        await p.setViewportSize({ width: w, height: h }); await open(p); await p.click('#st'); await p.waitForSelector('#cap .jodi');
+        const box = () => p.evaluate(() => { const j = document.querySelector('#cap .jodi').getBoundingClientRect(), c = document.querySelector('#cap').getBoundingClientRect(); return j.height > 40 && j.top >= c.top && j.bottom <= c.bottom && j.left >= c.left && j.right <= c.right; });
+        await p.waitForFunction(() => /talk/.test(document.querySelector('#cap .jodi').src)); assert.ok(await box(), `talking at ${w}x${h}`); await shot(p, `jodi-${w}x${h}`);
+        await p.waitForFunction(() => /happy/.test(document.querySelector('#cap .jodi').src)); assert.ok(await box(), `still at ${w}x${h}`);
+    }
+    assert.deepEqual(s.errors, []); await s.ctx.close();
+});
+
 test('200% zoom, and motion on', { timeout: 400000 }, async () => {
     const CODE = await room('Z'), [z, m] = await Promise.all([member(CODE, { width: 683, height: 384 }), member(CODE, LAPTOP)]);
     await calm(z.page); await m.page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -125,6 +137,9 @@ test('leaves every level by All levels and by the site nav, and keeps every stic
     await open(p); await p.waitForFunction(() => /Keep going/.test(document.querySelector('#st').textContent)); await P.start();
     assert.equal(state(await record(s.uid)).done[1], one); assert.equal(await p.locator('.slot.got').count(), 1);
     // Start over takes the stickers. The first tries already made still count once.
+    // It is only for a student with no class and no sign-in: in a class, it goes away once the page knows her.
+    await p.reload(); await p.waitForSelector('#rst', { state: 'attached' }); await until(() => p.evaluate(() => /Keep going/.test(document.querySelector('#st').textContent) && document.querySelector('#rst').hidden), 'no Start over in a class');
+    await D(`users/${s.uid}`).set({ classroomCode: null }, { merge: true });
     await p.reload(); await p.waitForSelector('#rst'); await p.click('#rst'); await P.start(); assert.equal(await p.locator('.slot.got').count(), 0);
     const r = await saved(s.uid, (x) => !x.done[1], 'the stickers are gone'); assert.equal(Object.keys(state(r).first).length, 4);
     assert.deepEqual(s.errors, []); await s.ctx.close();
