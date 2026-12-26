@@ -1844,7 +1844,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
-      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:8462753f46e2"},
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:89357754e9ef"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [

@@ -3,7 +3,7 @@ id: teach-it-live
 title: Teach it live, and Present mode
 type: how
 summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It? or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
-verified: 2026-12-25
+verified: 2026-12-26
 help: teach-live
 draft: false
 public: false
@@ -23,9 +23,10 @@ Present mode is the older, simpler way: the lesson gets big for the projector an
 - In a lab the class votes once in each of Cases 2 to 5. Case 1's warm-up question gets no vote and no hands, because it's personal. In Privacy & Security Cases 2 and 3, the other four calls are opened on the board one at a time.
 - In the Real World Ready labs, some cases have something to tap first: the new kid's five days, the teacher's desks, two messages. She does it on the board with the class, then presses **Open the vote**. Student screens never show it.
 - In What Did You Just Tell It?, students have a message to fix on their own screen while the class joins. Nobody else sees what they cut: it isn't on the board or in the report. A student who joins late skips it, and their ending shows Monday only. The class votes four times, then each student does Monday alone.
+- In The Dig, students read a small warm-up wall on their own screen while the class joins. Nobody else sees their order, and nothing says if it was right; their own dig report at the end shows their before and after. A student who joins late skips it.
 - No devices? She can run a whole lesson with **Count hands**.
 - **Let them finish on their own** sends each student into the full lesson at the next case.
-- **Play the debrief** (labs and What Did You Just Tell It?) shows the ending on the board. In a lab it gives away Case 6, so she waits until they're done.
+- **Play the debrief** shows the ending on the board. In The Dig it goes back to Case 1's two votes and asks one question to talk about. In a lab it gives away Case 6, so she waits until they're done.
 - **End class** deletes every vote and keeps the counts. They're in **Class** → **Reports**, under the lesson, with one case to look at again.
 - If she closes the laptop instead, the class is over after 3 hours, and a daily cleanup deletes the votes.
 

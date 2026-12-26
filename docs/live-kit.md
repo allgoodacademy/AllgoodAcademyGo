@@ -93,6 +93,8 @@ The new kid's five days, the teacher's desks, two messages: the teacher does it 
 
 `lesson.lobby()` is asked once, when a student lands in the lobby. It returns `null` (nothing to do, or already done) or `(box, done) => {}`: the lesson draws in `box` and calls `done()`. The kit then shows "You're in" as usual. What the student did is the lesson's own to keep, in that student's own saved place. The kit never puts it on the live record or a ballot, so it needed no new rule. When the class moves on, it's put away, finished or not. A student who joins after the lobby never sees it.
 
+The Dig uses it for its warm-up wall (DL1, AA-221): three layers to tap, oldest first. The order is `state.warm` in the student's own place, and only their own dig report reads it back. The wall never calls `done()`: it says "You're in" itself and stays up, so a student can undo until the class starts. The Dig also has a `debrief`: Case 1's first vote and the vote after talking, from the counts the board already showed.
+
 What Did You Just Tell It? uses it for the "before" message, so its ending can compare before and after. No lobby message means the ending shows Monday only.
 
 ## Rules that don't bend
@@ -104,4 +106,4 @@ What Did You Just Tell It? uses it for the "before" message, so its ending can c
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, who sees the button, and the warm-up wall and the debrief. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`.

@@ -420,7 +420,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | **The Snowball** | Savings as a snowball rolling down a hill, day | Canvas and white, teal growth, orange action | The snowball that grows as it rolls (compound growth) |
 | **Reasons for the Seasons** | A night desk with a copper orrery over a window on a city at noon | `night`, `sim-seasons-copper`, orange Sun, teal Earth | The copper orrery you drag Earth around |
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
-| **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike | The red-and-white surveyor's staff that counts the layers |
+| **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike, fern | The red-and-white surveyor's staff that counts the layers |
 | *Next sim* | *Name it here first* | | |
 
 ## Marketing and social
@@ -527,6 +527,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | `sim-dig-limestone` | #DAD3C2 |  | The Dig: limestone (layer 1, the oldest). The sim's own :root. |
 | `sim-dig-sand` | #D9C4A0 |  | The Dig: desert sand, behind the scene. The sim's own :root. |
 | `sim-dig-dike` | #23272E |  | The Dig: the dark dike in Case 6. The sim's own :root. |
+| `sim-dig-fern` | #55674A |  | The Dig: green rock in the warm-up wall (AA-221). The sim's own :root. |
 | `skin-1` | #F2C9A0 |  | People — Lightest skin tone for people (same as Jodi's face). Approved 2026-11-25; see the Art Style Sheet People board. |
 | `skin-1-shade` | #CE9A6C |  | People — Neck shadow and nose stroke on skin-1. Approved 2026-11-25; see the Art Style Sheet People board. |
 | `skin-2` | #E8B98F |  | People — Light-medium skin tone for people. Approved 2026-11-25; see the Art Style Sheet People board. |

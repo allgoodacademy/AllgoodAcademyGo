@@ -12,6 +12,8 @@
 //   a slow read      a place that arrives after she began digging is kept, not written over.
 //   unreadable       another version, broken text or an unknown answer: the beginning.
 //   a teacher        signed in, presenting or not, and a preview visitor: nothing saved or resumed.
+//   the warm-up      (AA-221) the wall shows once after the intro, survives a reload, is skipped with
+//                    Skip to Case 1, and only her own dig report reads it back.
 //   other sims       a saved step on another simulation changes nothing on Home.
 // DIG_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
 import { test, before, after } from 'node:test';
@@ -321,6 +323,78 @@ test('a teacher, presenting or not, and a teacher preview: nothing saved, nothin
     await p.page.waitForTimeout(1500);
     assert.deepEqual((await placeOf(guest)).state.picks, { meet: 'no', first: 'bottom' }, 'a preview writes nothing');
     await p.ctx.close();
+});
+
+// The warm-up wall (AA-221), playing alone: once, after the intro and before Case 1.
+const line = (page) => page.$$eval('.ba>p', (ps) => ps.map((p) => p.textContent));
+const toMesa = async (page) => { for (const id of Object.keys(RIGHT)) { await guess(page, id); await page.click('#next'); } };
+for (const size of SIZES) test(`${size.width}: the warm-up wall shows once before Case 1, not again after a reload, and only the dig report reads it back`, opts, async () => {
+    const { ctx, page, errors } = await device(size);
+    await page.goto(base + DIG);
+    await page.click('#go'); await page.click('#filmgo');
+    await page.waitForSelector('.wwall');
+    const uid = await uidOf(page);
+    const names = () => page.$$eval('.wwall button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+    const n = () => page.$$eval('.wwall .n', (b) => b.map((x) => x.textContent));
+    assert.match((await names()).join(' / '), /Tan rock.*footprint \/ Green rock.*fern \/ Gray rock.*trilobite/);
+    const h = await page.$$eval('.wwall button', (bs) => bs.map((b) => b.getBoundingClientRect().height));
+    assert.ok(Math.min(...h) >= 44 && h[1] > h[0] * 1.5 && h[1] > h[2] * 1.5, `green is clearly the thickest: ${h}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
+    // By keyboard: pick, undo the first (and every pick after it), pick again.
+    await page.focus('[data-w="gray"]'); await page.keyboard.press('Enter');
+    assert.match(await page.textContent('[data-w="gray"]'), /^\s*Gray rock with a trilobite, picked 1/);
+    assert.match(await page.textContent('.warmup [data-st]'), /^1 of 3 tapped\. Tap again to undo\.$/);
+    await page.click('[data-w="tan"]'); assert.deepEqual(await n(), ['2', '', '1']);
+    await page.click('[data-w="gray"]'); assert.deepEqual(await n(), ['', '', '']);
+    assert.equal(await page.isDisabled('#warmgo'), true);
+    await page.waitForTimeout(600); assert.equal(await placeOf(uid), undefined, 'an unfinished wall saves nothing');
+    for (const w of ['green', 'gray', 'tan']) await page.click(`[data-w="${w}"]`);
+    assert.equal(await page.textContent('.warmup [data-st]'), "No right or wrong shown yet. You'll find out at Red Mesa.");
+    await until(async () => ((await placeOf(uid)) || {}).state, 'the finished wall is saved');
+    assert.deepEqual([(await placeOf(uid)).step, (await placeOf(uid)).state], [0, { level: 'mixed', picks: {}, sat: 0, warm: ['green', 'gray', 'tan'] }]);
+    await shot(page, `warm-up-${size.width}`);
+    // A reload: the start screen, and the intro goes straight to Case 1.
+    await page.reload(); await stillAtStart(page);
+    await page.click('#go'); await page.click('#filmgo'); await onCase(page, 1);
+    await toMesa(page); await redMesa(page);
+    assert.deepEqual(await line(page), ["At the start, on the warm-up wall: you picked the thickest layer as the oldest. Thick doesn't mean old.", 'On Red Mesa: you started at the bottom and got all four in order.']);
+    await until(async () => (await placeOf(uid)).completed === true, 'finished');
+    assert.deepEqual((await placeOf(uid)).state.warm, ['green', 'gray', 'tan']);
+    // Kept to herself: no event and no session says it.
+    const evs = (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((d) => JSON.stringify(d.data())).join('');
+    assert.doesNotMatch(evs + JSON.stringify(await sessionsOf(uid)), /warm|"tan"|"gray"/);
+    // Try Red Mesa again, top first: not yet.
+    await page.click('#again');
+    for (const k of [4, 3, 2, 1]) await page.click(`.ord button[data-n="${k}"]`);
+    await page.click('#cn');
+    for (const [k, v] of [[1, 'water'], [2, 'land'], [3, 'water']]) await page.click(`.env button[data-n="${k}"][data-v="${v}"]`);
+    await page.click('#cn'); await page.check('input[name=g][value="layers"]', { force: true }); await page.click('#cn');
+    await page.waitForSelector('#fin');
+    assert.equal((await line(page))[1], 'On Red Mesa: not yet. Try it again, starting at the bottom.');
+    // A finished dig opened again: the wall is not asked twice.
+    await page.goto(base + DIG); await stillAtStart(page);
+    await page.click('#go'); await page.click('#filmgo'); await onCase(page, 1);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+test('Skip to Case 1 skips the wall too; an old saved place loads; starting over never loses a place to the wall', opts, async () => {
+    const a = await device();
+    await a.page.goto(base + DIG); await a.page.click('#skip'); await onCase(a.page, 1);
+    assert.equal(await a.page.locator('.wwall').count(), 0);
+    await toMesa(a.page); await redMesa(a.page);
+    assert.equal((await line(a.page))[0], "You didn't get to the warm-up today.");
+    assert.deepEqual(a.errors, []); await a.ctx.close();
+
+    const b = await saved(place({ meet: 'no', first: 'bottom' }));   // saved before AA-221: no `warm`
+    await b.page.goto(base + DIG); await onCase(b.page, 3);
+    await b.page.click('#over'); await b.page.click('#go'); await b.page.click('#filmgo'); await b.page.waitForSelector('.wwall');
+    for (const w of ['gray', 'green', 'tan']) await b.page.click(`[data-w="${w}"]`);
+    await b.page.waitForTimeout(800);
+    assert.deepEqual([(await placeOf(b.uid)).step, (await placeOf(b.uid)).state.picks], [2, { meet: 'no', first: 'bottom' }], 'her old place stays until a new guess');
+    await b.page.click('#warmgo'); await onCase(b.page, 1); await guess(b.page, 'meet');
+    await until(async () => (await placeOf(b.uid)).step === 1, 'the new dig is saved');
+    assert.deepEqual((await placeOf(b.uid)).state, { level: 'mixed', picks: { meet: 'no' }, sat: 0, warm: ['gray', 'green', 'tan'] });
+    assert.deepEqual(b.errors, []); await b.ctx.close();
 });
 
 test('another simulation with a saved step looks the same as before', opts, async () => {
