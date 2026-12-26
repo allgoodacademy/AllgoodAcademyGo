@@ -128,5 +128,35 @@
   "key": "78320c1f77ad",
   "model": "eleven_v4",
   "file": "wrap-send-e3c6cce6.mp3"
+ },
+ "warm.none": {
+  "key": "0a8d51630c97",
+  "model": "eleven_v4",
+  "file": "warm-none-0a8f9b17.mp3"
+ },
+ "warm.both": {
+  "key": "8f362fcc08e1",
+  "model": "eleven_v4",
+  "file": "warm-both-7ac04154.mp3"
+ },
+ "warm.switch": {
+  "key": "b84b260cd940",
+  "model": "eleven_v4",
+  "file": "warm-switch-6c929e2e.mp3"
+ },
+ "warm.middle": {
+  "key": "cb859d47e812",
+  "model": "eleven_v4",
+  "file": "warm-middle-05874573.mp3"
+ },
+ "warm.notyet": {
+  "key": "f249bdce0568",
+  "model": "eleven_v4",
+  "file": "warm-notyet-7efe17d6.mp3"
+ },
+ "debrief.send": {
+  "key": "e8882392d46d",
+  "model": "eleven_v4",
+  "file": "debrief-send-e394eec4.mp3"
  }
 }

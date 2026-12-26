@@ -248,6 +248,66 @@
       ]
     },
     {
+      "id": "warm.none",
+      "text": "You started at the bottom. That's how a geologist reads a cliff.",
+      "tag": "[proudly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "warm.both",
+      "text": "Bottom up, both times. That's how a geologist reads a cliff.",
+      "tag": "[proudly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "warm.switch",
+      "text": "That's the switch scientists make. Rock reads from the bottom up, and now you read it that way too.",
+      "tag": "[proudly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "warm.middle",
+      "text": "You started at the bottom both times, and now the middle is in order too.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "warm.notyet",
+      "text": "Flip it in your head: the bottom was there first. Give Red Mesa one more read.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "debrief.send",
+      "text": "Y'all read a wall today. Next time a movie mixes up its dinosaurs, you'll know which layer to point at.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
       "id": "wrap.send",
       "text": "You read the wall. Next time you pass a striped hillside or a road cut, look close. It's a book, and now you can read it.",
       "tag": "[warmly]",

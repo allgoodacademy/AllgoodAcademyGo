@@ -10,7 +10,7 @@
 // and the film moves on when a clip ends (not on its timers), with Jodi's mouth moving; the
 // toggle stops a line; a Hear button plays its own clip; a reveal plays c1.hit for a matched
 // guess and c2.miss for an unmatched one; the group rules on the guess screens; the dig report
-// and the send-off; audio_mode on a pick and on the toggle; reduced motion keeps her mouth still;
+// (the before-and-after box's line, then mesa.some) and the send-off; audio_mode on a pick and on the toggle; reduced motion keeps her mouth still;
 // a 404 manifest gives the plain Read-only sim; no guess screen scrolls at 1366×650; a
 // keyboard-only run end to end; axe on every screen (if AXE is set). Exits 1 on any failure.
 const fs = require('fs');
@@ -105,7 +105,10 @@ const guess = async (page, v) => { await pickOpt(page, 'g', v); await page.click
   check('the caption shows intro.5', (await page.textContent('#cap')) === 'That somebody is you. Read this wall like a scientist: guess first, then check the rock.');
 
   // 2. Cases (Mixed ages): setups auto-play; a matched and an unmatched reveal.
-  await page.click('#filmgo'); await sleep(400);
+  await page.click('#filmgo'); await page.waitForSelector('.wwall');   // AA-221: the warm-up wall comes first
+  for (const w of ['gray', 'green', 'tan']) await page.click(`[data-w="${w}"]`);
+  check('the warm-up wall is silent', (await audio(page)).paused);
+  await page.click('#warmgo'); await sleep(400);
   check('Mixed ages: Case 1 opens with c1.setup', idOf((await audio(page)).src) === 'c1.setup');
   await guess(page, RIGHT[0]);
   check('a matched guess plays c1.hit', idOf((await audio(page)).src) === 'c1.hit');
@@ -126,13 +129,22 @@ const guess = async (page, v) => { await pickOpt(page, 'g', v); await page.click
     await guess(page, RIGHT[k]);
     check(`Case ${k + 1}: c${k + 1}.hit`, idOf((await audio(page)).src) === `c${k + 1}.hit`);
   }
-  // 3. Red Mesa: the right order, places and reason → mesa.all; then the send-off.
+  // 3. Red Mesa: the right order, places and reason → the before-and-after box's own line (AA-221), never mesa.all.
   await page.click('#next'); await sleep(400);
   for (const n of [1, 2, 3, 4]) await page.click(`.ord button[data-n="${n}"]`);
   await page.click('#cn');
   for (const [n, v] of [[1, 'water'], [2, 'land'], [3, 'water']]) await page.click(`.env button[data-n="${n}"][data-v="${v}"]`);
   await page.click('#cn'); await pickOpt(page, 'g', 'layers'); await page.click('#cn'); await sleep(300);
-  check('the dig report plays mesa.all', idOf((await audio(page)).src) === 'mesa.all');
+  a = await audio(page);
+  check('the dig report plays warm.both', idOf(a.src) === 'warm.both' && !a.paused, a.src);
+  await page.click('.ba .hear'); await sleep(150); check('its Hear button stops it', (await audio(page)).paused);
+  // Not yet: the box's line, then mesa.some by itself when it ends.
+  await page.click('#again'); for (const n of [4, 3, 2, 1]) await page.click(`.ord button[data-n="${n}"]`);
+  await page.click('#cn'); for (const [n, v] of [[1, 'water'], [2, 'land'], [3, 'water']]) await page.click(`.env button[data-n="${n}"][data-v="${v}"]`);
+  await page.click('#cn'); await pickOpt(page, 'g', 'layers'); await page.click('#cn'); await sleep(300);
+  check('not yet: warm.notyet plays', idOf((await audio(page)).src) === 'warm.notyet');
+  const next = await page.waitForFunction(() => /mesa-some/.test((window.__played || []).slice(-1)[0] || ''), null, { timeout: 8000 }).then(() => true, () => false);
+  check('…then mesa.some, on its own', next); check('mesa.all never plays', !(await page.evaluate(() => window.__played)).some((x) => /mesa-all/.test(x)));
   await page.click('#fin'); await sleep(300);
   check('the wrap screen plays wrap.send', idOf((await audio(page)).src) === 'wrap.send');
   check('the send-off sits under "You read the wall."', (await page.textContent('.digwrap .send span')) === 'Next time you pass a striped hillside or a road cut, look close. It\'s a book, and now you can read it.');
@@ -181,7 +193,7 @@ const guess = async (page, v) => { await pickOpt(page, 'g', v); await page.click
   await page.click('#go'); await sleep(300);
   check('404 manifest: no Hear in the caption bar', !(await page.isVisible('#fhear')));
   check('404 manifest: the intro runs on its timers', (await audio(page)).paused);
-  await page.click('#filmgo'); await sleep(300);
+  await page.click('#filmgo'); await page.click('#warmskip'); await sleep(300);
   await guess(page, RIGHT[0]);
   check('404 manifest: no Hear buttons anywhere', (await page.locator('.hear:visible').count()) === 0);
   check('no page errors (404 manifest)', !errors.length, errors.join(' | '));
@@ -203,7 +215,7 @@ const guess = async (page, v) => { await pickOpt(page, 'g', v); await page.click
     await page.evaluate(() => document.querySelector('#vrow').scrollIntoView({ block: 'center' })); await sleep(200);
     await shot(page, 'start-390');
     await page.click('#go'); await sleep(400); await shot(page, 'intro-390');
-    await page.click('#filmgo'); await sleep(300); await guess(page, RIGHT[0]);
+    await page.click('#filmgo'); await page.click('#warmskip'); await sleep(300); await guess(page, RIGHT[0]);
     await page.evaluate(() => document.querySelector('.jodi').scrollIntoView({ block: 'center' })); await sleep(200);
     await shot(page, 'reveal-390');
     await ctx.close();
@@ -232,6 +244,7 @@ const guess = async (page, v) => { await pickOpt(page, 'g', v); await page.click
   await page.keyboard.press('Enter'); await sleep(150);
   check('keyboard: Pause pauses her line, Play resumes it', paused && !(await audio(page)).paused);
   ok = ok && await tabTo('#filmgo'); await page.keyboard.press('Enter'); await sleep(400);
+  await sleep(3200); ok = ok && await tabTo('#warmskip'); await page.keyboard.press('Enter'); await sleep(400);   // the warm-up wall, skipped (its saved place never answers here)
   for (let k = 0; k < 5 && ok; k++) {
     await page.keyboard.press(['a', 'b', 'c', 'd'][await page.evaluate((v) => [...document.querySelectorAll('input[name=g]')].findIndex((r) => r.value === v), RIGHT[k])]);
     ok = ok && await tabTo('#lock'); await page.keyboard.press('Enter'); await sleep(300);

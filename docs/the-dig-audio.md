@@ -7,9 +7,9 @@ saved as `aa_jodi_voice`, pre-rendered clips looked up in a manifest, a Hear but
 line, and the shared `audio_mode` event. William approved the plan and the script on 2026-12-09
 (`the-dig-audio-plan-v1.0.md`, attached to AA-83).
 
-## What's deployed (2026-12-09)
+## What's deployed (2026-12-26)
 
-26 clips in `public/assets/audio/the-dig/`, listed by line id in its `manifest.json` (about 1.9 MB).
+32 clips in `public/assets/audio/the-dig/`, listed by line id in its `manifest.json` (about 2.2 MB).
 Voice: Jodi v1.0 (`aB4U67FJfwoHDsRCcI1A`), model `eleven_v4`, one take per line.
 
 | Lines | Who hears it on its own in Listen mode |
@@ -17,7 +17,9 @@ Voice: Jodi v1.0 (`aB4U67FJfwoHDsRCcI1A`), model `eleven_v4`, one take per line.
 | `intro.1`–`intro.5`: the intro film. The captions are these lines word for word. | Everyone |
 | `c1.setup`–`c6.setup`: each Case's setup and question, read word for word. | `c1`–`c5`: Grades 3 to 5 and Mixed ages. `c6` (the Challenge): Mixed ages (Grades 3 to 5 don't play it). Grades 6 to 8: none. |
 | `c1.hit`/`c1.miss` … `c6.hit`/`c6.miss`: Jodi's take after each reveal (matched guess / reframe). | Everyone |
-| `mesa.all`, `mesa.some`: Jodi's take on the Red Mesa dig report. | Everyone |
+| `mesa.some`: Jodi's take on the Red Mesa dig report when something is not yet right. `mesa.all`, for a perfect read, shows and plays in Present mode only (AA-221): it says "top to bottom", and a student's report has the before-and-after box, which says "bottom up". | Everyone |
+| `warm.none`, `warm.both`, `warm.switch`, `warm.middle`, `warm.notyet` (AA-221): Jodi's take in the before-and-after box on the dig report, one per report. In Listen it plays first, then `mesa.some` if that shows too. | Everyone |
+| `debrief.send` (AA-221): her send-off at the end of a live class. | The teacher's board only |
 | `wrap.send`: the send-off. On screen it is the wrap heading "You read the wall." plus the line under it. | Everyone |
 
 Everyone gets the Hear button on every voiced line, setups included, in both modes. The reveal
@@ -38,6 +40,8 @@ explanations, charts, the time stepper, "How do scientists know?" and the answer
 - **Jodi in the caption bar:** `jodi-avatar.svg` at 56 px. While an intro line plays her mouth moves
   with `jodi-talk-ah/ee/oo` and `jodi-neutral`, cropped the way the avatar is (it is the neutral face
   at `viewBox="70 0 260 260"`). Reduced motion: no mouth movement.
+- **Live class:** a page opened with `#live=` never loads the clips, so a student's device is silent all the
+  way through, Red Mesa included. The board has the voice, and it follows the teacher's Listen / Read choice.
 - One `<audio>` element plays everything; a new line stops the last. Changing screens stops her.
 - **No manifest, or one that fails to load:** Read mode, and nothing audio-related shows.
 - Present mode honors the same setting. Telemetry, the vote tally and the rest are unchanged.
@@ -56,7 +60,7 @@ explanations, charts, the time stepper, "How do scientists know?" and the answer
 - `scripts/dig-jodi-rendered.json`: which voice|model|tag|text each clip came from, so an unchanged
   line is never rendered (or paid for) twice.
 - The page keeps every line's text in place (`SHOTS[].cap`, each Case's `setup` + `q`, `hit`, `miss`,
-  `MESA`, `WRAP_HEAD` + `WRAP_SEND`) and the auto-play groups in `VOICE_GROUPS`.
+  `MESA`, `WARM`, `DEBRIEF_SEND`, `WRAP_HEAD` + `WRAP_SEND`) and the auto-play groups in `VOICE_GROUPS`.
 
 Rendering needs a session on the **AllgoodAcademyGo** cloud environment (the only one with the
 ElevenLabs network secret). Rendering costs money: the charter says ask first.

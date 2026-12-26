@@ -99,7 +99,44 @@ test("William's wrap-screen copy (AA-63)", () => {
     assert.ok(PAGE.includes('The <a href="https://www.teacherspayteachers.com/Product/The-Dig-Rock-Layers-and-Fossils-Simulation-Lesson-Free-Earth-Science-5-8-18705976" target="_blank" rel="noopener">free teacher guide</a> has all three sheets, answer keys and a three-week check.'));
     assert.ok(PAGE.includes('A real log at Petrified Forest National Park, Arizona. Photo: William Allgood.'));
     assert.doesNotMatch(PAGE, /Family (question|Unit)|one sheet for each learner|Mockup note/);
-    assert.doesNotMatch(PAGE, /\b(wrong|incorrect)\b/i, 'no "wrong" anywhere: the rock says, it never grades');
+    // The one exception is William's own line under a finished warm-up wall (AA-221), which says nothing is graded.
+    assert.doesNotMatch(PAGE.replace('No right or wrong shown yet.', ''), /\b(wrong|incorrect)\b/i, 'no "wrong" anywhere: the rock says, it never grades');
+});
+
+// The warm-up wall (AA-221): every warm-up state with Red Mesa right and not yet prints William's exact words.
+test('before and after: 5 warm-up states x Red Mesa right and not yet', () => {
+    const said = pageValue('WARM'), raw = new Function(`${fnSource('warmLines')}\nreturn warmLines;`)();
+    const lines = (w, mesa) => { const l = raw(w, mesa); return { ...l, jodi: said[l.jodi] }; };   // the id's words, as the box shows them
+    const AT = 'At the start, on the warm-up wall: ';
+    const TOP = `${AT}you started at the top. Most people read a wall like a page, top to bottom.`, THICK = `${AT}you picked the thickest layer as the oldest. Thick doesn't mean old.`;
+    const SWITCH = "That's the switch scientists make. Rock reads from the bottom up, and now you read it that way too.";
+    const states = [
+        [['gray', 'green', 'tan'], `${AT}you read it bottom up, oldest first.`, "Bottom up, both times. That's how a geologist reads a cliff."],
+        [['tan', 'green', 'gray'], TOP, SWITCH], [['tan', 'gray', 'green'], TOP, SWITCH],
+        [['green', 'gray', 'tan'], THICK, SWITCH], [['green', 'tan', 'gray'], THICK, SWITCH],
+        [['gray', 'tan', 'green'], `${AT}you started at the bottom, then mixed up the middle.`, 'You started at the bottom both times, and now the middle is in order too.'],
+        [null, "You didn't get to the warm-up today.", "You started at the bottom. That's how a geologist reads a cliff."],
+    ];
+    for (const [w, start, jodi] of states) {
+        assert.deepEqual(lines(w, true), { start, mesa: 'On Red Mesa: you started at the bottom and got all four in order.', jodi });
+        assert.deepEqual(lines(w, false), { start, mesa: 'On Red Mesa: not yet. Try it again, starting at the bottom.', jodi: 'Flip it in your head: the bottom was there first. Give Red Mesa one more read.' });
+    }
+    // It never leaves her own place: not in an event, a session summary or anything the live kit is handed.
+    for (const m of PAGE.matchAll(/^.*\b(?:log|send)\(.*$/gm)) assert.doesNotMatch(m[0], /S\.warm|W\.order/, 'no event carries the warm-up');
+});
+test('the warm-up in a saved place: read back only when it is the three layers', () => {
+    const read = new Function(`var SPOT_V='1';${fnSource('readWarm')}\nreturn readWarm;`)();
+    const at = (state, v = '1') => ({ v, state: JSON.stringify(state) });
+    assert.deepEqual(read(at({ level: 'mixed', picks: {}, sat: 0, warm: ['tan', 'gray', 'green'] })), ['tan', 'gray', 'green']);
+    for (const bad of [null, {}, at({ level: 'mixed', picks: { meet: 'no' }, sat: 0 }), at({ warm: ['tan'] }), at({ warm: ['tan', 'tan', 'gray'] }), at({ warm: 'tan' }), at({ warm: ['gray', 'green', 'tan'] }, '0'), { v: '1', state: '{oops' }]) assert.equal(read(bad), null);
+});
+test('the debrief: Case 1\'s own counts, one box or two, or none', () => {
+    const at = PAGE.indexOf('debrief:function(counts){'), end = PAGE.indexOf('  say:function(t)', at);
+    const { debrief } = new Function('JODI', 'DEBRIEF_SEND', 'hearBtn', `return {${PAGE.slice(at, end).trim().replace(/,$/, '')}};`)({ happy: 'x' }, pageValue('DEBRIEF_SEND'), () => '');
+    const boxes = (c) => [...debrief(c).matchAll(/<div class="dbv">(.*?)<\/div><\/div>/g)].map((m) => strip(m[1].replace(/<\/div>/g, ' | ')));
+    assert.deepEqual(boxes({ meet: { r1: { same: 3, no: 1, cliff: 1, cant: 0 }, r2: { same: 1, no: 5 } } }), ['First vote1 of 5 read the rock right | After talking5 of 6 read the rock right']);
+    assert.deepEqual(boxes({ meet: { r1: { no: 9, same: 1 }, hands: [1] } }), ['9 of 10 read the rock right']);
+    for (const none of [{}, { first: { r1: { bottom: 4 } } }, { meet: { r1: {} } }]) assert.doesNotMatch(debrief(none), /dbv|read the rock right/);
 });
 
 test('the page\'s own CSS leaves the generated nav alone', () => {
@@ -125,7 +162,7 @@ test('the page\'s own CSS leaves the generated nav alone', () => {
 });
 
 // ── Jodi's voice (AA-83) ─────────────────────────────────────────────────────────────────────
-// scripts/dig-jodi-lines.json is the source of the 26 lines. Every line's text must be on the
+// scripts/dig-jodi-lines.json is the source of the 32 lines. Every line's text must be on the
 // page word for word (HTML tags stripped), every id must have a hashed clip in the manifest, and
 // the groups that hear a Case setup on their own must match the lines file.
 const LINES = JSON.parse(fs.readFileSync(new URL('../scripts/dig-jodi-lines.json', import.meta.url), 'utf8'));
@@ -160,12 +197,14 @@ CASES.forEach((c, k) => {
     onPage[`c${k + 1}.miss`] = strip(c.miss);
 });
 onPage['mesa.all'] = MESA.all; onPage['mesa.some'] = MESA.some;
+for (const [k, text] of Object.entries(pageValue('WARM'))) onPage[`warm.${k}`] = text;
+onPage['debrief.send'] = pageValue('DEBRIEF_SEND');
 onPage['wrap.send'] = `${WRAP_HEAD} ${WRAP_SEND}`;
 
-test('voice: the lines file is Jodi v1.0, 26 lines, each with a tag and groups', () => {
+test('voice: the lines file is Jodi v1.0, 32 lines, each with a tag and groups', () => {
     assert.equal(LINES.voice_id, 'aB4U67FJfwoHDsRCcI1A');
     assert.equal(LINES.model_id, 'eleven_v4');
-    assert.equal(LINES.lines.length, 26);
+    assert.equal(LINES.lines.length, 32);
     for (const l of LINES.lines) {
         assert.match(l.tag, /^\[[a-z ]+\]$/, `${l.id}: a delivery tag`);
         assert.ok(l.groups.length && l.groups.every((g) => ['explorer', 'builder', 'mixed'].includes(g)), `${l.id}: groups`);
@@ -178,8 +217,8 @@ test('voice: every line\'s text is on the page word for word', () => {
     // The hook card keeps its question; the intro film's first caption is intro.1.
     assert.ok(PAGE.includes('<p>Could a T. rex have fought a Stegosaurus?</p>'));
     assert.equal(SHOTS[0].line, 'intro.1');
-    // The page's own id list (what it accepts from the manifest) is the same 26.
-    const ids = new Function('SHOTS', 'CASES', `${fnSource('voiceIds')}\nreturn voiceIds();`)(SHOTS, CASES);
+    // The page's own id list (what it accepts from the manifest) is the same 32.
+    const ids = new Function('SHOTS', 'CASES', 'WARM', `${fnSource('voiceIds')}\nreturn voiceIds();`)(SHOTS, CASES, pageValue('WARM'));
     assert.deepEqual([...ids].sort(), LINES.lines.map((l) => l.id).sort());
 });
 
