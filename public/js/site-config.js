@@ -27,7 +27,7 @@
 //
 // MISSION CONTROL (AA-217, 2026-12-26): PRODUCTION_MISSION_CONTROL is the look of the live board (the orbit
 // frame, the track, "Mission complete" at the end) and the teacher's private view in Mission Control (#live),
-// for every live lesson at once. false: on the live site everyone keeps the earlier board, and only a
+// for every live lesson at once. On since 2026-12-26. false: on the live site everyone keeps the earlier board, and only a
 // UAT-TEST account or an admin who opened a page with ?live=preview sees the new one.
 //
 // MY SKILLS VIEWS (AA-206, 2026-12-24): which views the My skills panel on student Home offers.
@@ -42,7 +42,7 @@
     var PRODUCTION_ESPANOL_CHECKS = true;
     var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true };
 
-    var PRODUCTION_MISSION_CONTROL = false;
+    var PRODUCTION_MISSION_CONTROL = true;
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }
