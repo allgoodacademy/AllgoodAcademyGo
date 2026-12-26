@@ -59,6 +59,8 @@ span.f{display:inline-flex;align-items:center}
 #app main{grid-template-columns:minmax(0,1fr)}.comp .msg{padding:13px;max-width:760px}.comp .msg .seg{font-size:17px;min-height:46px;padding:7px 12px}.seg.cut[aria-pressed=true]{background:#4C4C4C;border-color:#4C4C4C;text-decoration:line-through}.msg:focus{outline:none}
 @media(max-width:760px){.comp .msg{padding:9px;gap:6px}.comp .msg .seg{font-size:16px;min-height:44px;padding:4px 10px}}
 @media(max-height:620px){.checks span{font-size:15px;padding:3px 10px}.checks b{font-size:17px}.msg{padding:10px}}
+/* On a short phone the words to tap scroll by themselves, so Send is never below the screen (NV1). */
+.comp{max-height:calc(100vh - var(--site-h,0px) - 60px);max-height:calc(100dvh - var(--site-h,0px) - 60px);overflow-y:auto}
 /* v2.2: Jodi's side, outside the screen */
 #app.small{outline:10px solid var(--color-teal)}
 #wall{position:fixed;inset:var(--site-h,0px) 0 0;perspective:900px;overflow:hidden;z-index:1}
@@ -186,7 +188,7 @@ body.present .nav-shell.activity{display:none}
   .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   .nav-shell .wrap{padding-left:10px;padding-right:10px}
   .site-nav.nav{padding-left:14px;padding-right:8px}
   .site-nav .wordmark{font-size:18px}
