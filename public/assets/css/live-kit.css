@@ -177,6 +177,14 @@ html.lk-mc .lk-clock{margin-left:auto!important;margin-right:auto!important}
 .mc-end h2.mc-end-h,html.lk-sky .mc-end h2{font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.1;margin:.4rem 0 .7rem}
 .mc-end .mc-line{font-size:1.35rem;line-height:1.4;margin:0 0 1.1rem}
 .mc-end .mc-moved{font-size:1.05rem;margin:0 0 .6rem}
+/* a laptop: the track and the buttons sit closer, so the class's name keeps its room */
+@media(min-width:1201px) and (max-width:1400px){
+  html.lk-mc :is(.simbar,.ll-bar){column-gap:8px;padding-left:12px;padding-right:12px}
+  .mc-strip{column-gap:10px}
+  .mc-track{gap:3px}
+  .mc-track li{padding-left:7px;padding-right:7px}
+  html.lk-mc :is(.simbar,.ll-bar) :is(.lk-ghost,.lk-join,.ll-voice,.ghost){padding-left:10px;padding-right:10px;margin-left:0;margin-right:0}
+}
 @media(min-width:821px) and (max-height:720px){
   html.lk-mc .ll-main{padding:8px 12px;gap:10px}
   html.lk-mc .ll-body{padding:10px 18px 6px}
