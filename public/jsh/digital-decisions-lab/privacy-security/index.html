@@ -837,7 +837,10 @@ body.present .nav-shell.activity{display:none}
         "c7.a.each": "So. At the start, you told me you use a different password for every account. That's the hard part done. Now make sure every one of them is long, too.",
         "c7.b.clever": "And when Sarah asked, you figured her clever one was stronger, same as most folks. Now you know length is what's actually doing the work. Go on now. Go be somebody's good day.",
         "c7.b.words": "And when Sarah asked, you bet on the four plain words before you saw a number. Good instinct, and now you know why it works. Go on now. Go be somebody's good day.",
-        "c7.b.same": "And when Sarah asked, you called the two passwords about even. Now you know they're not even close. Go on now. Go be somebody's good day."
+        "c7.b.same": "And when Sarah asked, you called the two passwords about even. Now you know they're not even close. Go on now. Go be somebody's good day.",
+        // Teach it live only, from the board: Case 5 as the class is about to vote, and the homework.
+        "live.tell": "Last message of the day, and it's the friendliest thing Jordan's read since breakfast. Read it properly before you answer, and notice exactly what it's reaching for.",
+        "live.homework": "Here's your homework, and it's the only homework I'll ever give you: pick your most important account and give it its own five random words tonight."
     };
     const lineText = (id) => JODI_LINES[id];
 
@@ -1640,7 +1643,7 @@ body.present .nav-shell.activity{display:none}
     const LIVE_CASE = { playlist: 1, camera: 2, password: 3, tell: 4 };          // stop → its Case, 0-based
     const ALONE = 5;                                                             // Case 6
     const from = (id, words) => lineText(id).slice(lineText(id).indexOf(words));
-    const HOMEWORK = from('c7.a.one', "Here's your homework"), GO_ON = from('c7.b.words', 'Go on now.');
+    const HOMEWORK = lineText('live.homework'), GO_ON = from('c7.b.words', 'Go on now.');
     // A line with no clip of its own: Jodi's words, on screen only.
     const quietJodi = (text, mood) => `<div class="jodi small"><div class="face"><img src="${JODI(mood)}" alt=""></div><div class="line"><div class="who"><span>Jodi</span></div><p>${text}</p></div></div>`;
     const autoJodi = (n, id, mood) => jodiRow(id, mood).replace('<div ', `<div data-auto="${n}" `);
@@ -1694,8 +1697,8 @@ body.present .nav-shell.activity{display:none}
         playlist: () => `${autoJodi(1, 'c2.intro', 'neutral')}<div class="phone-scene"><div class="ph-top"><span>Jordan's phone</span><span>1 of 5</span></div><div class="nc">${message('sarah')}</div></div>`,
         camera: () => `${bit('#page-3 .scene').outerHTML}${autoJodi(1, 'c3.intro', 'thinking')}${bit('#page-3 .app-card').outerHTML}${permBit('camera').outerHTML}`,
         password: () => `${autoJodi(1, 'c4.intro', 'neutral')}${bit('#page-4 .scene').outerHTML}`,
-        // No Jodi here: her Case 5 line says not to decide yet, and the class is about to.
-        tell: () => `${bit('#page-5 .scene').outerHTML}${bit('#c5-more .scene').outerHTML}`,
+        // Her own Case 5 line says not to decide yet, and the class is about to: this one is for the board.
+        tell: () => `${autoJodi(1, 'live.tell', 'neutral')}${bit('#page-5 .scene').outerHTML}${bit('#c5-more .scene').outerHTML}`,
     };
     const REVEAL = {
         playlist: () => walk('Now the other four. Call each one out loud, then open it.',
@@ -1764,7 +1767,7 @@ body.present .nav-shell.activity{display:none}
             debrief(counts) {
                 const r = (counts.password || {}).r1 || {}, top = Math.max(0, ...Object.values(r)), led = Object.keys(r).filter((k) => r[k] === top);
                 return `<span class="lk-tag">Case 7</span><h2 tabindex="-1">${$('h2', bit('#page-7')).textContent}</h2>`
-                    + (top && led.length === 1 ? quietJodi(HOMEWORK, 'proud') + autoJodi(1, `c7.b.${led[0]}`, 'happy') : quietJodi(`${HOMEWORK} ${GO_ON}`, 'proud')) + bit('#page-7 .cards5').outerHTML;
+                    + autoJodi(1, 'live.homework', 'proud') + (top && led.length === 1 ? autoJodi(2, `c7.b.${led[0]}`, 'happy') : quietJodi(GO_ON, 'happy')) + bit('#page-7 .cards5').outerHTML;
             },
             // ---- a student's own page ----
             async place(data) {
