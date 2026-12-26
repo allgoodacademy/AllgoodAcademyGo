@@ -200,7 +200,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         assert.deepEqual(bad, [], 'axe on the levels screen');
         const p = player(page);
         await page.click('#home [data-play]'); await page.waitForSelector('#act [data-s]'); await page.click('#act [data-s]');
-        assert.equal(await page.isVisible('.nav-shell'), false, 'the site nav is put away during play');
+        assert.equal(await page.isVisible('.nav-shell .nav-cta'), true, 'the site nav stays during play (NV1)');
         assert.equal(await page.isVisible('#nav a[href="/"]'), true, 'the Dashboard link is there during play');
         await flight(p);
         assert.ok(p.seen.some((t) => t.includes('It’s 7:15. You’re halfway there, and the horses are behind you. Three messages come in.')), 'the 7:15 line, as recorded');

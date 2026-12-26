@@ -157,16 +157,24 @@ const PHONE_STYLE = `<style>
 // itself in PAGES gets the homepage's bar exactly, whatever its own CSS, Tailwind
 // preflight or dark palette. It comes BEFORE PHONE_STYLE, which wins ties.
 //
-// Activity pages (inside a simulation, game or lesson) pass `activity: true`: the
-// bar looks identical but scrolls away instead of sticking, so the activity keeps
-// the screen, and it hides in Present mode (body.present), where the activity's own
-// row carries "Exit present". Six links plus Teacher sign in plus the button (AA-42)
+// Activity pages (a lesson, game, simulation, story or Challenge) pass `activity: true`.
+// THE BAR NEVER LEAVES (NV1, AA-219, William 2026-12-25): it stays on screen from the first
+// screen to the last, slimmer when the window is short. Only Present mode (body.present, whose
+// own row carries "Exit present") and a class board or seat may hide it. --site-h is the height
+// it takes right now (0 while hidden): a page pins its own bars under it with top:var(--site-h).
+// tests/nav-walk.test.mjs plays every one of these pages and fails if the bar goes.
+//
+// Six links plus Teacher sign in plus the button (AA-42)
 // overflowed the bar between 961px and ~1040px, so laptop widths (961-1180px) get
 // tighter link and button padding; checked every 20px from 960 to 1300. Pages on a dark canvas set --nav-fade on :root to
 // their background (and --nav-fade-end, for a solid strip) so the band behind the sticky pill matches.
 const NAV_STYLE = `<style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
+.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
+:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
+@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
+@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
 body.present .nav-shell.activity{display:none}
 .nav-shell,.nav-shell *{box-sizing:border-box}
 .nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
@@ -185,6 +193,17 @@ body.present .nav-shell.activity{display:none}
 @media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
 @media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
 </style>`;
+
+// Activity pages only: keeps --site-h at the bar's height (closed: an open phone menu lies over the page),
+// and gives the bar the page's own background once the page has scrolled, so words don't show around the pill.
+const HEIGHT_SCRIPT = `<script>
+(function(){var s=document.querySelector('.nav-shell'),n=s.querySelector('.site-nav'),r=document.documentElement;
+  function set(){if(!n.classList.contains('open'))r.style.setProperty('--site-h',s.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(s);else addEventListener('resize',set);
+  function stuck(){var on=scrollY>2;if(on&&!s.classList.contains('stuck'))r.style.setProperty('--page-bg',getComputedStyle(document.body).backgroundColor);s.classList.toggle('stuck',on);}
+  addEventListener('scroll',stuck,{passive:true});stuck();
+})();
+</script>`;
 
 // The phone/tablet menu button (hidden above 960px). Below 960px the session script
 // adds .has-menu and the bar becomes ONE row — wordmark, the button, this — with the
@@ -281,12 +300,18 @@ const PAGES = [
     // one-way and noindex from AA-7 until then. The stories keep their own bar (.hud)
     // directly under this one, and their own footer; the hub carries the shared footer.
     { file: 'public/espanol/index.html',            slug: 'espanol',       skin: 'light', footer: true },
-    { file: 'public/espanol/el-viaje/index.html',   slug: 'espanol-story', skin: 'light' },
-    { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', skin: 'light' },
-    { file: 'public/espanol/la-selva/index.html',   slug: 'espanol-story', skin: 'light' },
-    { file: 'public/espanol/la-habana/index.html',  slug: 'espanol-story', skin: 'light' },
+    { file: 'public/espanol/el-viaje/index.html',   slug: 'espanol-story', skin: 'light', activity: true },
+    { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', skin: 'light', activity: true },
+    { file: 'public/espanol/la-selva/index.html',   slug: 'espanol-story', skin: 'light', activity: true },
+    { file: 'public/espanol/la-habana/index.html',  slug: 'espanol-story', skin: 'light', activity: true },
+    { file: 'public/espanol/el-amanecer/index.html', slug: 'espanol-story', skin: 'light', activity: true },
+    // Estampas: the level maps and niveles are written whole, nav included, by scripts/build-estampas.js.
+    // A new nivel is listed here too (tests/nav-walk.test.mjs fails until it is).
+    ...['', 'n1/', 'n2/', 'n3/'].map(n => ({ file: `public/espanol/estampas/heredia/${n}index.html`, slug: 'espanol-story', skin: 'light', activity: true })),
+    // Watch + Answer videos: written whole, nav included, by scripts/build-videos.js. Same rule: list a new one here.
+    ...['why-you-cant-make-yourself-start/', 'why-you-forget-what-you-studied/'].map(n => ({ file: `public/videos/why-your-brain/${n}index.html`, slug: 'video', skin: 'light', activity: true })),
     // ¿Ser o estar? (AA-66): a La Habana práctica game, in the Español family like the stories.
-    { file: 'public/espanol/ser-o-estar/index.html', slug: 'espanol-story', skin: 'light' },
+    { file: 'public/espanol/ser-o-estar/index.html', slug: 'espanol-story', skin: 'light', activity: true },
     // Hubs.
     // Jodi's Schoolhouse Labs (AA-42): the landing page for the three Lab Packs, the
     // "Labs" link in the bar. Built to docs/mockups/jsh-labs-v1.1.html.
@@ -311,10 +336,10 @@ const PAGES = [
     { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/room-to-think-lab/index.html',     slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/ai-decisions-lab/index.html',      slug: 'lab-hub', skin: 'light', activity: true, footer: true },
-    // Skills Labs (AA-166): the bar and footer show on the levels screen only; play is full screen.
+    // Skills Labs (AA-166): the footer shows on the levels screen only.
     { file: 'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html', slug: 'activity', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/skills-labs/make-the-call/index.html', slug: 'activity', skin: 'light', activity: true, footer: true },
-    // Activities: same bar, scrolls away, hidden in Present mode. Each keeps its own
+    // Activities: same bar, always on screen, hidden only in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).
     ...ACTIVITY_PAGES.map(file => ({ file, slug: 'activity', skin: 'light', activity: true })),
@@ -336,7 +361,7 @@ function renderNav(page) {
     // Teacher sign in rides with the page links (it is a link, not the button), so on a
     // phone it lands on the same scrollable row and never competes with the button.
     const body = skin.render([...links, skin.signin(SIGNIN.href, page.slug === 'mission-control')].join('\n'), skin.cta(CTA.href), page);
-    return `${PREAMBLE}${body}\n${NAV_STYLE}\n${PHONE_STYLE}\n${SESSION_SCRIPT}\n${END}`;
+    return `${PREAMBLE}${body}\n${NAV_STYLE}\n${PHONE_STYLE}\n${SESSION_SCRIPT}\n${page.activity ? `${HEIGHT_SCRIPT}\n` : ''}${END}`;
 }
 
 // Pages with `footer: true` also get the shared footer (nav/footer.js), written by the

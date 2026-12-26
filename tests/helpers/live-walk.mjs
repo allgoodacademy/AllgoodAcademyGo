@@ -133,7 +133,18 @@ export async function member(code, size, opts) {
     return { ...d, uid, name };
 }
 export const tap = async (d, letter) => { await d.page.click(`.lk-opts [data-l="${letter}"]`); };
-export const seatSays = (d, re) => d.page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#lk-scr') || {}).textContent || ''), re.source, { timeout: 30000 });
+// The site nav is put away on a seat, so "Leave class" has to be there, on screen and uncovered, whatever the seat says (NV1).
+export const canLeave = async (d) => {
+    const why = await d.page.evaluate(() => {
+        const a = document.querySelector('.lk-seat .lk-leave'); if (!a) return 'no Leave class link';
+        // On their own, the seat steps aside for the lesson and the site nav is back.
+        if (a.closest('.lk-seat').hidden) return document.querySelector('.nav-shell .nav-cta').checkVisibility() ? '' : 'the seat is put away and the site nav is not back';
+        const r = a.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return r.height < 44 || r.top < 0 || r.right > innerWidth ? `Leave class is cut off or small: ${JSON.stringify(r)}` : top !== a ? 'Leave class is covered' : a.getAttribute('href') === '/' ? '' : 'Leave class goes somewhere else';
+    });
+    if (why) throw new Error(`a seat screen with no way out: ${why}`);
+};
+export const seatSays = async (d, re) => { await d.page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#lk-scr') || {}).textContent || ''), re.source, { timeout: 30000 }); await canLeave(d); };
 export const boardSays = (page, sel, text, ms = 30000) => page.waitForFunction(([s, t]) => ((document.querySelector(s) || {}).textContent || '').includes(t), [sel, text], { timeout: ms });
 
 // ---- MISSION CONTROL (AA-217) ------------------------------------------------------------------------

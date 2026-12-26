@@ -107,6 +107,7 @@
     "test:buttons-walk": "node --test tests/dashboard-buttons-walk.test.mjs tests/home-cleanup-walk.test.mjs",
     "test:teacher-welcome": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teacher-welcome-walk.test.mjs\"",
     "test:save-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/save-walk.test.mjs\"",
+    "test:nav-walk": "node --test tests/nav-walk.test.mjs",
     "test:tiles-walk": "node --test tests/skill-tiles-walk.test.mjs",
     "test:ddc-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/ddc-walk.test.mjs\"",
     "test:rwr-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rwr-walk.test.mjs\"",

@@ -6,7 +6,7 @@
 //                    cut off or scrolling sideways; each skill result is the one their Monday earned, saved and sent.
 //   keyboard         the whole lesson with focus and Enter, and focus never falls off the page.
 //   motion on        once with the animations running.
-//   her place        leaves in part 3; Home says so; "Keep going" opens part 3; done once, a replay is practice.
+//   her place        leaves in part 3 through the site nav; Home says so; "Keep going" opens part 3; done once, a replay is practice.
 //   a teacher        assigns it, sees who finished and each skill; her own look around keeps no place or answers.
 // LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
 import { test, before, after } from 'node:test';
@@ -75,6 +75,8 @@ test('leaves in part 3 and comes back to part 3; a replay is practice', { skip, 
     const tile = async (re) => { await p.goto(`${base}/`); await p.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 }); await until(() => p.evaluate(([id, src]) => [...document.querySelectorAll(`[data-id="${id}"]`)].some((x) => new RegExp(src, 'i').test(x.textContent)), [ID, re.source]), `Home says ${re}`); };
     await open(p); await play(p, 'average', { stop: (st) => st.part >= 2 });
     await until(async () => ((await record(s.uid)) || {}).step === 2, 'two parts are saved');
+    // NV1: out through the site nav, in the middle of a chat, as a student would.
+    await p.locator('.nav-shell .nav-cta').click(); await p.waitForURL(`${base}/`);
     await tile(/2 of 5/); await shot(p, 'home-keep-going');
     await open(p); await p.waitForSelector('#over'); assert.match(await p.textContent('#stage'), /Welcome back\. You're on part 3 of 5\./); await axe(p, 'coming back'); await shot(p, 'coming-back');
     await p.click('#next'); await p.waitForFunction(() => /Pick one to send/.test(document.querySelector('#root').textContent)); assert.equal(await p.getAttribute('#prog', 'aria-valuetext'), 'Part 3 of 5');

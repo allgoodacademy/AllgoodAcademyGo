@@ -1,0 +1,34 @@
+# The site nav stays on every screen of every lesson, simulation, game, story and Challenge (NV1,
+# AA-219; the rule is in CONTRIBUTING.md). Plays every page in nav/nav.js PAGES at three sizes.
+# Headless Chromium against the static site: no emulator, no network.
+name: Nav walk
+
+on:
+  pull_request:
+    paths:
+      - 'nav/**'
+      - 'public/**/*.html'
+      - 'public/**/*.css'
+      - 'public/**/*.js'
+      - 'public/data/modules-registry.json'
+      - 'tests/nav-walk.test.mjs'
+      - 'tests/helpers/nav-walk.mjs'
+      - '.github/workflows/nav-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:nav-walk
