@@ -4,6 +4,12 @@
     "redirects": [
       { "source": "/dashboard", "destination": "/", "type": 302 },
       { "source": "/dashboard/", "destination": "/", "type": 302 },
+      { "source": "/labs", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
+      { "source": "/labs/", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
+      { "source": "/Labs", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
+      { "source": "/Labs/", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
+      { "source": "/LABS", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
+      { "source": "/LABS/", "destination": "/jsh/digital-decisions-lab/?utm_source=tpt&utm_medium=typed&utm_campaign=ddc-guide-v2-1", "type": 302 },
       { "source": "/JOIN", "destination": "/join/", "type": 301 },
       { "source": "/JOIN/", "destination": "/join/", "type": 301 },
       { "source": "/Join", "destination": "/join/", "type": 301 },
