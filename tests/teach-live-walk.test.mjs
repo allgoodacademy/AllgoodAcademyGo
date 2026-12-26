@@ -205,6 +205,12 @@ for (const size of [LAPTOP, PHONE]) {
         await tap(more[2], 'D'); await tap(more[3], 'D');
         await boardSays(t, '#lk-n', '6 of 6 answered');
         await axe(t, `the vote at ${at}`); await shot(t, `${at}-7-vote`);
+        if (size.width > 1200) for (const [width, height] of [[1366, 768], [1280, 720], [1920, 1080], [1366, 650]]) {
+            await t.setViewportSize({ width, height }); await t.waitForTimeout(250);
+            const cut = await t.evaluate(() => { const b = document.querySelector('.lk-big').closest('.pbody'), n = document.querySelector('.mc-class'); return { hidden: b.scrollHeight - b.clientHeight, name: n.offsetWidth, bar: n.closest('header').offsetHeight }; });
+            assert.ok(cut.hidden <= 1 && cut.name > 50 && cut.bar < 80, `every choice, the class's name and one bar at ${width}x${height}: ${JSON.stringify(cut)}`);
+            await shot(t, `fit-${width}x${height}`);
+        }
         // A student's phone reloads: their pick is still theirs.
         await j.reload(); await j.waitForSelector('.lk-opts [data-l="B"][aria-pressed="true"]');
         await t.click('#lk-show'); await t.waitForSelector('#lk-talk'); await axe(t, `the answers at ${at}`); await shot(t, `${at}-8-answers`);

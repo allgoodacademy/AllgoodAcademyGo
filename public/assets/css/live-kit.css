@@ -147,6 +147,8 @@ html.lk-mc .panel>:is(.ll-body,.pbody){background:var(--mc-paper);border-radius:
 html.lk-mc .panel>.pfoot{background:var(--mc-paper);border-top:0;border-radius:0 0 14px 14px;color:var(--color-ink)}
 html.lk-mc .panel .lk-tag:not(.lk-chal){background:none;padding:0;color:var(--color-teal-deep);font-size:.92rem}
 html.lk-mc .panel .lk-ghost{background:transparent;border-color:#7B8A90}
+/* Present mode sizes the board's words by the window: a little smaller here, so a question and all its choices fit a 1366x768 laptop */
+html.lk-mc.lk-live.present{font-size:clamp(16px,min(1.3vw,2.2vh),24px)}
 html.lk-mc .lk-big li{border-color:var(--mc-line)}
 html.lk-mc .lk-big i{background:var(--color-ink);color:#fff}
 html.lk-mc .lk-big u{background:var(--mc-wash)}
