@@ -10,7 +10,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, counted, live, ballots, teacher, member, device, tap, seatSays, boardSays, nameless, boardEnd, privateView } from './helpers/live-walk.mjs';
+import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, counted, live, ballots, teacher, member, device, tap, seatSays, canLeave, boardSays, nameless, boardEnd, privateView } from './helpers/live-walk.mjs';
 import { play, events, checksOf, PRIVATE_PARTS } from './helpers/tell-it-play.mjs';
 
 const ID = 'what-did-you-just-tell-it', URL_ = `/simulations/${ID}/`, ASSIGNED = { assignedSims: [ID] };
@@ -108,8 +108,10 @@ for (const size of [LAPTOP, { width: 1000, height: 560 }, PHONE]) {
         await until(async () => (await rec(s.uid))?.state.f1, 'the message is saved'); await sit(s, CODE); await seatSays(s, /You're in/); await s.page.waitForTimeout(1500); assert.equal(await s.page.locator('#lob7').count(), 0, 'once: a reload does not ask again');
         await t.click('#lk-go'); await t.waitForSelector('#ll-film-go'); await seen('this is Jordan'); await seatSays(s, /Eyes on the board/); assert.equal(await more[0].page.locator('#lob7').count(), 0, 'the class moved on, so the message is put away');
         await t.click('#ll-film-go');
+        // Leave class goes Home in one tap, and coming back lands wherever the class is.
+        await s.page.waitForSelector('.lk-opts'); await canLeave(s); await s.page.click('.lk-leave'); await s.page.waitForURL(`${base}/`); await sit(s, CODE);
         for (const id of STOPS) {
-            await t.waitForSelector('#lk-show'); await s.page.waitForSelector('.lk-opts'); assert.equal(await t.isDisabled('#lk-show'), true);
+            await t.waitForSelector('#lk-show'); await s.page.waitForSelector('.lk-opts'); await canLeave(s); assert.equal(await t.isDisabled('#lk-show'), true);
             assert.equal(await t.locator('.lk-big li').count(), stopOf(id).choices.length); if (id === 'all-three') { assert.match(await t.locator('.lk-big li').last().textContent(), /None of these/); await shot(s.page, `live-${at}-seat-vote`); }
             await seen(`${id} vote`); await axe(s.page, `${id} on a device at ${at}`);
             if (id === 'all-three') { await tap(more[0], 'A'); await v.says('.lv-line', '1 of 5 answered'); await v.axe(`vote at ${at}`); await v.secret(t); await v.shot(`live-${at}-private-vote`); }

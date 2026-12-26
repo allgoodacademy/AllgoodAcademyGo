@@ -5,7 +5,8 @@
 //   seat.pace('mesa')                             // on their own: where they are now
 //
 // One question at a time, big buttons, and "Eyes on the board" in between. Everything shown is the
-// lesson's own text, looked up by id: nothing written on the board's record is ever shown as it is.
+// lesson's own text, looked up by id ("Leave class", in the bar on every screen, goes to their Home, since the
+// site nav is put away here: NV1): nothing written on the board's record is ever shown as it is.
 // The screen follows the live record (live-core.js), so a dropped connection or a late join lands
 // wherever the class is. A vote is one letter in the student's own ballot document; it never
 // becomes a score, a first try or a finish.
@@ -20,7 +21,7 @@ const words = (o) => `${esc(o[1])}${o[3] ? `<small class="lk-sub">${esc(o[3])}</
 export function takeSeat(lesson, { code }) {
     const el = document.createElement('div');
     el.className = 'lk-seat';
-    el.innerHTML = `<header><b>${esc(lesson.name)}</b><span>Live with your class</span></header><main id="lk-scr" tabindex="-1"></main><p class="sr" id="lk-say" role="status" aria-live="polite"></p>`;
+    el.innerHTML = `<header><b>${esc(lesson.name)}</b><span>Live with your class</span><a class="lk-leave" href="/">Leave class</a></header><main id="lk-scr" tabindex="-1"></main><p class="sr" id="lk-say" role="status" aria-live="polite"></p>`;
     document.body.appendChild(el);
     const scr = el.querySelector('#lk-scr');
     let rec = null, uid = null, off = false, solo = false, over = false, lobbied = false, key = '', slow = 0, pace = '', sentPace = '', stop = () => {};

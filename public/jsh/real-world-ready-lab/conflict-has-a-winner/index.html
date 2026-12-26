@@ -141,7 +141,7 @@
         svg.lu { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
         /* ---- GoodBlock navbar (live chrome: module pill, Case pill, icons, orange line) ---- */
-        .gb { position: sticky; top: 0; z-index: 50; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 10px 22px 12px; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+        .gb { position: sticky; top: var(--site-h, 0px); z-index: 50; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 10px 22px 12px; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
         .gb-l { display: flex; gap: 10px; align-items: center; min-width: 0; }
         .pill-mod { background: var(--orange); color: #fff; font-family: var(--display); font-weight: 700; font-size: 17px; border-radius: 999px; padding: 6px 16px; white-space: nowrap; }
         .pill-case { background: rgba(23,39,44,.45); border-radius: 999px; padding: 6px 14px; font-family: var(--display); font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
@@ -159,7 +159,7 @@
         .gb-prog i { display: block; height: 100%; width: 14.3%; background: var(--orange); transition: width .4s; }
 
         /* ---- Listen / Read start card ---- */
-        .start { position: fixed; inset: 0; z-index: 100; background: rgba(23,39,44,.55); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+        .start { position: fixed; inset: var(--site-h, 0px) 0 0; z-index: 100; background: rgba(23,39,44,.55); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
         .start-card { background: var(--cream); border-radius: 24px; max-width: 640px; width: 100%; padding: 30px 30px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); margin-top: 70px; }
         .start-jodi { width: 120px; height: 120px; border-radius: 50%; background: var(--frame); border: 3px solid var(--border); margin: -90px auto 10px; overflow: hidden; }
         .start-jodi img { width: 100%; height: 100%; display: block; }
@@ -429,7 +429,11 @@
 </div>
 <style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
+.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
+:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
+@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
+@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
 body.present .nav-shell.activity{display:none}
 .nav-shell,.nav-shell *{box-sizing:border-box}
 .nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
@@ -472,7 +476,7 @@ body.present .nav-shell.activity{display:none}
   .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
   .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
 }
-@media(max-width:380px){
+@media(max-width:400px){
   .nav-shell .wrap{padding-left:10px;padding-right:10px}
   .site-nav.nav{padding-left:14px;padding-right:8px}
   .site-nav .wordmark{font-size:18px}
@@ -505,6 +509,14 @@ body.present .nav-shell.activity{display:none}
   document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
 })();
 </script>
+<script>
+(function(){var s=document.querySelector('.nav-shell'),n=s.querySelector('.site-nav'),r=document.documentElement;
+  function set(){if(!n.classList.contains('open'))r.style.setProperty('--site-h',s.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(s);else addEventListener('resize',set);
+  function stuck(){var on=scrollY>2;if(on&&!s.classList.contains('stuck'))r.style.setProperty('--page-bg',getComputedStyle(document.body).backgroundColor);s.classList.toggle('stuck',on);}
+  addEventListener('scroll',stuck,{passive:true});stuck();
+})();
+</script>
 <!-- END GENERATED NAV -->
 
 <header class="gb" id="gb">
@@ -522,7 +534,7 @@ body.present .nav-shell.activity{display:none}
      or right after Restart Lab) when an audio manifest with at least one line is deployed.
      A saved choice is marked "Last time" and focused. It traps focus and ignores Esc until a
      choice is made (the click is also what unlocks audio playback in the browser). -->
-<div class="start" id="start" role="dialog" aria-modal="true" aria-labelledby="start-h" aria-describedby="start-d" hidden>
+<div class="start" id="start" role="dialog" aria-labelledby="start-h" aria-describedby="start-d" hidden>
   <div class="start-card">
     <div class="start-jodi"><img src="/assets/jodi/jodi-happy.svg" alt=""></div>
     <h2 id="start-h">How do you want to do this one?</h2>
@@ -948,22 +960,17 @@ body.present .nav-shell.activity{display:none}
                 if (b.dataset.mode === last) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
             });
             card.hidden = false;
-            ['#lab', '#gb', '.nav-shell', '.lab-foot'].forEach((s) => { const el = $(s); if (el) el.inert = true; });
+            ['#lab', '#gb', '.lab-foot'].forEach((s) => { const el = $(s); if (el) el.inert = true; });
             ($('.start-btn[aria-pressed="true"]', card) || $('.start-btn', card)).focus();
         },
         close() {
             $('#start').hidden = true;
-            ['#lab', '#gb', '.nav-shell', '.lab-foot'].forEach((s) => { const el = $(s); if (el) el.inert = false; });
+            ['#lab', '#gb', '.lab-foot'].forEach((s) => { const el = $(s); if (el) el.inert = false; });
         },
         keydown(e) {
             if ($('#start').hidden) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
-            if (e.key === 'Tab') {
-                const f = $$('#start .start-btn, #start [data-teach-live]');
-                const i = f.indexOf(document.activeElement);
-                e.preventDefault();
-                f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
-            }
+            // Tab: the start card, then the site nav, which is the way out (NV1). The lesson behind is inert.
         },
         choose(mode) {
             this.close();

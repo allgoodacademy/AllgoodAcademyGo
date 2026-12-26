@@ -83,6 +83,10 @@ html.lk-seated .nav-shell,html.lk-seated .simbar,html.lk-seated #stage{display:n
 .lk-seat[hidden]{display:none}
 .lk-seat>header{flex:none;display:flex;justify-content:space-between;gap:8px;padding:10px 16px;font-size:14px;color:var(--color-ink-soft);border-bottom:1px solid var(--color-cream-border);background:var(--color-surface)}
 .lk-seat>header b{color:var(--color-teal-deep)}
+.lk-seat>header{align-items:center;padding-block:2px}
+.lk-seat>header span{margin-left:auto}
+.lk-leave{flex:none;display:inline-flex;align-items:center;min-height:44px;margin-left:8px;font-weight:700;color:var(--color-teal-deep);text-decoration:underline;text-underline-offset:3px}
+.lk-leave:focus-visible{outline:3px solid var(--color-orange);outline-offset:-2px;border-radius:6px}
 #lk-scr{flex:1;min-height:0;overflow:auto;width:100%;max-width:34rem;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 #lk-scr:focus{outline:none}
 #lk-scr h1{font-family:var(--font-display);font-size:1.5rem;line-height:1.15;margin:0}
