@@ -88,7 +88,7 @@ const RUNS = [
     check(`run ${run.c1}/${run.c4}: no page errors`, !errors.length, errors.join(' | '));
     await ctx.close();
   }
-  const never = Object.keys(MANIFEST).filter((id) => !heard.has(id));
+  const never = Object.keys(MANIFEST).filter((id) => !heard.has(id) && !id.startsWith('live.'));   // live.* play on the live board only
   check(`Hear played all 38 lines across the runs (${heard.size})`, !never.length, never.join(', '));
 
   // 3. Every clip in the manifest loads and decodes.

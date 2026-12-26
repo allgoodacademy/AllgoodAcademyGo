@@ -29,9 +29,13 @@ const findFlac = (name) => {
 };
 
 const problems = [];
-if (JSON.stringify(Object.keys(TS).sort()) !== JSON.stringify(Object.keys(LINES).sort())) problems.push('timestamps and lines list different ids');
+// The live board's lines (live.*) were rendered on their own: their clips are kept as they are.
+const old = fs.existsSync(path.join(OUT, 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'manifest.json'), 'utf8')) : {};
+const own = Object.fromEntries(Object.entries(old).filter(([id]) => id.startsWith('live.')));
+const kept = new Set(Object.values(own).map((p) => path.basename(p)));
+if (JSON.stringify([...Object.keys(TS), ...Object.keys(own)].sort()) !== JSON.stringify(Object.keys(LINES).sort())) problems.push('timestamps and lines list different ids');
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (f.endsWith('.mp3')) fs.unlinkSync(path.join(OUT, f));
+for (const f of fs.readdirSync(OUT)) if (f.endsWith('.mp3') && !kept.has(f)) fs.unlinkSync(path.join(OUT, f));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ps-audio-'));
 const manifest = {}, report = [];
 for (const [id, t] of Object.entries(TS)) {
@@ -52,6 +56,7 @@ for (const [id, t] of Object.entries(TS)) {
   if (!(max > -30) || !(mean > -45)) problems.push(`${id}: silent or near-silent (mean ${mean} dB, max ${max} dB)`);
   report.push(`${id.padEnd(12)} ${dur.toFixed(3)} s (want ${want.toFixed(3)})  mean ${mean} dB  max ${max} dB  ${name}`);
 }
+Object.assign(manifest, own);
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(report.join('\n'));
 console.log(`\n${Object.keys(manifest).length} clips written to public/assets/audio/privacy-security/`);

@@ -732,7 +732,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:2c78e50df4a8"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:86414bff0e56"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
