@@ -137,6 +137,9 @@ test('leaves every level by All levels and by the site nav, and keeps every stic
     await open(p); await p.waitForFunction(() => /Keep going/.test(document.querySelector('#st').textContent)); await P.start();
     assert.equal(state(await record(s.uid)).done[1], one); assert.equal(await p.locator('.slot.got').count(), 1);
     // Start over takes the stickers. The first tries already made still count once.
+    // It is only for a student with no class and no sign-in: in a class, it goes away once the page knows her.
+    await p.reload(); await p.waitForSelector('#rst', { state: 'attached' }); await until(() => p.evaluate(() => /Keep going/.test(document.querySelector('#st').textContent) && document.querySelector('#rst').hidden), 'no Start over in a class');
+    await D(`users/${s.uid}`).set({ classroomCode: null }, { merge: true });
     await p.reload(); await p.waitForSelector('#rst'); await p.click('#rst'); await P.start(); assert.equal(await p.locator('.slot.got').count(), 0);
     const r = await saved(s.uid, (x) => !x.done[1], 'the stickers are gone'); assert.equal(Object.keys(state(r).first).length, 4);
     assert.deepEqual(s.errors, []); await s.ctx.close();
