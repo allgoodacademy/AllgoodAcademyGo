@@ -124,6 +124,7 @@ html.ag-showcase .mcx .lv .btn.ghost{background:#fff;color:var(--color-ink);bord
 .mcx .lv .lv-only{font-size:15px;font-weight:700;color:var(--color-teal-deep)}
 .mcx .lv h3{font-size:25px;margin:2px 0 4px}
 .mcx .lv h4{margin:18px 0 0;font-size:16px}
+.mcx .lvh{margin:18px 0 4px;font-size:15px;font-weight:700}
 .mcx .lv-where{color:var(--soft)}
 .mcx .lv-line{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;margin-top:10px!important}
 .mcx .lv-wait{background:var(--color-cream);border:1px solid var(--color-cream-border);border-radius:12px;padding:10px 13px;margin:9px 0!important;overflow-wrap:anywhere}

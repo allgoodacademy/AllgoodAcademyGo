@@ -1447,8 +1447,10 @@ export const SKILL_RETEACH_BELOW = 0.7;
                       Embarque → Aduana reads as growth per skill.
    Estampas niveles are keyed by item id and keep their own report (skillItemsFor). */
 /*   l<level>-<move>  one on-your-own answer of a Skills Lab (AA-166): sim_check's item.
-     mon-<rule>       one of Monday's three results in What Did You Just Tell It? (AA-216), also sim_check's. */
-export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+)$/i;
+     mon-<rule>       one of Monday's three results in What Did You Just Tell It? (AA-216), also sim_check's.
+     <level>:<skill>  one skill in a level's own job, or in the big job, of The Whole Computer (AA-220), also sim_check's.
+                      Its quick check sends check:<level>, which is not an item here: it never counts toward a skill. */
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+)$/i;
 export const STORY_KEY = /^(puerta|part|emb|adu):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
@@ -1912,7 +1914,23 @@ export function drillSim(sim, students = []) {
         const right = rs.filter((r) => r.correct).length;
         return { key, label: skillLabItem(key, sim.items), answered: rs.length, right, rate: rs.length ? Math.round((right / rs.length) * 100) : null };
     });
-    return { kind: 'sim', skillLab: sim.kind === 'skill-lab', checks, n, played, finished, steps, predictions, eventsKnown, presentSessions: presentSessions.size };
+    return { kind: 'sim', skillLab: sim.kind === 'skill-lab', levels: !!sim.levels, checks, n, played, finished, steps, predictions, eventsKnown, presentSessions: presentSessions.size };
+}
+
+/* A LESSON PLAYED BY LEVEL (AA-220): the registry's `levels`, in the order a teacher reads them, and what one student has
+   in each. The page saves it in its own module_progress (docs/data-dictionary.md): `done` { level: 'A of N' | 'Q' } and `q`
+   { level: 1 | 0 }. 'Q' is a sticker from the quick check: the student knew it, but the level is not finished, so it never
+   shows as one. Returns null for a lesson with no levels. */
+export const QUICK_CHECK = 'quick-check';
+export function levelsOf(student, sim) {
+    if (!sim || !Array.isArray(sim.levels)) return null;
+    const saved = student && student.raw && student.raw.progress && student.raw.progress[sim.id];
+    let st = {};
+    try { st = JSON.parse((saved && saved.state) || '{}') || {}; } catch (e) { /* unreadable: nothing to show */ }
+    const own = sim.levels.filter((l) => l.slug !== QUICK_CHECK);
+    const levels = own.map((l) => { const v = (st.done || {})[l.key]; return { ...l, result: typeof v === 'string' && v !== 'Q' ? v : null }; });
+    const q = own.map((l) => (st.q || {})[l.key]).filter((v) => v === 1 || v === 0);
+    return { levels, done: levels.filter((l) => l.result).length, quick: q.length ? { knew: q.filter((v) => v === 1).length, of: q.length } : null };
 }
 
 /* A graded sim answer in a teacher's words: the registry item's own `label`, or for a Skills Lab
@@ -1946,7 +1964,7 @@ export function worthFiveMinutes(drill, { name = '', lessonName = '' } = {}) {
     }
     if (drill.kind === 'sim' && (drill.skillLab || (drill.checks || []).length)) {
         const w = drill.checks.filter((c) => c.answered).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0];
-        return w && w.rate < 100 ? `Only ${w.rate}% got "${w.label || skillLabItem(w.key)}" right on the first try. Open it in Present mode and do that part together.` : null;
+        return w && w.rate < 100 ? `Only ${w.rate}% got "${w.label || skillLabItem(w.key)}" right on the first try. ${drill.levels ? 'Do that one together on the big screen.' : 'Open it in Present mode and do that part together.'}` : null;
     }
     if (drill.kind === 'sim') {
         const weakest = drill.predictions.slice().sort((a, b) => a.rate - b.rate || b.revealed - a.revealed)[0];
@@ -2142,6 +2160,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         // A Skills Lab (AA-166): its report counts each on-your-own item.
         // So does a sim whose items name catalog skills (AA-216).
         ...(entry.shelf || (entry.type === 'sim' && isRoundItems(entry.items)) ? { items: entry.items || null, present: entry.present === true } : {}),
+        ...(Array.isArray(entry.levels) ? { levels: entry.levels } : {}),
     };
 }
 
@@ -2178,6 +2197,9 @@ function itemStatusOnly(s, it) {
     }
     if (it.type === 'sim') {
         const p = simProgress(s, it);
+        // Played by level, in any order (AA-220): a student on their first level has started.
+        const lv = levelsOf(s, it);
+        if (lv) return { done: p.completed, started: p.completed || p.sessions > 0 || lv.done > 0 || !!lv.quick, label: p.completed ? 'Finished' : (lv.done ? `${lv.done} of ${lv.levels.length} levels` : p.sessions > 0 || lv.quick ? 'Started' : 'Not started') };
         return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
     }
     if (it.type === 'game') {

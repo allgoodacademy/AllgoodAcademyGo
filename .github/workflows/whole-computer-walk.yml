@@ -1,0 +1,42 @@
+# The Whole Computer (WC1, AA-220): a careful and a lost student finish every level on three screen sizes, by keyboard, by touch
+# and at 200% zoom; leaving and coming back; one link per level; Jodi's voice; and what a teacher sees.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: The Whole Computer walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/simulations/the-whole-computer/**'
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/mission-control/**'
+      - 'public/dashboard/**'
+      - 'public/data/simulations.json'
+      - 'firestore.rules'
+      - 'public/assets/audio/the-whole-computer/**'
+      - 'tests/the-whole-computer-walk.test.mjs'
+      - 'tests/helpers/whole-computer-play.mjs'
+      - '.github/workflows/whole-computer-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:whole-computer-walk

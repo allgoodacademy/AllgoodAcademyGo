@@ -252,6 +252,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/snowball/index.html',
     'public/simulations/the-dig/index.html',
     'public/simulations/what-did-you-just-tell-it/index.html',
+    'public/simulations/the-whole-computer/index.html',
     'public/educational-games/jolenes-lemonade-challenge/index.html',
     'public/jsh/digital-decisions-lab/digital-citizenship/index.html',
     'public/jsh/digital-decisions-lab/privacy-security/index.html',

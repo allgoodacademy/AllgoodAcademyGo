@@ -125,6 +125,22 @@
       "hub": {"icon": "message"}
     },
     {
+      "id": "the-whole-computer",
+      "name": "The Whole Computer",
+      "url": "/simulations/the-whole-computer/",
+      "steps": ["1 level done", "2 levels done", "3 levels done", "4 levels done", "5 levels done", "6 levels done", "The big job done"],
+      "subject": "Computer basics",
+      "topic": "Tabs, files, copy and paste",
+      "grades": "Grades 4–12",
+      "minutes": "About 10 min a level",
+      "added": "2026-12-26",
+      "standard": "ISTE 1.1.d, 1.6.d",
+      "blurb": "A practice laptop where nothing can go wrong for real. Learn tabs, copy and paste, files, slides, email and quick fixes, then use all of it on one big job.",
+      "learn": ["Where your file goes when you download it, and how to turn it in", "Two ways to copy and paste", "What to try first when something breaks"],
+      "note": "Play any level first, or take the quick check to skip what you know. Everything on the practice laptop is made up. Any key types the next letter, and nothing you type is saved.",
+      "hub": {"icon": "laptop"}
+    },
+    {
       "id": "jolenes-lemonade",
       "name": "Jolene's Lemonade",
       "url": "/educational-games/jolenes-lemonade-challenge/",

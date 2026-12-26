@@ -832,6 +832,17 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': topics [${reg}] are not the page's TOPICS [${page}]`);
 }
 
+// --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
+// report's columns, so they must be the page's own SLUG table, and their keys must hold every item.
+for (const m of REGISTRY.filter((x) => x.levels)) {
+  const src = read(`public${m.url}shell.js`);
+  const page = [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d)/g)].map((x) => `${x[2]}|${x[1]}`).sort();
+  const reg = m.levels.map((l) => `${l.key}|${l.slug}`).sort();
+  if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': levels [${reg}] are not the page's SLUG [${page}]`);
+  for (const l of m.levels) if (!l.name) fail(`registry '${m.id}': level ${l.key} needs a name`);
+  for (const k of Object.keys(m.items || {})) if (!m.levels.some((l) => l.key === k.split(':')[0])) fail(`registry '${m.id}': item "${k}" is in no level`);
+}
+
 // --- Challenge teacher sheets: an answer key is only useful while it is still true
 // Each sheet reproduces every option of every scenario in its Challenge. If somebody edits
 // a scenario's wording or rescores an option, the printed key a substitute is holding goes
@@ -990,7 +1001,9 @@ try {
       if (ins.stepsTotal !== Number(m.stepsTotal)) fail(`registry: sim "${m.id}" stepsTotal ${m.stepsTotal} != Insider SIMS stepsTotal ${ins.stepsTotal}`);
     }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
-      const init = (read(path.join('public', m.url, 'index.html')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
+      // The page's own site.js may hold the call (The Whole Computer, AA-220).
+      const siteJs = path.join('public', m.url, 'site.js');
+      const init = ((read(path.join('public', m.url, 'index.html')) + (fs.existsSync(path.join(root, siteJs)) ? read(siteJs) : '')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
       const mod = (init.match(/module:\s*'([^']+)'/) || [])[1];
       const st = (init.match(/stream:\s*'([^']+)'/) || [])[1];
       const steps = Number((init.match(/stepsTotal:\s*(\d+)/) || [])[1]);
@@ -1262,11 +1275,12 @@ const STANDARD_CODE = [
         continue;
       }
       // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
-      if (/^mon-[a-z]+$/.test(key)) {
+      if (/^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key)) {
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);
-        if (page && !page.includes(key)) fail(`${where}: sim item "${key}" is not a check the page sends`);
+        // <level>:<skill> (The Whole Computer, AA-220): the page builds it from its levels, held by tests/the-whole-computer.test.mjs.
+        if (key.startsWith('mon-') && page && !page.includes(key)) fail(`${where}: sim item "${key}" is not a check the page sends`);
         continue;
       }
       if (!SIM_ITEM.test(key)) fail(`${where}: sim item "${key}" must be day-<n>, check-<n> or stand-<dial>`);
