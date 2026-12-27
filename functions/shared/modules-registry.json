@@ -1995,7 +1995,7 @@
     {
       "id": "math-with-jodi",
       "name": "Math with Jodi",
-      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:2c3ba090822d"},
+      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:3a0d6d85b7d3"},
       "type": "sim",
       "classFormat": "solo",
       "shelf": "skills-labs",
@@ -2022,6 +2022,7 @@
       "stepsTotal": 2,
       "durationMinutes": 10,
       "events": [
+        "audio_mode",
         "module_complete",
         "module_open",
         "sim_check",

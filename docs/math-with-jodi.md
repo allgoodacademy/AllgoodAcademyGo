@@ -10,7 +10,7 @@
 | `math.css` | The page's look. Play screens are `calc(100dvh - var(--site-h))` tall; the last rules tighten the fullest questions on short laptop windows. |
 | `js/map.js` … `js/all.js` | The lessons (`MODS`, `LEVELS`), the question makers (`G`) and the drawings (`V`). Plain scripts that share one scope; `scripts/lib/math-with-jodi.js` runs them in Node. |
 | `js/app.js` | The screens. Its header lists what it calls on `window.MathSite` and what it gives back as `window.MathJodi`. |
-| `js/site.js` | Everything about the site around the lessons: events, saved progress, the flag, the switches. |
+| `js/site.js` | Everything about the site around the lessons: events, saved progress, the flag, the switches, and Jodi's voice in Level 1 ([math-with-jodi-audio.md](math-with-jodi-audio.md)). |
 
 ## Addresses
 
@@ -35,9 +35,10 @@ The saved record is read once. A failed read never overwrites it. Two students o
 3. `npm run build:math-lessons` if a name, a skill or the number of parts changed.
 4. `npm run test:math-with-jodi-sweep`: every lesson and practice set, right and wrong, at three sizes. `MJ_SIZE` and `MJ_PART` split it.
 5. `npm run test:math-with-jodi-walk`: against the emulators.
+6. In Level 1, if you changed what Jodi says before a question: its clip has to be made again ([math-with-jodi-audio.md](math-with-jodi-audio.md)). `npm run test:math-with-jodi-voice` checks the buttons.
 
 A question is rebuilt from its seed by the code of the day. If a question maker changes, an old report's link may open a different question.
 
 ## Not built yet
 
-Assigning one lesson from Mission Control, class results by skill, the 219 skills in `skills.json`, live voting on devices, Jodi's voice, and a level picker by grade.
+Assigning one lesson from Mission Control, class results by skill, the 219 skills in `skills.json`, live voting on devices, Jodi's voice in Levels 2 to 10, and a level picker by grade.

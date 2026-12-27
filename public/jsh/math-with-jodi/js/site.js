@@ -4,7 +4,8 @@
 
    STUDENTS ARE AS YOUNG AS 8. No name, no typed words and no Google Analytics: ids, numbers and choices only.
 
-   EVENTS (first-party, stream 'math'; docs/data-dictionary.md): sim_start, sim_check, sim_finish and sim_report.
+   EVENTS (first-party, stream 'math'; docs/data-dictionary.md): sim_start, sim_check, sim_finish and sim_report,
+   and the shared audio_mode when someone switches Jodi's voice to Listen or Read.
      sim_check   one first try: `item` a skill, `level` the question's version (1 to 3), `match`, and `seed`, the number that
                  rebuilds that exact question.
      sim_report  someone tapped the flag: `item` a skill, or `<lesson>:<part>`; `reason` one of four; `answer` a choice
@@ -98,6 +99,26 @@
     try { const c = window.AuthCore, s = await fs.getDoc(fs.doc(c.db, 'artifacts', c.appId, 'config', 'math_lessons')), off = s.exists() ? s.data().off : []; const ids = (Array.isArray(off) ? off : []).filter(x => LESSON.has(x)); if (ids.length) window.MathJodi.setOff(ids); } catch (e) { console.warn(`[${MOD}] lesson switches not read: every lesson is on`, e && e.code); }
   }
 
+  /* ---------- Jodi's voice ----------
+     The Dig's pattern (docs/math-with-jodi-audio.md): Listen or Read, one choice per device shared with the labs (aa_jodi_voice), and
+     recorded clips looked up by id in manifest.json. Level 1 only, on the two screens of a lesson where she says something. The
+     words are always on the screen. A screen with no clip, or no manifest: nothing about sound shows. */
+  const V = { m: {}, on: flag('aa_jodi_voice') !== 'read', id: '', playing: false, waiting: false, n: 0, el: new Audio() };
+  const at = id => document.getElementById(id);
+  const draw = () => { const has = !!V.m[V.id], h = at('hear'), s = at('jvoice'); if (h) { h.hidden = !has; h.setAttribute('aria-pressed', V.playing); } if (s) { s.hidden = !has; s.setAttribute('aria-pressed', V.on); } };
+  const hush = () => { V.n++; V.playing = V.waiting = false; V.el.pause(); draw(); };
+  const play = () => { hush(); if (!V.m[V.id]) return; const n = V.n; V.playing = true; V.el.src = V.m[V.id]; draw();
+    V.el.play().catch(e => { if (n !== V.n) return; hush(); V.waiting = !!e && e.name === 'NotAllowedError'; }); };   /* the browser wants a tap first: it plays on that tap */
+  const fit = () => { if (V.m[V.id] && window.MathJodi) window.MathJodi.fit(); };   /* Hear can wrap her line: the picture gives up the room */
+  const line = id => { hush(); V.id = id; draw(); fit(); if (V.on) play(); };
+  V.el.addEventListener('ended', hush); V.el.addEventListener('error', () => { if (V.playing) hush(); });
+  /* A tap on a button is that button's own: an answer or the ✕ must not start a line that is about to end. touchend, not pointerdown: a finger only counts when it lifts. */
+  for (const t of ['mouseup', 'touchend', 'keydown']) document.addEventListener(t, e => { if (!V.waiting || !V.on || ((t !== 'keydown' || e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('a,button,dialog'))) return; play(); }, true);
+  document.addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#hear')) V.playing ? hush() : play();
+    if (e.target.closest('#jvoice')) { V.on = !V.on; if (!SILENT && !isCheck()) try { localStorage.setItem('aa_jodi_voice', V.on ? 'listen' : 'read'); } catch (x) { /* storage blocked: not remembered */ } send('track', 'audio_mode', { mode: V.on ? 'listen' : 'read' }); V.on ? play() : hush(); } });
+  addEventListener('pagehide', hush);
+  fetch('/assets/audio/math-with-jodi/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => { if (!m) return; V.m = m; draw(); fit(); if (V.on && V.id && !document.querySelector('.pick button:disabled')) play(); }).catch(() => { /* no clips: she is read, not heard */ });
+
   if (!quiet()) { const had = read(KEY); if (had) write(KEY, tidy(had)); }
   const slug = new URLSearchParams(location.search).get('level') || '';
   window.MathSite = {
@@ -107,6 +128,7 @@
     done: (id, kind) => { const m = LESSON.get(id); if (!m || !KINDS.includes(kind)) return; track('sim_finish', { level: m.lv, item: id, mode: kind }); if (kind === 'practice') { send('step', '', 2); if (!quiet()) send('complete');   /* complete also marks the finish on an account: never a teacher's */
       setTimeout(noteAsked, 6000); } if (kind !== 'teach') { P.dirty = true; push(); } },
     report: r => { const x = clean(r); if (x && !SILENT && !isCheck() && mayReport()) track('sim_report', x); },
+    line, hush,
     saved: () => { if (!quiet()) P.dirty = true; },
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { noteAsked(); push(); } });

@@ -52,7 +52,7 @@ jobs:
       - run: node scripts/check-challenge-copy.js
       # AA-227: no line a student can meet holds a word that has no place in a classroom.
       - run: node scripts/check-kid-safe.mjs
-      - run: node --test tests/kid-safe.test.mjs tests/math-with-jodi.test.mjs
+      - run: node --test tests/kid-safe.test.mjs tests/math-with-jodi.test.mjs tests/math-with-jodi-audio.test.mjs
       - run: node scripts/check-tokens.js
       - run: node scripts/sync-functions-shared.js --check
       # Cache-busting (AA-137): nothing first-party would ship without ?v=.
