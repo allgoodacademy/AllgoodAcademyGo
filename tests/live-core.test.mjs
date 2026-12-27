@@ -87,7 +87,7 @@ test('addresses: only a lesson the kit knows, and the code stays after the #', (
 });
 test('the kit, the registry and The Dig name the same live lessons, stops, choices and answers', () => {
     const live = registry.modules.filter((m) => m.classFormat === 'live');
-    assert.deepEqual(Object.keys(L.LIVE_LESSONS), live.map((m) => m.id));
+    assert.deepEqual(Object.keys(L.LIVE_LESSONS).sort(), live.map((m) => m.id).sort());
     live.forEach((m) => assert.deepEqual(L.LIVE_LESSONS[m.id], { name: m.name, url: m.url }));
     const cases = [...page.matchAll(/\{id:'(\w+)',title:'((?:[^'\\]|\\.)*)'(?:,challenge:1)?[\s\S]*?opts:\[(.*?)\]\],/g)].map(([, id, title, o]) => {
         const ops = [...o.matchAll(/\['(\w+)','(?:[^'\\]|\\.)*'(,1)?/g)];
@@ -188,7 +188,7 @@ test('the private view reads a pick once, as yes or no, writes nothing, and puts
     assert.doesNotMatch(read('public/js/live-board.js'), /nickname|displayName|classroom_members/, 'the board never reads a student\'s name');
 });
 test('every live lesson has its takeaway, and the board\'s end has no report', () => {
-    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'math-with-jodi': 'public/jsh/math-with-jodi/js/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
+    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'la-selva': 'public/espanol/la-selva/live.js', 'math-with-jodi': 'public/jsh/math-with-jodi/js/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
     assert.deepEqual(Object.keys(at).sort(), Object.keys(L.LIVE_LESSONS).sort()); for (const [id, p] of Object.entries(at)) assert.match(read(p), /takeaway:\s*\{\s*head:/, id);
 });
 test('Mission Control\'s switch: off on the live site, on for staging and a tester who asked', () => {

@@ -204,7 +204,7 @@ export function playedStoryIds(stories, students = []) {
 /* EMBARQUE → ADUANA: the class's growth, skill by skill (only where ESPANOL_CHECKS_ON is
    true). Reads each student's own module_progress/{story}.checks: { form, emb: [0|1 x N],
    adu: [0|1 x N], embDone, aduDone }, N being the story's number of slots in checks.json (five
-   for El Viaje and El Mundial, three for La selva), slot i being the story's i-th skill whichever
+   for El Viaje and El Mundial, four for La Habana and La selva, three in La selva's first version), slot i being the story's i-th skill whichever
    form the student got. Only students who did BOTH count, so the two columns are the same people.
    A few questions is a practice check, not a test of any one student: this is a class view. */
 export function growthReport(checksCfg, storyId, students = []) {

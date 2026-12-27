@@ -77,7 +77,7 @@ export function skillsOf(item) {
     const row = REG.get(item.id);
     if (!row) return [];
     const ids = [];
-    for (const it of Object.values(row.items || {})) for (const s of (it && it.skills) || []) ids.push(s);
+    for (const it of Object.values(row.items || {})) for (const s of (it && !it.retired && it.skills) || []) ids.push(s);
     for (const s of row.practicesSkills || []) ids.push(s);
     return [...new Set(ids)].filter((id) => badgeable(id, CAT));
 }

@@ -44,6 +44,7 @@ export const LIVE_LESSONS = {
     'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
     'math-with-jodi': { name: 'Math with Jodi', url: '/jsh/math-with-jodi/' },
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
+    'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;

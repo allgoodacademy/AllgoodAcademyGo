@@ -62,7 +62,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.quiz-yourself` (stops s2, s3) | C ✅ AA-144 |
 | 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event`, ✅ `es.register.tu-usted`, ✅ `es.verb.conditional`, ✅ `es.verb.subjunctive.unknown` (all 5 Puertas) | D ✅ AA-145 |
 | 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ✅ `es.culture.ar.vos`, ✅ `es.verb.past.meaning-change`, ✅ `es.grammar.past.background-event` (5 Puertas; Embarque and Aduana slot by slot, same skills) | D ✅ AA-145 |
-| 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article`, `es.adj.color`, `es.number.1-10` (all 4 stops; AA-267: `puerta:5`, `6`, `3`, `4`) | D ✅ AA-145 |
+| 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article` (all 4 stops, `puerta:5` to `8`, since AA-286; the first version also proved `es.adj.color` and `es.number.1-10`) | D ✅ AA-145 |
 | 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 stops; V2 since AA-267) | D ✅ AA-145 |
 | 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ✅ `es.grammar.tener-que`, ✅ `es.grammar.hay`, ✅ `es.time.day-parts`; reused `es.listen.question-words`, `es.adj.size`, `es.adj.color` (all 9 graded stops) | D ✅ AA-145 |
 | 34–36 | Estampas · Heredia N1–N3 | story · Español | ✅ | Proves | ✅ tagged (AA-115/118); `es.verb.present.3p` has no item yet | done |
@@ -303,10 +303,14 @@ Keys: `docs/skills.md`, "Historias". 9 new skills, 6 reused. Few, clear skills: 
 | El Mundial | `adu:s3` | Aduana S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
 | El Mundial | `adu:s4` | Aduana S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | new |
 | El Mundial | `adu:s5` | Aduana S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | new |
-| La selva | `puerta:1` | las ranas means more than one | `es.plural.article` | reused |
-| La selva | `puerta:2` | la mariposa azul: one, and the color agrees | `es.plural.article`, `es.adj.color` | reused, reused |
-| La selva | `puerta:3` | tres (3) vs. trece (13) | `es.number.1-10` | reused |
-| La selva | `puerta:4` | dos ranas y un tucán: every word agrees on how many | `es.plural.article`, `es.number.1-10` | reused, reused |
+| La selva | `puerta:5` En la roca | las ranas (more than one) vs. la rana (one) | `es.plural.article` | reused, AA-286 |
+| La selva | `puerta:6` En la puerta | la mariposa (one) vs. las mariposas | `es.plural.article` | reused, AA-286 |
+| La selva | `puerta:7` La hora de comer | el tucán (one) vs. los tucanes | `es.plural.article` | reused, AA-286 |
+| La selva | `puerta:8` La carreta | los bueyes (more than one) vs. el buey | `es.plural.article` | reused, AA-286 |
+| La selva | `puerta:1` | las ranas means more than one | `es.plural.article` | retired AA-286: old answers still count |
+| La selva | `puerta:2` | la mariposa azul: one, and the color agrees | `es.plural.article`, `es.adj.color` | retired AA-286: old answers still count |
+| La selva | `puerta:3` | tres (3) vs. trece (13) | `es.number.1-10` | retired AA-286: old answers still count |
+| La selva | `puerta:4` | dos ranas y un tucán: every word agrees on how many | `es.plural.article`, `es.number.1-10` | retired AA-286: old answers still count |
 | La Habana | `puerta:5` La cena | está lista (ready) vs. es lista (smart) | `es.grammar.ser-estar` | reused, AA-267 |
 | La Habana | `puerta:6` El mango | está verde (not ripe) vs. es verde (green) | `es.grammar.ser-estar` | reused, AA-267 |
 | La Habana | `puerta:3` El wifi | estar for where something is | `es.grammar.ser-estar` | reused |
@@ -325,7 +329,8 @@ Keys: `docs/skills.md`, "Historias". 9 new skills, 6 reused. Few, clear skills: 
 
 The seats' calls, one line each:
 - **La Habana → `es.grammar.ser-estar` only.** All its stops, in both versions, are the same ability ¿Ser o estar? proves (it plays La Habana's own clips); a second ser/estar skill would split one history in two.
-- **La selva reuses the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
+- **La selva V2 is one ability at all four stops:** one or more than one, heard and read in el / la / los / las and the ending. Colors and numbers are in the story but not scored, so they are not tagged.
+- **La selva's first version reused the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
 - **El Mundial's Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
 - **El Viaje Puerta 1** (facturaba: what was going on when the gate changed) is the same ability as El Mundial's Puerta 3, so one skill, two stories.
 - **Vos** is its own skill, like `es.culture.cr.regional-words`: understanding a regional form, not register. Tú vs. usted (El Viaje 2 and 4) is register.

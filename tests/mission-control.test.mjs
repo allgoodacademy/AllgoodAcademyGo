@@ -1728,8 +1728,8 @@ test('growth view: five or more students shows percentages; nothing to flag when
     assert.equal(presentedGrowth(CHECKS_CFG, { emb: [{ pick: 'split', right: 50 }] })[0].emb, 'split');
 });
 
-test('growth view: La selva has three picture-tap items per check, and its students count', () => {
-    const cfg = JSON.parse(readFileSync(new URL('../public/espanol/la-selva/checks.json', import.meta.url), 'utf8'));
+test('growth view: La selva\'s first version had three picture-tap items per check, and its students count', () => {
+    const cfg = JSON.parse(readFileSync(new URL('../public/espanol/la-selva/checks.json', import.meta.url), 'utf8')).older;
     assert.equal(cfg.slots.length, 3);
     assert.equal(cfg.A.length, 3);
     assert.equal(cfg.B.length, 3);
@@ -1765,8 +1765,7 @@ test('growth view: La Habana has four picture taps per check, plus the two trans
     assert.equal(g.transfer.n, 2);
     assert.deepEqual(g.transfer.items.map((x) => x.right), [2, 1]);
     // A story with no transfer reports none.
-    const selva = JSON.parse(readFileSync(new URL('../public/espanol/la-selva/checks.json', import.meta.url), 'utf8'));
-    assert.equal(growthReport(selva, 'la-selva', []).transfer, null);
+    assert.equal(growthReport(CHECKS_CFG, CHECKS_CFG.story, []).transfer, null);
 });
 
 // AA-267: La Habana V2. Check slot 2 and two of the four stops are new, so the versions are never counted together.
@@ -1803,17 +1802,27 @@ test('La Habana, two versions: each student is read with the questions they real
     assert.deepEqual(studentStory(HAB, rep, both).puertas.map((p) => p.right), [true, false, true, true]);
 });
 
-test('La selva report: each Puerta is one picture tap; first tries and the fork come from choice events', () => {
-    const cfg = JSON.parse(readFileSync(new URL('../public/espanol/la-selva/report.json', import.meta.url), 'utf8'));
-    const SELVA = { id: 'la-selva', name: 'La selva', gameNames: ['La selva'], stepsTotal: 11 };
-    const ev = (n, choiceIndex, score) => ({ module: 'la-selva', event: 'choice', clientTs: 1000 + n, meta: { scenarioIndex: n, choiceIndex, score, category: 'gate', choice: `p${n}:x` } });
-    const s = { uid: 'k', name: 'k', events: [ev(1, 1, 1), ev(2, 2, 0), ev(3, 1, 0), ev(4, 0, 1),
-        { module: 'la-selva', event: 'choice', clientTs: 1002, meta: { scenarioIndex: 'f1', choiceIndex: 1, category: 'fork', choice: 'f1:colibries' } }],
-    raw: { sessions: [{ module: 'la-selva', startedAt: 500, lastSeenAt: 5000, completed: true }], scores: [{ gameName: 'La selva', completed: true }], progress: {} } };
-    const r = studentStory(SELVA, cfg, s);
-    assert.equal(r.finished, true);
-    assert.deepEqual(r.puertas.map((p) => [p.n, p.right, p.picks[null] ?? p.picks.null]), [[1, true, 'roca'], [2, false, 'buho'], [3, false, 'trece'], [4, true, '2ranas-1tucan']]);
-    assert.deepEqual(r.forks.map((f) => f.pick), ['colibries']);
+// AA-286: La selva V2. Every stop is new (5 to 8) and the check went from three questions to four.
+test('La selva, two versions: old answers and the old fork read as they were; new ones are the four new stops', () => {
+    const json = (f) => JSON.parse(readFileSync(new URL(`../public/espanol/la-selva/${f}`, import.meta.url), 'utf8'));
+    const rep = json('report.json'), chk = json('checks.json');
+    const SELVA = { id: 'la-selva', name: 'La selva', gameNames: ['La selva'], stepsTotal: 6, storyVersion: 2 };
+    const ev = (n, choiceIndex, score, v) => ({ module: 'la-selva', event: 'choice', clientTs: 1000 + n, meta: { ...(v ? { v } : {}), scenarioIndex: n, choiceIndex, score, category: 'gate', choice: `p${n}:x` } });
+    const fork = { module: 'la-selva', event: 'choice', clientTs: 1002, meta: { scenarioIndex: 'f1', choiceIndex: 1, category: 'fork', choice: 'f1:colibries' } };
+    const kid = (uid, events, v, checks) => ({ uid, name: uid, events, raw: { sessions: [{ module: 'la-selva', startedAt: 500, lastSeenAt: 5000, completed: true, ...(v ? { summary: { v } } : {}) }], scores: [{ gameName: 'La selva', completed: true, ...(v ? { v } : {}) }], progress: { 'la-selva': { v: v ? '2.0' : '1.3', finished: true, checks } } } });
+    const old = kid('old', [ev(1, 1, 1), ev(2, 2, 0), ev(3, 1, 0), ev(4, 0, 1), fork], 0, { v: 1, form: 'A', emb: [1, 0, 0], adu: [1, 1, 1], embDone: true, aduDone: true });
+    const now = kid('new', [ev(5, 1, 1, 2), ev(6, 0, 1, 2), ev(7, 1, 0, 2), ev(8, 1, 1, 2)], 2, { v: 2, form: 'A', emb: [1, 0, 1, 0], adu: [1, 1, 1, 0], tr: [1, 0], embDone: true, aduDone: true, trDone: true });
+    const a = studentStory(SELVA, rep, old), b = studentStory(SELVA, rep, now);
+    assert.deepEqual([a.v, b.v, a.finished, b.finished], [1, 2, true, true]);
+    assert.deepEqual(a.puertas.map((p) => [p.n, p.right, p.picks[null] ?? p.picks.null]), [[1, true, 'roca'], [2, false, 'buho'], [3, false, 'trece'], [4, true, '2ranas-1tucan']]);
+    assert.deepEqual(a.forks.map((f) => f.pick), ['colibries']);
+    assert.deepEqual(b.puertas.map((p) => [p.n, p.name, p.right, p.picks[null] ?? p.picks.null]), [[5, 'En la roca', true, 'mas'], [6, 'En la puerta', true, 'uno'], [7, 'La hora de comer', false, 'mas'], [8, 'La carreta', true, 'mas']]);
+    assert.equal(b.forks.length, 0, 'the new story has no fork');
+    const g = growthReport(chk, 'la-selva', [old, now]);
+    assert.deepEqual([g.n, g.older.n], [1, 1], 'each version counts only its own');
+    assert.deepEqual(g.slots.map((s) => [s.emb, s.adu]), [[1, 1], [0, 1], [1, 1], [0, 0]]);
+    assert.deepEqual(g.older.slots.map((s) => [s.emb, s.adu]), [[1, 1], [0, 1], [0, 1]]);
+    assert.deepEqual(g.transfer.items.map((x) => x.right), [1, 0]);
 });
 
 /* ── Presented sessions: no invented percentages (2026-11-27, AA-17) ──────────── */

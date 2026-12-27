@@ -2265,7 +2265,9 @@ function studentRowsFor(it, who, cfg = null) {
             const alone = r.puertas.length - together;
             result = answered ? `${r.puertas.filter((p) => p.right).length} of ${alone} ${alone === 1 ? r.unit.replace(/s$/, '') : r.unit} on the first try${together ? ` · ${together} with the class` : ''}` : together ? `${together} with the class` : (st.done ? 'Finished' : r.opened ? 'Opened' : 'Not started');
             const c = s.raw && s.raw.progress && s.raw.progress[it.id] && s.raw.progress[it.id].checks;
-            const need = (checks && checks.slots && checks.slots.length) || 5;
+            // Counted against the questions this student saw: La selva's first version asked three, the new one four (AA-286).
+            const bank = checks && checks.older && c && Math.floor(Number(c.v) || 1) === (Number(checks.older.v) || 1) ? checks.older : checks;
+            const need = (bank && bank.slots && bank.slots.length) || 5;
             if (c && Array.isArray(c.emb) && c.emb.length >= need) before = `${c.emb.filter((x) => Number(x) > 0).length} of ${need}`;
             if (c && Array.isArray(c.adu) && c.adu.length >= need && c.aduDone !== false) after = `${c.adu.filter((x) => Number(x) > 0).length} of ${need}`;
         } else if (it.kind === 'video') {
@@ -2418,9 +2420,9 @@ function growthBox(g, who, checks, first) {
         <p class="sub">${g.n} of ${who.length} students did both checks. Each skill shows how many got it on the first try before the story and after it.</p>
         ${g.worth ? `<div class="talk"><b>Worth five minutes tomorrow:</b> ${esc(g.worth)}</div>` : ''}
         ${body}${transferHtml(g.transfer)}
-        <p class="note">${checks.slots.length} questions is a practice check, not a test of any one student.</p></div>`;
+        <p class="note">${((first && checks.older) || checks).slots.length} questions is a practice check, not a test of any one student.</p></div>`;
 }
-/* La Habana's transfer (two sentences after the Aduana): how many picked the right verb. */
+/* The transfer in La Habana and La selva (two sentences after the Aduana): how many picked the right word. */
 function transferHtml(t) {
     if (!t || !t.n) return '';
     return `<div class="eblank"><p class="q">${esc(t.label)} <span class="muted" style="font-weight:400">· ${t.n} did it</span></p>
