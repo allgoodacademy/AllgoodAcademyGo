@@ -95,6 +95,16 @@ for (const width of [1366, 390]) test(`the totals account at ${width}: Totals an
     await ctx.close();
 });
 
+test('signing in before the page is ready waits for it, and never reloads', { skip, timeout: 90000 }, async () => {
+    const ctx = await browser.newContext(), page = await ctx.newPage(); let loads = 0; page.on('domcontentloaded', () => { loads += 1; });
+    await page.route('**/insider/math.js*', async (r) => { await new Promise((x) => setTimeout(x, 2000)); await r.continue(); });
+    await page.goto(`${base}/insider/?emu=1`, { waitUntil: 'commit' });
+    await page.locator('#signin-screen summary').click(); await page.fill('#totals-email', EMAIL); await page.fill('#totals-password', PASSWORD);
+    assert.equal(await page.locator('#totals-signin button').isDisabled(), true); assert.equal(await page.locator('#btn-google-signin').isDisabled(), true);
+    await page.click('#totals-signin button'); await page.waitForSelector('[data-total="learners"]', { timeout: 20000 });
+    assert.equal(loads, 1); await ctx.close();
+});
+
 test('the same kind of login without the switch opens nothing', { skip, timeout: 60000 }, async () => {
     const { ctx, page } = await open(1366, 'plain@example.com');
     await page.waitForSelector('#denied-screen:not(.hidden)', { timeout: 20000 });
