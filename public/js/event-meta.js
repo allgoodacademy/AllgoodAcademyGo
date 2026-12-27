@@ -61,7 +61,7 @@ export const META = {
     "present", "q", "question",
     "rank", "rate", "reachesNext", "realOrBaitScore", "reason", "release", "replay", "reread", "res", "results",
     "right", "role", "round", "rounds", "routingReason", "row", "rule", "run",
-    "scenarioId", "scenarioIndex", "scenariosPlayed", "scope", "score", "scroll", "secs", "servedAt", "setting",
+    "scenarioId", "scenarioIndex", "scenariosPlayed", "scope", "score", "scroll", "secs", "seed", "servedAt", "setting",
     "shortcut", "shot", "sim", "skill", "skill_level", "slideImage", "source", "speedSetting", "src", "startAge", "startLevel",
     "step", "stepsWatched", "stop", "stopsAnswered", "stoppedEarly", "strangerRead", "subtest", "success",
     "t", "taken", "teacherView", "technique", "techniques", "tilt", "to", "total", "toward_goal", "tour", "try", "turn",

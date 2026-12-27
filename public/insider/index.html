@@ -238,7 +238,7 @@
             </div>
             <h1 class="text-2xl font-bold text-slate-800">Insider</h1>
             <p class="text-xs text-slate-500 mt-2 mb-6 leading-relaxed">Restricted to Allgood Academy administrative personnel.</p>
-            <button id="btn-google-signin" class="w-full bg-[#357889] hover:bg-[#2b616f] text-white font-bold py-3 rounded shadow-md transition-all uppercase text-xs tracking-wide flex items-center justify-center gap-3">
+            <button id="btn-google-signin" disabled class="disabled:opacity-60 w-full bg-[#357889] hover:bg-[#2b616f] text-white font-bold py-3 rounded shadow-md transition-all uppercase text-xs tracking-wide flex items-center justify-center gap-3">
                 <svg class="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                 Sign in with Google
             </button>
@@ -247,7 +247,7 @@
                 <form id="totals-signin" class="grid gap-2 mt-2 text-xs text-slate-700">
                     <label class="grid gap-1 font-bold">Email<input id="totals-email" type="email" autocomplete="username" required class="border border-slate-500 rounded px-2 py-2 font-normal"></label>
                     <label class="grid gap-1 font-bold">Password<input id="totals-password" type="password" autocomplete="current-password" required class="border border-slate-500 rounded px-2 py-2 font-normal"></label>
-                    <button type="submit" class="bg-[#2b616f] text-white font-bold py-2 rounded">Sign in to totals</button>
+                    <button type="submit" disabled class="disabled:opacity-60 bg-[#2b616f] text-white font-bold py-2 rounded">Sign in to totals</button>
                 </form></details>
             <p id="signin-error" role="alert" class="text-xs text-red-700 mt-4 hidden"></p>
         </div>
@@ -332,7 +332,7 @@
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { tourFunnel, tourAlarms, nsFunnel, nxFunnel } from './help-funnel.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, deleteDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, deleteDoc, writeBatch, arrayUnion, arrayRemove, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
@@ -364,6 +364,8 @@
         import * as INS from './insights.js';
         // CH1 (AA-184): a teacher's Contact history, joined when read. Pure, tested in Node.
         import * as CH from './contacts.js';
+        // MJ1 (AA-227): Math with Jodi's reported and most missed questions, and its lesson switches. Pure, tested in Node.
+        import * as MQ from './math.js';
         // TF1 (AA-123): the Teacher pulse and rule 8 over teacher_checkins.
         import * as PULSE from './pulse.js';
         import { TEACHER_PATH, STUDENT_PATH, pathFold, PATH_FEW } from '/js/metrics.js';
@@ -511,6 +513,8 @@
             catch (err) { errEl.textContent = "That email and password didn't work. Check them and try again."; errEl.classList.remove('hidden'); }
             finally { $('totals-password').value = ''; }
         };
+        // Off until here (AA-227): pressed before this script was ready, the form only reloaded the page and lost what was typed.
+        $('btn-google-signin').disabled = $('totals-signin').querySelector('button').disabled = false;
         $('btn-signout').onclick = () => signOutAndClear();
         $('btn-signout-mobile').onclick = () => signOutAndClear();
         $('btn-denied-signout').onclick = () => signOut(auth);
@@ -5739,6 +5743,57 @@
                 ${f.feedback ? `<p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(f.feedback)}</p>` : ''}
             </div>`;
         }
+        // MATH QUESTIONS (MJ1, AA-227): nothing is read until the button is pressed. The rows come from ./math.js.
+        const MATH_KEYS = ['math@reports', 'math@tries', 'math@off'];
+        let mathNames = null, mathOpen = false, mathError = '';
+        async function loadMath(force = false) {
+            mathOpen = true; mathError = '';
+            try { if (!mathNames) { const res = await fetch('/data/math-with-jodi.json'); if (!res.ok) throw new Error(`HTTP ${res.status}`); mathNames = MQ.catalogue(await res.json()); } }
+            catch (e) { mathError = `The lesson list did not load (${e.message}).`; }
+            await store.load(MATH_KEYS, { force });
+        }
+        function mathCard() {
+            const head = 'Math questions', btn = (label) => `<button type="button" id="mq-load" class="${BTN}">${label}</button>`;
+            if (!mathOpen) return card(head, `<p class="text-xs text-slate-600">What students flagged in Math with Jodi, what most of them miss, and a switch for each lesson.</p>`, btn('Load math questions'));
+            if (mathError) return card(head, `<p class="text-xs text-red-700">${esc(mathError)}</p>`, btn('Try again'));
+            if (mathNames && MATH_KEYS.some(k => store.has(k) && !store.fresh(k))) loadMath().then(() => { if (location.hash.startsWith('#/feedback')) route(); });   // Insider's own Refresh
+            if (!mathNames || MATH_KEYS.some(k => !store.has(k))) return card(head, `<p class="text-xs text-slate-600" role="status">Loading…</p>`);
+            const failed = (k) => (store.error(k) ? `<p class="text-xs text-red-700">This part did not load: ${esc(store.error(k))}</p>` : '');
+            const person = (e) => userIndex[e.uid] || {};
+            const kept = (k) => store.rows(k).filter(e => showTest || !(e.isTest === true || person(e).isTest || isTestVisit(e)));
+            const opt = { since: rangeStart(), ms: (e) => toMs(e.ts) };
+            const rep = MQ.reported(kept('math@reports'), mathNames, opt);
+            // A teacher trying the page is not a student who missed one. Their flags still count above.
+            const miss = MQ.mostMissed(kept('math@tries').filter(e => e.role !== 'teacher' && person(e).role !== 'teacher'), mathNames, opt);
+            const open = (r, word) => `<a class="${BTN}" href="${esc(r.href)}" target="_blank" rel="noopener">${word}<span class="sr-only">: ${esc(r.label)}, ${esc(r.sub)} (opens in a new tab)</span></a>`;
+            const what = (r) => `<p class="text-sm font-bold text-slate-800">${esc(r.label)}</p><p class="text-xs text-slate-600">${esc(r.sub)}</p>`;
+            const h3 = (t, x = '') => `<h3 class="font-bold text-slate-800 text-sm mb-1">${t}${x}</h3>`;
+            const li = 'border border-slate-100 rounded p-3 flex items-center justify-between gap-3 flex-wrap';
+            const reported = failed('math@reports') || (rep.length ? `<ul class="space-y-2" id="mq-reported">${rep.map(r => `<li class="${li}" data-mq="${esc(r.key)}"><div class="min-w-0">${what(r)}
+                <p class="text-xs text-slate-700 mt-1"><b>${r.people} ${r.people === 1 ? 'person' : 'people'}</b>, ${r.count} ${r.count === 1 ? 'report' : 'reports'} · last ${fmtAgo(r.at)}</p>
+                <p class="text-xs text-slate-700">${r.reasons.map(x => `${esc(x.label)}${x.n > 1 ? ` (${x.n})` : ''}`).join(' · ')}</p>
+                <p class="text-xs text-slate-700">Answer sent: ${r.answer ? `<span class="font-mono">${esc(r.answer)}</span>` : 'none yet'}</p></div>${open(r, 'Open this question')}</li>`).join('')}</ul>` : emptyDark(`Nobody has flagged a question (${rangeLabel()}).`));
+            const missed = failed('math@tries') || (miss.length ? `<ul class="space-y-2" id="mq-missed">${miss.map(r => `<li class="${li}" data-mq="${esc(r.key)}"><div class="min-w-0">${what(r)}<p class="text-xs text-slate-700 mt-1"><b>${r.rate}% right</b> on the first try · ${r.right} of ${r.students} students</p></div>${open(r, 'Open a sample')}</li>`).join('')}</ul>` : emptyDark(`No question kind meets both cut-offs yet (${rangeLabel()}).`));
+            const levels = MQ.switches(store.rows('math@off')[0], mathNames);
+            const offNow = levels.flatMap(l => l.lessons.filter(x => !x.on).map(x => x.name));
+            const switches = failed('math@off') || `<p class="text-xs text-slate-700 mb-2" id="mq-off" role="status">${offNow.length ? `Off now: ${offNow.map(esc).join(', ')}` : 'Every lesson is on.'}</p>${levels.map(l => `<details class="border border-slate-100 rounded mb-1.5" data-mq-level="${l.n}"${mathLevels.has(l.n) || l.off ? ' open' : ''}><summary class="px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer">Level ${l.n}: ${esc(l.name)}${l.off ? ` · ${l.off} off` : ''}</summary><ul class="px-3 pb-2 grid sm:grid-cols-2 gap-x-6">${l.lessons.map(x => `<li class="flex items-center justify-between gap-2 py-1"><span class="text-xs text-slate-700" id="mq-n-${esc(x.id)}">${esc(x.name)}</span><button type="button" role="switch" aria-checked="${x.on}" aria-labelledby="mq-n-${esc(x.id)}" data-mq-switch="${esc(x.id)}" class="${BTN} ${x.on ? '' : '!bg-red-700 !text-white !border-red-700'}">${x.on ? 'On' : 'Off'}</button></li>`).join('')}</ul></details>`).join('')}`;
+            return card(head, `<div class="space-y-5">
+                <section>${h3('Reported', cap('math@reports'))}<p class="text-xs text-slate-600 mb-2">Flags from students and visitors, grouped by skill and version, most different people first.</p>${reported}</section>
+                <section>${h3('Most missed', cap('math@tries'))}<p class="text-xs text-slate-600 mb-2">${MQ.FEW} or more students, under ${MQ.LOW}% right on the first try. Each student counts once. These are starting cut-offs, not a finding.</p>${missed}</section>
+                <section>${h3('Lessons on or off')}<p class="text-xs text-slate-600 mb-2">A switch takes effect the next time someone opens the page. A lesson that is off leaves the path, search and mixed practice, and its link says we're fixing it.</p>${switches}<p id="mq-status" class="text-xs text-slate-700 mt-2" role="status" aria-live="polite"></p></section>
+            </div>`, btn('Refresh'));
+        }
+        const mathLevels = new Set();
+        const emptyDark = (t) => `<p class="text-xs text-slate-600">${t}</p>`;
+        async function switchLesson(b) {
+            const id = b.dataset.mqSwitch, on = b.getAttribute('aria-checked') === 'true', name = $(`mq-n-${id}`).textContent;
+            b.disabled = true; let said;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'config', 'math_lessons'), { off: on ? arrayUnion(id) : arrayRemove(id), updatedAt: serverTimestamp() }, { merge: true });
+                await store.load(['math@off'], { force: true }); said = `${name} is ${on ? 'off' : 'on'}.`;
+            } catch (e) { said = `Not saved (${e.code || e.message}). ${name} is still ${on ? 'on' : 'off'}.`; }
+            route(); const again = document.querySelector(`[data-mq-switch="${id}"]`); if (again) again.focus(); const st = $('mq-status'); if (st) st.textContent = said;
+        }
         function renderFeedback() {
             // The Español chip (Prompt HF): only the stories' rows (their registry gameNames).
             const storyNames = new Set(ESPANOL.flatMap(st => st.gameNames));
@@ -5759,6 +5814,7 @@
                     ${card(`Overall rating${cap('course_feedback')}`, rated.length ? `<div class="flex items-center gap-4"><div class="text-center"><p class="text-3xl font-bold text-slate-800">${mean(rated.map(f => f.rating)).toFixed(1)}</p><p class="text-[10px] text-slate-400 uppercase font-bold">${rated.length} ratings · ${rangeLabel()}</p></div><div class="flex-1">${ratingBars(dist, rated.length)}</div></div>` : emptyMsg('No ratings in this range.'))}
                     <div class="lg:col-span-2">${card(`By course${cap('course_feedback')}`, byCourse.length ? `<div class="grid sm:grid-cols-2 gap-2">${byCourse.map(b => `<div class="border border-slate-100 rounded p-3 flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${esc(b.n)}</span><span class="text-xs text-slate-500">${b.avg ? b.avg + '★' : '—'} <span class="text-slate-400">(${b.count})</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-3">Every module asks for a star rating at the end: the lessons, Challenges and Español stories on their last screen (with an optional comment), the games and simulations with a small stars-only prompt.</p>` : emptyMsg('No course feedback yet.'))}</div>
                 </div>
+                <div class="mb-4" id="math-questions">${mathCard()}</div>
                 ${card(`Comments · ${list.length}${cap('course_feedback')}`, list.length ? list.map(feedbackRow).join('') : emptyMsg('No feedback matches.'), `<select id="feedback-course" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All courses</option>${names.map(n => `<option value="${esc(n)}" ${feedbackView.course === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}`;
         }
 
@@ -6037,6 +6093,10 @@
             if (page === 'inbox') bindInbox();
             if (page === 'feedback') {
                 p.querySelector('#feedback-course').addEventListener('change', (e) => { feedbackView.course = e.target.value; route(); });
+                const mq = p.querySelector('#mq-load');
+                if (mq) mq.onclick = async () => { const again = mathOpen; const wait = loadMath(again); route(); await wait; if (location.hash.startsWith('#/feedback')) { route(); const f = $('mq-load'); if (f) f.focus(); } };
+                p.querySelectorAll('[data-mq-level]').forEach(d => d.addEventListener('toggle', () => { mathLevels[d.open ? 'add' : 'delete'](Number(d.dataset.mqLevel)); }));
+                p.querySelectorAll('[data-mq-switch]').forEach(b => b.onclick = () => switchLesson(b));
                 p.querySelectorAll('[data-fb-group]').forEach(b => b.onclick = () => { feedbackView.group = b.dataset.fbGroup; feedbackView.course = 'all'; route(); });
             }
             if (page === 'tools') {

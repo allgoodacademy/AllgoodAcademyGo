@@ -853,11 +853,11 @@ for (const m of REGISTRY.filter((x) => x.type === 'sim' && !x.retired)) {
 // --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
 // report's columns, so they must be the page's own SLUG table, and their keys must hold every item.
 for (const m of REGISTRY.filter((x) => x.levels)) {
-  // The Whole Computer keeps its table in shell.js; Your Move (AA-262) lists its slugs in order in site.js.
+  // The Whole Computer keeps its table in shell.js; Your Move (AA-262) lists its slugs in order in site.js; Math with Jodi (AA-227) keeps its table in js/site.js.
   const has = (f) => fs.existsSync(path.join(root, 'public', m.url, f));
-  const src = has('shell.js') ? read(`public${m.url}shell.js`) : read(`public${m.url}site.js`);
+  const src = has('shell.js') ? read(`public${m.url}shell.js`) : read(`public${m.url}${has('site.js') ? 'site.js' : 'js/site.js'}`);
   const list = (src.match(/const SLUGS = \[([^\]]*)\]/) || [])[1];
-  const page = (list ? [...list.matchAll(/'([a-z-]+)'/g)].map((x, i) => `${i + 1}|${x[1]}`) : [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d)/g)].map((x) => `${x[2]}|${x[1]}`)).sort();
+  const page = (list ? [...list.matchAll(/'([a-z-]+)'/g)].map((x, i) => `${i + 1}|${x[1]}`) : [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d+)/g)].map((x) => `${x[2]}|${x[1]}`)).sort();
   const reg = m.levels.map((l) => `${l.key}|${l.slug}`).sort();
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': levels [${reg}] are not the page's SLUG [${page}]`);
   for (const l of m.levels) if (!l.name) fail(`registry '${m.id}': level ${l.key} needs a name`);
@@ -1007,8 +1007,8 @@ try {
       if (ins.stepsTotal !== Number(m.stepsTotal)) fail(`registry: sim "${m.id}" stepsTotal ${m.stepsTotal} != Insider SIMS stepsTotal ${ins.stepsTotal}`);
     }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
-      // The page's own site.js or shell.js may hold the call (The Whole Computer, AA-220; Talking Through Conflict, AA-255).
-      const own = ['site.js', 'shell.js'].map((f) => path.join('public', m.url, f)).filter((f) => fs.existsSync(path.join(root, f)));
+      // The page's own site.js (or js/site.js) or shell.js may hold the call (The Whole Computer, AA-220; Talking Through Conflict, AA-255).
+      const own = ['site.js', 'js/site.js', 'shell.js'].map((f) => path.join('public', m.url, f)).filter((f) => fs.existsSync(path.join(root, f)));
       const init = ((read(path.join('public', m.url, 'index.html')) + own.map((f) => read(f)).join('')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
       const mod = (init.match(/module:\s*'([^']+)'/) || [])[1];
       const st = (init.match(/stream:\s*'([^']+)'/) || [])[1];

@@ -1071,7 +1071,7 @@ test('a Skills Lab (AA-166) is a sim in its own group: own kind, own count, own 
     const cat = buildCatalog(REGISTRY.modules);
     const group = cat.simPacks.find((p) => p.items.some((i) => i.id === 'start-it'));
     assert.equal(group.name, 'Skills Labs');
-    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab'], ['make-the-call', 'sim', 'skill-lab']]);
+    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab'], ['make-the-call', 'sim', 'skill-lab'], ['math-with-jodi', 'sim', 'skill-lab']]);
     assert.ok(!cat.simPacks.find((p) => p.slug === 'simulations').items.some((i) => i.id === 'start-it'), 'not among the simulations');
     const s = assignmentSummary({ modules: [], games: [], sims: ['snowball', 'start-it'], catalog: cat });
     assert.equal(s.simCount, 1);

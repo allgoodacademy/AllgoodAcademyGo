@@ -76,6 +76,12 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         alltime_folded: { run: () => oneDoc('insider_alltime', 'folded'), map: plain },
         alltime_live: { run: () => oneDoc('insider_alltime', 'live'), map: plain },
         retention_config: { run: () => oneDoc('config', 'retention'), map: plain },
+        // Math questions (AA-227; Ops > Feedback, read only when its button is pressed): the flags, the first tries and which
+        // lessons are off. (module, event, ts) needs its composite index; until that is built, the fallback reads the page's
+        // events unordered and keeps the ones asked for.
+        'math@off': { noCache: true, run: () => oneDoc('config', 'math_lessons'), map: plain },
+        'math@reports': mathEvents('sim_report', 2000),
+        'math@tries': mathEvents('sim_check', 10000),
         channels_daily: { limit: 1500, noCap: true, run: (n) => getDocs(query(col('channels_daily'), orderBy('day', 'desc'), limit(n))), map: (d) => d.data() },
         // Manage users: who did what (functions/admin-users.js writes it; admin read-only).
         admin_audit: { limit: 200, run: (n) => getDocs(query(col('admin_audit'), orderBy('at', 'desc'), limit(n))), map: plain },
@@ -90,6 +96,14 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         // /welcome/ when it shows, and its role picks, /welcome/student/ and /welcome/teacher/.
         pageviews_welcome: { run: () => getDocs(query(col('pageviews_daily'), where('path', 'in', ['/welcome/', '/welcome/student/', '/welcome/teacher/']))), map: (d) => d.data() },
     };
+    function mathEvents(event, n) {
+        const mine = where('module', '==', 'math-with-jodi');
+        return {
+            limit: n, map: plain, noCache: true,
+            run: (k) => getDocs(query(col('events'), mine, where('event', '==', event), orderBy('ts', 'desc'), limit(k))),
+            fallback: (k) => getDocs(query(col('events'), mine, where('event', '==', event), limit(k))),
+        };
+    }
     async function oneDoc(...p) { const snap = await getDoc(doc(db, 'artifacts', appId, ...p)); return { docs: snap.exists() ? [snap] : [] }; }
     function attemptRow(d) { return { uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() }; }
 

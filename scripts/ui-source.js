@@ -28,6 +28,7 @@ const SOURCES = [
     'public/mission-control/index.html',
     ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
+    'public/jsh/math-with-jodi/js/app.js',   // its own Help article names its buttons (AA-227)
     'nav/nav.js',
 ];
 const haystack = SOURCES.map(read).join('\n');
