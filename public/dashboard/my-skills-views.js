@@ -60,7 +60,7 @@ export function tryHTML(M, t) {
         const more = done.right
             ? `<p>${won ? `<b>${t.count === 1 ? 'That\'s your first skill.' : `That's ${t.count} skills.`}</b>${t.onMark ? ' You hit your next mark.' : ''}` : '<b>That\'s one lesson.</b> One more and you can say it.'}</p>`
             : `<p>${t.left ? 'Come back another day for a different question.' : NO_MORE}</p>${reviewLink(M.review(q), undefined, 'mk-btn')}`;
-        after = `<div class="mk-jo"><img src="/assets/jodi/${done.right ? 'jodi-proud' : 'jodi-encouraging'}.svg" alt="Jodi" width="72" height="72"><div><h3 id="mk-fb" tabindex="-1">${done.right ? 'That\'s the one.' : NOT_YET}</h3><p>${esc(q.choices[done.choice].jodi)}</p>${more}</div></div>`;
+        after = `<div class="mk-jo"><img src="/assets/jodi/${done.right ? 'jodi-proud' : 'jodi-encouraging'}-v2.svg" alt="Jodi" width="72" height="72"><div><h3 id="mk-fb" tabindex="-1">${done.right ? 'That\'s the one.' : NOT_YET}</h3><p>${esc(q.choices[done.choice].jodi)}</p>${more}</div></div>`;
     }
     return `<div class="mk-qh"><span>One new question. About a minute.</span>${done ? '' : reviewLink(M.review(q), 'Review it first')}</div>
         <p class="mk-sit" id="mk-sit" tabindex="-1">${esc(q.situation)}</p>

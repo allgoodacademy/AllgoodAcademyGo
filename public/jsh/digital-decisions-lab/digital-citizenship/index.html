@@ -568,7 +568,7 @@ body.present .ab-bar.ab-bar{display:none}
      choice is made (the click is also what unlocks audio playback in the browser). -->
 <div class="start" id="start" role="dialog" aria-labelledby="start-h" aria-describedby="start-d" hidden>
   <div class="start-card">
-    <div class="start-jodi"><img src="/assets/jodi/jodi-happy.svg" alt=""></div>
+    <div class="start-jodi"><img src="/assets/jodi/jodi-happy-v2.svg" alt=""></div>
     <h2 id="start-h">How do you want to do this one?</h2>
     <p id="start-d">Jodi can read each Case to you out loud, or you can read it yourself. Either way, every word stays on screen.</p>
     <div class="start-opts">
@@ -1050,7 +1050,7 @@ body.present .ab-bar.ab-bar{display:none}
     const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const reduced = () => !!RM.matches;
     const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
-    const JODI = (mood) => `/assets/jodi/jodi-${mood}.svg`;
+    const JODI = (mood) => `/assets/jodi/jodi-${mood}-v2.svg`;
     const castSrc = (k) => `/assets/cast/${k}-v1.svg`;
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

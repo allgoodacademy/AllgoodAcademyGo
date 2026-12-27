@@ -100,7 +100,7 @@ html[data-mode="film"] .hook{display:flex}
 html[data-mode="film"] .filmbar{display:flex}
 .filmbar .fline{flex:1;min-width:0;display:flex;align-items:center;gap:.8rem}
 .filmbar .cap{flex:1;min-width:0;font-family:var(--font-display);font-size:1.3rem;line-height:1.25;margin:0}
-/* Jodi in the caption bar (AA-83). jodi-avatar.svg is jodi-neutral.svg cropped to 70 0 260 260, so the
+/* Jodi in the caption bar (AA-83). jodi-avatar-v2.svg is jodi-happy-v2.svg cropped to 70 0 260 260, so the
    talk frames get the same crop and her face never jumps while she talks. */
 .fjodi{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:#F5E6D3}
 .fjodi img{display:block;width:100%;height:100%}
@@ -484,7 +484,7 @@ body.present .ab-bar.ab-bar{display:none}
       </div>
     </div>
     <div class="filmbar" id="filmbar">
-      <div class="fline"><span class="fjodi" id="fjodi"><img alt="" src="/assets/jodi/jodi-avatar.svg" width="56" height="56"></span><p class="cap" id="cap" aria-live="polite"></p></div>
+      <div class="fline"><span class="fjodi" id="fjodi"><img alt="" src="/assets/jodi/jodi-avatar-v2.svg" width="56" height="56"></span><p class="cap" id="cap" aria-live="polite"></p></div>
       <span class="segs" id="segs" aria-hidden="true"></span>
       <button class="hear" id="fhear" type="button" data-line="intro.1" aria-label="Hear Jodi say this" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button>
       <button class="ghost" id="pause" type="button">Pause</button>
@@ -503,7 +503,7 @@ body.present .ab-bar.ab-bar{display:none}
 (function(){
 "use strict";
 /* Jodi, from the repo at assets/jodi/. Never redraw her. */
-var JODI={happy:"/assets/jodi/jodi-happy.svg",enc:"/assets/jodi/jodi-encouraging.svg",proud:"/assets/jodi/jodi-proud.svg"};
+var JODI={happy:"/assets/jodi/jodi-happy-v2.svg",enc:"/assets/jodi/jodi-encouraging-v2.svg",proud:"/assets/jodi/jodi-proud-v2.svg"};
 /* William's own photo, self-hosted (760x476, EXIF stripped). */
 var PHOTO="/assets/simulations/the-dig/petrified-log.jpg";
 var PC={sea:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="44" width="320" height="76" fill="#4E8DA1"/><rect y="74" width="320" height="46" fill="#3C7286"/><rect y="104" width="320" height="16" fill="#D9C4A0"/><path d="M20,56 q10,-6 20,0 t20,0 M110,62 q10,-6 20,0 t20,0 M210,54 q10,-6 20,0 t20,0" stroke="#D4E3E8" stroke-width="2.5" fill="none" stroke-linecap="round"/><g class="fossil " transform="translate(70 104) rotate(6) scale(0.55)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#F6EEDF"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(170 84) rotate(0) scale(0.6)"><circle r="21" fill="#F6EEDF"/><path d="M3,1 a4,4 0 1 1 -6,-4 a9,9 0 1 1 12,10 a14,14 0 1 1 -20,-18" fill="none" stroke="#B9A78A" stroke-width="2.4" stroke-linecap="round"/><path d="M12,-17 l-3,5 M19,-8 l-5,2 M20,4 l-5,-1 M14,15 l-3,-4 M2,20 l0,-5 M-11,17 l3,-4 M-19,7 l5,-2" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round"/></g><g class="fossil " transform="translate(250 106) rotate(-8) scale(0.5)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#F6EEDF"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>',forest:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="70" width="320" height="50" fill="#7D8C58"/><path d="M0,104 C80,92 160,112 320,96 L320,120 L0,120 Z" fill="#5C96A8"/><rect x="28" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M17,74 L30,40 L43,74 Z M20,56 L30,28 L40,56 Z" fill="#3F6B4E"/><rect x="62" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M51,74 L64,40 L77,74 Z M54,56 L64,28 L74,56 Z" fill="#3F6B4E"/><rect x="96" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M85,74 L98,40 L111,74 Z M88,56 L98,28 L108,56 Z" fill="#3F6B4E"/><rect x="148" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M137,74 L150,40 L163,74 Z M140,56 L150,28 L160,56 Z" fill="#3F6B4E"/><rect x="184" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M173,74 L186,40 L199,74 Z M176,56 L186,28 L196,56 Z" fill="#3F6B4E"/><rect x="234" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M223,74 L236,40 L249,74 Z M226,56 L236,28 L246,56 Z" fill="#3F6B4E"/><rect x="290" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M279,74 L292,40 L305,74 Z M282,56 L292,28 L302,56 Z" fill="#3F6B4E"/><rect x="118" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M107,86 L120,52 L133,86 Z M110,68 L120,40 L130,68 Z" fill="#3F6B4E"/><rect x="212" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M201,86 L214,52 L227,86 Z M204,68 L214,40 L224,68 Z" fill="#3F6B4E"/><rect x="260" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M249,86 L262,52 L275,86 Z M252,68 L262,40 L272,68 Z" fill="#3F6B4E"/>',plain:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="66" width="320" height="54" fill="#B8A56A"/><path d="M0,86 C70,76 120,104 200,92 C250,84 290,96 320,90 L320,108 C280,112 240,102 200,108 C130,118 70,96 0,104 Z" fill="#5C96A8"/><rect x="38" y="68" width="4" height="14" fill="#6B4A3A"/><path d="M27,70 L40,36 L53,70 Z M30,52 L40,24 L50,52 Z" fill="#3F6B4E"/><rect x="284" y="68" width="4" height="14" fill="#6B4A3A"/><path d="M273,70 L286,36 L299,70 Z M276,52 L286,24 L296,52 Z" fill="#3F6B4E"/><path d="M80,80 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M140,76 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M220,82 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M110,116 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M240,118 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/>'};
@@ -749,7 +749,7 @@ $('#replay').onclick=function(){film()};
    No manifest, or one that fails to load: Read mode, and nothing audio-related shows.
    The choice is the student's, per device, shared with the Labs and the dashboard (aa_jodi_voice).
    One <audio> plays everything, so a new line always stops the last one. */
-var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/the-dig/manifest.json',JODI_AV='/assets/jodi/jodi-avatar.svg';
+var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/the-dig/manifest.json',JODI_AV='/assets/jodi/jodi-avatar-v2.svg';
 /* Who hears a line on their own in Listen mode (explorer = Grades 3 to 5, builder = Grades 6 to 8).
    A line not listed here plays for everyone. Everyone gets the Hear button on every line. */
 var VOICE_GROUPS={'c1.setup':['explorer','mixed'],'c2.setup':['explorer','mixed'],'c3.setup':['explorer','mixed'],'c4.setup':['explorer','mixed'],'c5.setup':['explorer','mixed'],'c6.setup':['mixed']};
@@ -773,7 +773,7 @@ function vMark(on){$$('.hear').forEach(function(b){b.classList.toggle('talking',
 function vMouth(on){var f=$('#fjodi'),img=$('img',f);clearInterval(V.timer);V.timer=null;
   if(!on||REDUCED||!V.id||!/^intro\./.test(V.id)){f.classList.remove('talk');if(img.getAttribute('src')!==JODI_AV)img.src=JODI_AV;return}
   var seq=['talk-ah','talk-ee','talk-oo','talk-ah','neutral','talk-oo','talk-ee','talk-ah','neutral'],i=0;f.classList.add('talk');
-  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'.svg'},150)}
+  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'-v2.svg'},150)}
 function vHalt(){try{V.el.pause()}catch(e){/* nothing playing */}V.id=null;V.done=null;vMark(false)}
 function vStop(){if(!V.el)return;V.blocked=null;vHalt()}
 function vPause(){if(V.id&&!V.el.paused){V.el.pause();vMouth(false)}}
@@ -801,7 +801,7 @@ function vLoad(){if(!window.fetch||SEAT_AT)return;
     var saved=null;try{saved=localStorage.getItem(VOICE_KEY)}catch(e){/* storage blocked */}
     vSet(saved!=='read');
     if(root.dataset.mode==='start')$('#vrow').hidden=false;
-    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'.svg'})})}
+    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'-v2.svg'})})}
 
 /* ---------- start ---------- */
 var LV={explorer:'5 cases.',builder:'6 cases, including the Challenge.',mixed:'6 cases. Younger diggers can sit out the Challenge.'};
