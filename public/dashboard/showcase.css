@@ -815,6 +815,8 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-sheet .sc-sheet-h h2{font-size:26px;line-height:1.15}
 .fx-sheet .sc-sheet-h h2:focus{outline:none}
 .fx-sheet .sc-round{width:44px;height:44px;flex:none;font-size:22px;line-height:1;color:#fff}
+.sc-est{margin:14px 0 0;color:var(--sc-soft);font-size:13.5px}
+.sc-home-est{margin:22px var(--sc-pad) 0}
 .fx-lede{margin:2px 0 16px;color:var(--sc-soft);font-size:15px;max-width:62ch}
 .fx-lede b{color:var(--sc-text)}
 .fx-opt{font-weight:400;color:var(--sc-faint);font-size:13px}
@@ -1008,6 +1010,8 @@ dialog.sc-detail{overflow-x:hidden}
 .sc-srch-tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .sc-srch-tag{font-size:12.5px;font-weight:700;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px;white-space:nowrap;color:#E3EAEE}
 .sc-srch-tag.on{border-color:var(--color-orange-light);color:#FFD9CA}
+/* A phone: the time and "Assigned" go under the words, so a title never shrinks to a letter a line. */
+@media (max-width:640px){.sc-srch-o.main{flex-wrap:wrap;gap:6px 14px}.sc-srch-tags{flex:0 0 100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding-left:78px}}
 .sc-srch-show{flex:none;background:var(--color-orange);color:#fff;border-radius:999px;padding:0 16px;height:36px;display:inline-flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap}
 .sc-srch-o.chip{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid rgba(255,255,255,.32);border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
 .sc-srch-o.chip:hover{background:rgba(255,255,255,.1)}

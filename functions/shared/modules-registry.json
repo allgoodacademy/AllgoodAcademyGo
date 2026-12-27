@@ -1164,7 +1164,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:a4d1ebde38e0"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:c668f3c57a6d"},
       "topics": [
         { "id": "money", "name": "Money as a Skill" },
         { "id": "conflict", "name": "Conflict Has a Winner" },
@@ -1185,7 +1185,7 @@
       "badgeThreshold": 64,
       "maxScore": 72,
       "durationMinutes": 30,
-      "minutes": "About 10 min a topic",
+      "minutes": "About 10 min a topic (our estimate)",
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],

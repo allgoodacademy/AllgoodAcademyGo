@@ -192,7 +192,7 @@ export function standardsFact(item) {
 export function planText(item) {
     const v = view(item, { teacher: true });
     if (!v) return '';
-    const head = [item.name, item.minutes].filter(Boolean).join(' · ');
+    const head = [item.name, item.minutes && (item.type === 'video' || /our estimate/.test(item.minutes) ? item.minutes : `${item.minutes} (our estimate)`)].filter(Boolean).join(' · ');
     const lines = v.ids.map((id) => {
         const k = CAT[id] || {};
         const codes = stdsOf(id);

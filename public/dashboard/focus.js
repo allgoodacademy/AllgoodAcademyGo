@@ -115,7 +115,7 @@ function doneScreen(t) {
     const lead = F.lead(sug);
     const assigned = t.assignedIds();
     const rows = sug.map((s, k) => {
-        const why = s.popular ? 'Where most teachers start. 15 minutes, no prep.'
+        const why = s.popular ? 'Where most teachers start. 15 minutes (our estimate), no prep.'
             : s.topic ? `First Lab in ${s.topic.pack}.`
                 : `Teaches ${s.hit.map((h) => `\u2018${skillName(h)}\u2019`).join(' and ')}.`;
         const name = itemName(s.id);
