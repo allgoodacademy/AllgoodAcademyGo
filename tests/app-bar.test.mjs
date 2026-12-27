@@ -31,7 +31,7 @@ test('each tab opens the matching dashboard tab; Class is a teacher\'s only, For
         assert.equal(who || '', id === 'class' ? 'teacher' : id === 'teachers' ? 'adult' : '');
     }
     assert.match(show, /PAGE_TABS = \{ teachers: '\/for-teachers\/' \}/);
-    assert.match(show, /v === 'class' \|\| PAGE_TABS\[v\] \? ' sc-tonly' : ''/, 'and on the dashboard both are the teacher\'s side only');
+    assert.match(show, /v === 'class' \? ' sc-tonly' : PAGE_TABS\[v\] \? ' sc-aonly' : ''/, 'and on the dashboard Class is the teacher\'s only, For teachers is there signed out too');
 });
 
 test('every page carries it with its own tab marked, keeps the visit-source script and loads nothing', () => {

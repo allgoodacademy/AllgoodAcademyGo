@@ -40,6 +40,7 @@ async function device(size, face = {}, opts = {}) {
         const look = () => {
             document.querySelectorAll('.sc-tab').forEach((t) => { if (t.offsetWidth) window.__seen.add(`tab ${t.querySelector('.lf').textContent}`); });
             document.querySelectorAll('.sc-view:not([hidden])').forEach((v) => window.__seen.add(`view ${v.dataset.v}`));
+            const si = document.getElementById('sc-signin'); if (si && si.offsetWidth) window.__seen.add('Teacher sign in');
             const p = document.getElementById('hub-plain'); if (p && p.checkVisibility({ visibilityProperty: true })) window.__seen.add('the plain list');
             if (document.documentElement.classList.contains('ag-welcome')) window.__seen.add('the welcome screen');
             requestAnimationFrame(look);
@@ -67,10 +68,11 @@ for (const [who, face] of Object.entries(FACES)) for (const size of SIZES) {
                 await page.goto(base + path); await ready(page);
                 assert.deepEqual(await now(page), { url: path, title, view, tab: view, h1: NAMES[view], menus: 1, wide: false }, path);
                 const seen = await page.evaluate(() => [...window.__seen]);
-                assert.deepEqual(seen.filter((s) => !s.startsWith('tab ')), [`view ${view}`], `${path}: nothing else was ever on screen`);
+                assert.deepEqual(seen.filter((s) => !s.startsWith('tab ') && s !== 'Teacher sign in'), [`view ${view}`], `${path}: nothing else was ever on screen`);
                 const has = (t) => seen.includes(`tab ${t}`);
                 assert.equal(has('Class'), who === 'teacher', `${path}: Class is a teacher's`);
-                if (who === 'student') assert.ok(!has('For teachers'), `${path}: a student never sees For teachers`);
+                assert.equal(has('For teachers'), who !== 'student', `${path}: For teachers is there for everyone but a student, who never sees it`);
+                assert.equal(seen.includes('Teacher sign in'), who === 'signed out', `${path}: Teacher sign in is there signed out only`);
                 await page.waitForTimeout(150);
                 assert.deepEqual(counted, [path], `${path} is counted once, under its own name`);
             }
@@ -156,6 +158,37 @@ test('a teacher: the class names the page on Home, and each tab with its own add
 });
 test('teacher.js leaves the title alone on a tab that has its own', () => {
     assert.match(readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url), 'utf8'), /if \(!html\.dataset\.tabTitle\) document\.title =/);
+});
+
+// AA-264: signed out, the bar has For teachers and Teacher sign in, as the site menu does.
+test('signed out: both links go where the site menu\'s do, the bar fits at every width, and picking student takes them away', { skip }, async () => {
+    const { ctx, page } = await device(SIZES[2], FACES['signed out']);
+    const shown = () => page.evaluate(() => ['.sc-tab[href="/for-teachers/"]', '#sc-signin'].map((s) => !!document.querySelector(s).offsetWidth));
+    try {
+        await page.goto(`${base}/simulations/`); await ready(page);
+        assert.equal(await page.getAttribute('#sc-signin', 'href'), '/mission-control/');
+        for (const width of [320, 360, 390, 641, 900, 901, 1024, 1070, 1071, 1100, 1200, 1366]) {
+            await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(150);
+            assert.deepEqual(await shown(), [true, true], `${width}`);
+            const bad = await page.evaluate(() => {
+                const v = [...document.querySelectorAll('.sc-brand, .sc-tab, .sc-me > *')].filter((e) => e.offsetWidth).map((e) => [e.id || e.textContent.trim(), e.getBoundingClientRect()]);
+                return v.flatMap(([n, r], i) => [...(r.right > innerWidth + 0.5 || r.left < -0.5 ? [`${n} is off the screen`] : []),
+                    ...v.slice(i + 1).filter(([, q]) => r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1).map(([m]) => `${n} is over ${m}`)]);
+            });
+            assert.deepEqual(bad, [], `${width}`);
+        }
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: 'student' } })));
+        await page.waitForTimeout(200); assert.deepEqual(await shown(), [false, false], 'a student');
+        await page.reload(); await ready(page); assert.deepEqual(await shown(), [false, false], 'and after a reload');
+    } finally { await ctx.close(); }
+});
+test('the welcome screen on / asks who you are, so neither link shows behind it', { skip }, async () => {
+    const { ctx, page } = await device(SIZES[2], FACES['signed out']);
+    try {
+        await page.goto(`${base}/`); await ready(page);
+        const seen = await page.evaluate(() => [...window.__seen]);
+        assert.ok(seen.includes('the welcome screen')); assert.ok(!seen.includes('tab For teachers') && !seen.includes('Teacher sign in'), seen.join());
+    } finally { await ctx.close(); }
 });
 
 // A school network can block the database. The rows need it, so the page's own list takes their place after 6 seconds.

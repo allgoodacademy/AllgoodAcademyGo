@@ -63,11 +63,16 @@
      Everyone gets /dashboard/showcase.js: students, teacher previews (ag_role teacher) and
      signed-in teachers (ag_account). This script only decides, before first paint, whether the
      teacher face is on (html.ag-sc-teacher), so a teacher's first paint already has the Class
-     tab; showcase.js switches it on later too, once the profile says teacher. -->
+     tab; showcase.js switches it on later too, once the profile says teacher.
+     html.ag-sc-out (AA-264) is nobody yet: no account and no role on this device, the site menu's own
+     rule for signed out (nav/app-bar.js). It shows For teachers and Teacher sign in, never to a
+     student; showcase.js takes it off the moment a role or a save is known. -->
 <script>
 (function(){
-  try { var ls = localStorage; if (ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher') document.documentElement.classList.add('ag-sc-teacher'); }
-  catch (e) { /* storage blocked: showcase.js switches to the teacher face once the profile says teacher */ }
+  var who = 'ag-sc-out';
+  try { var ls = localStorage, r = ls.getItem('ag_role'); if (ls.getItem('ag_account') === '1' || r === 'teacher') who = 'ag-sc-teacher'; else if (r) who = ''; }
+  catch (e) { /* storage blocked: signed out, until showcase.js hears who it is */ }
+  if (who) document.documentElement.classList.add(who);
 })();
 </script>
 <!--
