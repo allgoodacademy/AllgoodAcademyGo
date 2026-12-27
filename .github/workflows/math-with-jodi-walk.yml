@@ -1,6 +1,6 @@
 # Math with Jodi (MJ1, AA-227): a lesson and a set of ten, the flag and Insider, a lesson switched off and on, whose progress is
 # whose, keyboard only, axe, the paper sheet and what a teacher sees (against the LOCAL auth + Firestore emulators); then all 73
-# lessons and practice sets, right and wrong, at three sizes; then the long run of the three math checks.
+# lessons and practice sets, right and wrong, at three sizes; then the long run of the three math checks, and Jodi's voice in Level 1 (AA-271).
 name: Math with Jodi walk
 
 on:
@@ -18,6 +18,10 @@ on:
       - 'scripts/math-with-jodi/**'
       - 'tests/math-with-jodi-walk.test.mjs'
       - 'tests/math-with-jodi-sweep.test.mjs'
+      - 'tests/math-with-jodi-voice-walk.test.mjs'
+      - 'tests/math-with-jodi-audio.test.mjs'
+      - 'public/assets/audio/math-with-jodi/**'
+      - 'scripts/math-with-jodi-jodi-*.json'
       - 'tests/helpers/math-play.mjs'
       - 'tests/helpers/live-walk.mjs'
       - '.github/workflows/math-with-jodi-walk.yml'
@@ -61,6 +65,18 @@ jobs:
       - run: npm run test:math-with-jodi-sweep
         env:
           MJ_SIZE: ${{ matrix.size }}
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.63.0 axe-core
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/math-with-jodi-audio.test.mjs
+      - run: npm run test:math-with-jodi-voice
   math:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -3,7 +3,7 @@ id: math-with-jodi
 title: "Math with Jodi: reported questions and lesson switches"
 type: how
 summary: Where a flagged math question shows up, how to open the same question, and how to switch a lesson off.
-verified: 2026-12-26
+verified: 2026-12-27
 help: math-with-jodi
 draft: false
 public: false
@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-Math with Jodi is math practice by skill: 73 short lessons in 10 levels, free, no sign-in. Every question has a flag. When someone presses it, we get that exact question, a reason and the answer on their screen. If a lesson has a real problem, one switch takes it off the site for the next person who opens the page, with no deploy.
+Math with Jodi is math practice by skill: 73 short lessons in 10 levels, free, no sign-in. Every question has a flag. When someone presses it, we get that exact question, a reason and the answer on their screen. If a lesson has a real problem, one switch takes it off the site for the next person who opens the page, with no deploy. In Level 1, Jodi also says her line out loud on the first and last question of each lesson.
 
 ## Steps
 
@@ -19,6 +19,7 @@ Math with Jodi is math practice by skill: 73 short lessons in 10 levels, free, n
 - Reported puts the questions flagged by the most different people first. Press **Open this question** to see the same question with the same numbers. That page saves and sends nothing.
 - Most missed lists skills that 10 or more students tried and fewer than 40% got right the first time. Those are starting cut-offs. It means "look here", not "this is wrong".
 - Switch a lesson off: under Lessons on or off, open its level and press its switch. It leaves the path, search and mixed practice, and its link says "We're fixing this lesson". Press it again to bring it back.
+- Jodi's voice: the speaker at the top of those Level 1 screens turns it off or on, and that device remembers it, in the labs too. Practice, paper sheets, the board and Levels 2 to 10 have no voice yet.
 - Test accounts are left out unless **Show test data** is on.
 
 ## Reply to a customer
@@ -27,4 +28,4 @@ Thank you for telling us! The flag sends us the exact question you were looking 
 
 ## What's actually happening
 
-A flag is a `sim_report` event (`item`, `level`, `seed`, `reason`, `answer`), at most 20 a day from one device; first tries are `sim_check`. The page checks a report's shape before sending it, and Insider (`public/insider/math.js`) checks it again before making a link. The switches are one document, `config/math_lessons` `{ off, updatedAt }`: anyone can read it, only the admin can write it, and it holds lesson ids and a time. If it can't be read, every lesson stays on. A student who turned activity tracking off can still press the flag, but nothing is sent. More: `docs/math-with-jodi.md`.
+A flag is a `sim_report` event (`item`, `level`, `seed`, `reason`, `answer`), at most 20 a day from one device; first tries are `sim_check`. The page checks a report's shape before sending it, and Insider (`public/insider/math.js`) checks it again before making a link. The switches are one document, `config/math_lessons` `{ off, updatedAt }`: anyone can read it, only the admin can write it, and it holds lesson ids and a time. If it can't be read, every lesson stays on. A student who turned activity tracking off can still press the flag, but nothing is sent. More: `docs/math-with-jodi.md`, and `docs/math-with-jodi-audio.md` for the voice.
