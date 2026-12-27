@@ -6,7 +6,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict is off** (AA-255): its registry row is `hidden`, and `check-modules` holds the two together. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## Mission Control: the board's frame and the private view (WT2, AA-217)
 
@@ -74,7 +74,9 @@ Nothing here grows with the size of the database: every read is one document in 
 | Field | What it is |
 |---|---|
 | `id`, `name` | The registry id and name. |
-| `groups`, `groupAsk` | The levels, and the question that asks for one. |
+| `groups`, `groupAsk`, `firstGroup()` | The levels, and the question that asks for one. In a lab or simulation on `lab-live.js`, the teacher picks one before the lobby; `firstGroup()` says which is ticked first (AA-255). `film(group)` and `scene(phase, stop, group)` are told which. |
+| `playOn(o)`, `playWord` | Optional (AA-255). Plays the class's top choice on, after a vote with no right answer: see below. |
+| `noPlace` | Optional (AA-255). The lesson keeps no place in the middle, so a student whose class has ended is never told their place is saved. |
 | `stops(group)` | The stops, in order: `{ id, title, setup, q, opts: [[id, words, right?]], head, body, deep, hit, miss, challenge, tag, before }`. A stop may carry its own `answerWord` ("What's true" for a question of fact). A choice may carry a second line: `[id, words, right?, second line]`. `tag` replaces "Case 1 of 6" when the lesson numbers its own cases. |
 | `order(group)` | The answer order for this class, `{ stop: [choice ids] }`. |
 | words | `stopWord`, `checkWord`, `answerWord`, `agreeWord`, `hitWord`, `deepWord`, `talkAsk`, `talkSeat`, `paceWords`, `aloneButton`, `ownText`, `reportHead`, `reportHits`, `reportAlone`. |
@@ -113,6 +115,20 @@ The Dig uses it for its warm-up wall (DL1, AA-221): three layers to tap, oldest 
 
 What Did You Just Tell It? uses it for the "before" message, so its ending can compare before and after. No lobby message means the ending shows Monday only.
 
+### A vote with no right answer (TC1, AA-255)
+
+Some questions have better and worse lines, and no right one. A stop with `noAnswer: true` is a vote the kit never marks:
+
+- **The stop** carries `back(id, record)`, what comes back to each choice; `backWord`, who says it; and its own `checkWord` and `head`. No choice has the third `true`.
+- **The registry's `liveStops` row** says `"answer": null` and gives each choice's `words`, because the report has no answer to count and must name the lines.
+- **The board** shows the split, never a color or a mark. Where the answer would go, it lists each line with what they say back.
+- **A student's screen** shows their own line and what comes back to it.
+- **The report and Live now** show how many picked each line, before and after talking (`splitTable` in `live-core.js`). It never gives a share, never says a vote "went up", and is never the one to look at again.
+
+`playOn({ stop, choice, record, body, foot, scene, letters, done, doneWord, say })` then plays the class's top line on. A tie gives one button for each. It is a view of the board only: the record stays where it is, nothing is written, and a reload lands back on what they say. `done(true)` goes to the next step, `done(false)` back to the votes.
+
+A stop without `noAnswer` works as it always has. Talking Through Conflict is the only lesson that uses it.
+
 ## Rules that don't bend
 
 - No typed text, on either side. The one input is a hand count.
@@ -122,4 +138,4 @@ What Did You Just Tell It? uses it for the "before" message, so its ending can c
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, who sees the button, and the warm-up wall and the debrief. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`, which also opens the private view beside the board: every name is there, none is on the board, no choice's words or letter is in the view, and axe passes. `teach-live` walks the board with Mission Control switched off too.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, who sees the button, and the warm-up wall and the debrief. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:talking-live` does it for Talking Through Conflict: 30 students at once with a vote that has no right answer, three sizes with axe, a tie, the play-on, and all five levels by raised hands. `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`, which also opens the private view beside the board: every name is there, none is on the board, no choice's words or letter is in the view, and axe passes. `teach-live` walks the board with Mission Control switched off too.

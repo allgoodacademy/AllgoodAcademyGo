@@ -36,7 +36,7 @@ import {
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming, ACTIVITY_OFF,
     unionAssigned, extrasFromDoc,
-    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, levelsOf, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
+    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, levelsOf, itemLevel, QUICK_CHECK, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, finishedAt, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
     skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
@@ -48,7 +48,7 @@ import {
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
-import { reportRows } from '/js/live-core.js';
+import { reportRows, splitTable } from '/js/live-core.js';
 import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, secondTriesFrom, skipsBadges, NEED } from '/js/skill-badges-core.js';
 import { createClass as createClassShared } from './classes.js';
 import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
@@ -665,7 +665,7 @@ async function load() {
         return [];
     });
     state.registryById = new Map(registry.map((m) => [m.id, m]));
-    state.catalog = buildCatalog(registry);
+    state.catalog = buildCatalog(registry, { preview: !!(window.AG_CONFIG && window.AG_CONFIG.previewFor(window.AuthCore.auth.currentUser)) });
     // The skill catalog (AA-130, SK1): the Skills card's names and Can-Do lines. Best-effort:
     // without it the card is not shown; every other report stands.
     if (!state.skillCatalog) {
@@ -2133,10 +2133,12 @@ function liveClassHtml(it) {
     const list = stops ? (state.liveClasses || []).filter((l) => l.lesson === it.id).map((l) => ({ l, ...reportRows(l.counts, stops) })).filter((x) => x.rows.length) : [];
     if (!list.length) return '';
     const day = (l) => new Date(toMillis(l.createdAt)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-    const table = ({ rows, again }) => `<table class="lk-votes"><thead><tr><th scope="col">Case</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}</td><td>${r.second ? `${r.second.hit} of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>${again ? `<p class="sub lk-again"><b>Look again at “${esc(again.title)}”</b> It had the fewest matches.</p>` : ''}`;
+    const table = ({ rows, again }) => (rows.some((r) => r.lines) ? rows.map((r) => splitTable(r, 'lk-votes')).join('') : `<table class="lk-votes"><thead><tr><th scope="col">Case</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}</td><td>${r.second ? `${r.second.hit} of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>${again ? `<p class="sub lk-again"><b>Look again at “${esc(again.title)}”</b> It had the fewest matches.</p>` : ''}`);
     const [now, ...old] = list;
-    return `<div class="box" data-live-class><h3>Taught live · ${esc(day(now.l))}</h3><p class="sub">Votes that matched the answer, counted for the whole class. No names, and nothing is graded.</p>${table(now)}${old.length ? `<details><summary>Earlier live classes (${old.length})</summary>${old.map((x) => `<p class="sub lk-again"><b>${esc(day(x.l))}</b></p>${table(x)}`).join('')}</details>` : ''}</div>`;
+    return `<div class="box" data-live-class><h3>Taught live · ${esc(day(now.l))}</h3><p class="sub">${liveSub(now.rows)}</p>${table(now)}${old.length ? `<details><summary>Earlier live classes (${old.length})</summary>${old.map((x) => `<p class="sub lk-again"><b>${esc(day(x.l))}</b></p>${table(x)}`).join('')}</details>` : ''}</div>`;
 }
+// The words over a live class: a vote with no right answer (AA-255) is a split, never a share who were right.
+const liveSub = (rows) => (rows.some((r) => r.lines) ? 'How many picked each line. No line is right or wrong, no names, and nothing is graded.' : 'Votes that matched the answer, counted for the whole class. No names, and nothing is graded.');
 function drillSimHtml(it, who) {
     const d = drillSim(it, who);
     // How far each student got, by the step's name (AA-58): who stopped there, and a way to
@@ -2155,8 +2157,8 @@ function drillSimHtml(it, who) {
     // A Skills Lab (AA-166): the on-your-own answers stand where a simulation's guesses do. Its steps
     // count in any order, so a step is a number done, never a place.
     // Played by level (AA-220): each skill sits under its level, and the levels have a table of their own.
-    const byLevel = it.levels ? it.levels.map((l) => ({ l, cs: d.checks.filter((c) => c.answered && c.key.startsWith(`${l.key}:`)) })).filter((x) => x.cs.length) : null;
-    const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">The second job in each level, and the big job. Practice, hints and later tries don't count here.</p>${
+    const byLevel = it.levels ? it.levels.map((l) => ({ l, cs: d.checks.filter((c) => c.answered && itemLevel(c.key) === l.key) })).filter((x) => x.cs.length) : null;
+    const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">${it.levels.some((l) => l.slug === QUICK_CHECK) ? 'The second job in each level, and the big job. Practice, hints and later tries don\'t count here.' : 'The questions with an answer to check. The conversations and later tries don\'t count here.'}</p>${
         byLevel.length ? byLevel.map(({ l, cs }) => `<h4 class="lvh">${esc(l.name)}</h4>${cs.map((c) => rateRow(`<b>${esc(c.label.replace(/ \(the big job\)$/, ''))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')}`).join('') : '<p class="empty">No answers yet.</p>'}</div>`
         : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
@@ -2170,10 +2172,11 @@ function drillSimHtml(it, who) {
 // and never that they finished a level.
 function levelsHtml(it, who) {
     if (!it.levels || !who.length) return '';
+    const quick = it.levels.some((l) => l.slug === QUICK_CHECK);
     const rows = who.map((s) => ({ s, l: levelsOf(s, it) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
-    return `<div class="box" data-levels><h3>Which levels each student has</h3><p class="sub">A level shows how many of its skills the student did with no help. Finished means the big job is done.</p>
-      <div class="tablewrap" tabindex="0" role="region" aria-label="Which levels each student has"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}<th scope="col">Quick check</th></tr></thead><tbody>${
-    rows.map(({ s, l }) => `<tr><th scope="row"><button class="link" type="button" data-open="${esc(s.uid)}">${esc(s.name)}</button></th>${l.levels.map((x) => `<td>${x.result ? esc(x.result) : '—'}</td>`).join('')}<td>${l.quick ? `Knew ${l.quick.knew} of ${l.quick.of}` : '—'}</td></tr>`).join('')}</tbody></table></div></div>`;
+    return `<div class="box" data-levels><h3>Which levels each student has</h3><p class="sub">${quick ? 'A level shows how many of its skills the student did with no help. Finished means the big job is done.' : 'Done means they played the level to its end. One level finishes the lesson.'}</p>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Which levels each student has"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}${quick ? '<th scope="col">Quick check</th>' : ''}</tr></thead><tbody>${
+    rows.map(({ s, l }) => `<tr><th scope="row"><button class="link" type="button" data-open="${esc(s.uid)}">${esc(s.name)}</button></th>${l.levels.map((x) => `<td>${x.result ? esc(x.result) : '—'}</td>`).join('')}${quick ? `<td>${l.quick ? `Knew ${l.quick.knew} of ${l.quick.of}` : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* REPORTS, IN THE ORDER A TEACHER READS THEM (AA-58): what to reteach first (with a

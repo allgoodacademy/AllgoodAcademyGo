@@ -78,9 +78,9 @@ function practiceOf(m) {
     const ids = skillIdsOf(m).length ? skillIdsOf(m) : (m.practicesSkills || []);
     return ids.map((s) => SKILLS[s].name);
 }
-// [{ id, name, url, lang, group, practice: [], standards: [] }], in the registry's order.
+// [{ id, name, url, lang, group, practice: [], standards: [] }], in the registry's order. A hidden lesson isn't out: it has no row.
 function rows() {
-    return REG.filter((m) => !DATA.noneYet.includes(m.id) && !(m.id in DATA.held))
+    return REG.filter((m) => !m.hidden && !DATA.noneYet.includes(m.id) && !(m.id in DATA.held))
         .map((m) => ({ id: m.id, name: m.name, url: m.url, lang: m.type === 'story' || m.id === 'ser-o-estar' ? 'es' : '', group: groupOf(m), practice: practiceOf(m), standards: standardsOf(m) }));
 }
 // One line per framework: "ISTE 1.2.c, 1.2.d"; CASEL's competencies by name.

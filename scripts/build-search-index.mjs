@@ -102,7 +102,10 @@ export async function build() {
             body: plain([...a.steps, a.tip || ''].join(' ')),
         });
     }
+    // A skill only a hidden lesson checks (AA-255) has nowhere to send a student yet: out until that lesson is.
+    const out = (rows) => new Set(rows.flatMap(skillsOf)), open = out(registry.filter((m) => !m.hidden && !m.retired)), closed = out(registry.filter((m) => m.hidden && !m.retired));
     for (const [id, k] of Object.entries(skills)) {
+        if (closed.has(id) && !open.has(id)) continue;
         if (!core.badgeable(id, skills)) continue;
         docs.push({ g: 'badge', who: 'student', id, title: k.studentName || k.name, kw: [k.name, (core.areaOf(id) || {}).name].filter(Boolean).join(' · '), body: k.canDo || '' });
     }
