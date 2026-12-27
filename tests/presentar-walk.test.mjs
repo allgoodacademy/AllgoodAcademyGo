@@ -1,4 +1,4 @@
-// PRESENTAR WALK (2026-11-27, AA-16): run El Viaje and El Mundial start to finish in Presentar en
+// PRESENTAR WALK (2026-11-27, AA-16): run El Viaje start to finish in Presentar en
 // clase the way a teacher does on a projector. Press only Siguiente, plus the taps the bar
 // asks for (a vote, Revelar, a fork's path or scene). Asserts that:
 //   - the recap ("Resumen de la clase") opens at the end, and
@@ -191,7 +191,7 @@ async function walk(browser, base, slug, viewport, exact = false) {
 }
 
 const SIZES = [{ width: 1440, height: 660 }, { width: 1280, height: 720 }];
-for (const slug of ['el-viaje', 'el-mundial']) {   // La Habana and La selva are films now, with no Siguiente (AA-267, AA-286)
+for (const slug of ['el-viaje']) {   // La Habana, La selva and El Mundial are films now, with no Siguiente (AA-267, AA-286, AA-287)
     for (const [viewport, exact] of [[SIZES[0], false], [SIZES[1], true]]) {
         test(`Presentar walk: ${slug} at ${viewport.width}×${viewport.height}, Siguiente only, never back up the page, ${exact ? 'hands counted at Puerta 1' : 'quick votes only'}`, { skip: !chromium && 'Playwright is not installed', timeout: 600000 }, async () => {
             const srv = await serve();
@@ -255,7 +255,7 @@ async function withBrowser(fn) {
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try { await fn(browser, `http://127.0.0.1:${srv.address().port}`); } finally { await browser.close(); srv.close(); }
 }
-const STORIES = ['el-viaje', 'el-mundial'];   // La Habana V2 (AA-267) and La selva V2 (AA-286) are films with the lesson bar's Present: their own test is below
+const STORIES = ['el-viaje'];   // La Habana V2 (AA-267), La selva V2 (AA-286) and El Mundial V2 (AA-287) are films with the lesson bar's Present: their own test is below
 const ACTIVITIES = [...STORIES, 'ser-o-estar'];
 // How each entry point opens an activity: the hub and a direct link are plain; the dashboard's
 // Show on screen (showcase-teacher.js presentHref) and Mission Control's (teacher.js presentUrl)
@@ -281,7 +281,7 @@ test('Present mode: students and signed-out visitors see no button and never get
     });
 });
 
-for (const film of ['la-habana', 'la-selva']) test(`Present mode, ${film}: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it`, SKIP, async () => {
+for (const film of ['la-habana', 'la-selva', 'el-mundial']) test(`Present mode, ${film}: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it`, SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const url = `/espanol/${film}/`, on = (p) => p.evaluate(() => { const b = document.querySelector('.lr-present'); return { button: !!b && b.getClientRects().length > 0, pressed: b && b.getAttribute('aria-pressed'), on: document.body.classList.contains('present') }; });
         const events = (p) => p.evaluate(() => window.__ev.filter((e) => e[0] === 'present_mode').map((e) => e[1].on));
@@ -484,10 +484,10 @@ test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches w
     });
 });
 
-test('Present mode: El Viaje and El Mundial show the class vote only in Present mode; switching it on tracks present_mode', SKIP, async () => {
+test('Present mode: El Viaje shows the class vote only in Present mode; switching it on tracks present_mode', SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'teacher');
-        for (const slug of ['el-viaje', 'el-mundial']) {
+        for (const slug of ['el-viaje']) {
             const solo = await who.open(`/espanol/${slug}/`);
             assert.equal(await solo.$$eval('.cv', (c) => c.length) > 0, true);
             assert.equal((await look(solo)).classVote, false, `${slug}: the class vote shows in solo play`);

@@ -349,7 +349,7 @@ test('a student who only opened Help is not Active or New in the rollup, Mission
 
 const H = require('./fixtures/metrics/la-habana.cjs');
 
-test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an evidence map; La selva has the same; other historias stay null', () => {
+test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an evidence map; La selva and El Mundial have the same; other historias stay null', () => {
     const hab = registry.modules.find((m) => m.id === 'la-habana');
     assert.deepEqual(M.masteryRule(hab), { field: 'firstTryPuertas', atLeast: 3 });
     assert.ok(hab.evidence.filter((e) => e.event === 'choice').length === 4, 'one claim per Puerta, each proved by its choice event');
@@ -359,7 +359,11 @@ test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an e
     // Its first version never wrote the field: finishing it was never an attempt this rule can read (AA-286).
     assert.equal(M.isMastered(selva, [{ lastUpdated: 1, completed: true, finalScore: 4, maxScore: 4 }]), false);
     assert.equal(M.isMastered(selva, [{ lastUpdated: 1, completed: true, finalScore: 1 }, { lastUpdated: 2, completed: true, finalScore: 3, firstTryPuertas: 3, v: 2 }]), true);
-    for (const m of registry.modules.filter((x) => x.type === 'story' && !['la-habana', 'la-selva'].includes(x.id))) assert.equal(m.mastery, null, `${m.id} has no rule yet`);
+    const mundial = registry.modules.find((m) => m.id === 'el-mundial');
+    assert.deepEqual(M.masteryRule(mundial), { field: 'firstTryPuertas', atLeast: 3 });
+    assert.equal(mundial.evidence.filter((e) => e.event === 'choice').length, 4);
+    assert.equal(M.isMastered(mundial, [{ lastUpdated: 1, completed: true, finalScore: 5, maxScore: 5 }]), false, 'its first version never wrote the field (AA-287)');
+    for (const m of registry.modules.filter((x) => x.type === 'story' && !['la-habana', 'la-selva', 'el-mundial'].includes(x.id))) assert.equal(m.mastery, null, `${m.id} has no rule yet`);
 });
 
 test('La Habana isMastered: 3 of 4 masters, 2 of 4 finishes only, class-mode answers never count', () => {
@@ -397,7 +401,7 @@ test('La Habana: Insider Learning (the rollup) and Mission Control show the same
     assert.equal(row.ranges['0'].learners, H.UIDS.length);
     assert.equal(row.ranges['0'].finished, H.EXPECT.finished.length);
     assert.equal(row.ranges['0'].mastered, H.EXPECT.mastered.length);
-    assert.equal(out.modules.rows.find((r) => r.id === 'el-mundial').mastery, false, 'another historia: not measured yet');
+    assert.equal(out.modules.rows.find((r) => r.id === 'el-viaje').mastery, false, 'another historia: not measured yet');
     const mineH = MC.assignmentForStudent(H.classroom, null, MODULE_DATA);
     const hRaw = (uid) => { const r = H.mcRaw(uid); return { ...r, gameSessions: MC.gameSessionsFromTelemetry(r.sessions) }; };
     const studs = H.UIDS.map((uid) => MC.studentFromRaw(hRaw(uid), mineH, MODULE_DATA, H.NOW));

@@ -99,33 +99,33 @@ const labs = {
         }
         await page.waitForTimeout(800);
     },
-    // Plays it like a student: only clicks what is on screen and enabled, so every Puerta and
-    // the Aduana are really answered before "Sigue bajando" appears.
+    // The new story (AA-287): skips its lines, answers every question on the screen (Embarque, the four stops,
+    // Aduana, the last two words) and stops at the ending. data-k is the option's index in story.js's order.
     mundial: async () => {
-        await page.goto(base + '/espanol/el-mundial/'); await page.waitForTimeout(1200); await page.mouse.click(4, 790);
-        const skill = 0.35 + rnd() * 0.55;
-        for (let it = 0; it < 160; it++) {
-            const r = await page.evaluate(([sk, r1, r2]) => {
-                const vis = (x) => !!x && x.offsetParent !== null && getComputedStyle(x).visibility !== 'hidden' && !x.closest('.locked,[hidden]');
-                const en = (x) => vis(x) && !x.disabled;
-                if (document.getElementById('ea-pp') && vis(document.getElementById('ea-pp'))) return 'done';
-                const go1 = document.getElementById('ea-go'); if (en(go1)) { go1.click(); return 'ea-go'; }
-                const eo = [...document.querySelectorAll('.ea-op')].filter(en); if (eo.length) { eo[r1 < sk ? 0 : Math.floor(r2 * eo.length)].click(); return 'ea-op'; }
-                const cta = [...document.querySelectorAll('.ea-cta')].filter(en); if (cta.length) { cta[0].click(); return 'ea-cta'; }
-                const tap = [...document.querySelectorAll('#f1body .rsTap:not(.tapped)')].filter(vis); if (tap.length) { tap[0].dispatchEvent(new MouseEvent('click', { bubbles: true })); return 'tap'; }
-                const sh = [...document.querySelectorAll('#shelf .shirt:not(.sel)')].filter(vis); if (sh.length && document.querySelectorAll('#shelf .shirt.sel').length < 2) { sh[0].click(); return 'shirt'; }
-                const paths = [...document.querySelectorAll('.path')].filter(en); if (paths.length) { paths[Math.floor(r2 * paths.length)].click(); return 'path'; }
-                const groups = new Map(); document.querySelectorAll('.opt').forEach((o) => { if (en(o)) { const g = o.parentElement; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(o); } });
-                for (const os of groups.values()) { if (!os.some((o) => o.classList.contains('sel'))) { os[r1 < sk ? 0 : Math.floor(r2 * os.length)].click(); return 'opt'; } }
-                const chips = [...document.querySelectorAll('.chip[data-slot]')].filter(en).filter((c) => !c.dataset.mk);
-                if (chips.length) { for (const c of chips) { c.click(); if (r2 > sk) c.click(); c.dataset.mk = '1'; } return 'chips'; }
-                const go = [...document.querySelectorAll('button.go')].filter(en); if (go.length) { go[0].click(); return 'go'; }
-                const nx = [...document.querySelectorAll('.next .cta')].filter(en); if (nx.length) { nx[0].click(); return 'next'; }
-                return 'wait';
-            }, [skill, rnd(), rnd()]);
+        await page.goto(base + '/espanol/el-mundial/'); await page.waitForSelector('#b-start'); await page.waitForTimeout(1200);
+        await page.click('#b-start');
+        const skill = 0.5 + rnd() * 0.4;
+        for (let it = 0; it < 900; it++) {
+            const r = await page.evaluate(([sk, r1]) => {
+                const q = (x) => { const e = document.querySelector(x); return e && !e.hidden ? e : null; };
+                if (q('.card.end')) return 'done';
+                const go = q('.panel .go, .lens .go, .chip .go'); if (go) { go.click(); return 'go'; }
+                const opts = [...document.querySelectorAll('.panel .opt:not([disabled])')];
+                if (opts.length) {
+                    const h = (q('.panel .h') || {}).textContent || '', ask = (q('.panel .q') || {}).innerHTML, S = window.STORY;
+                    // The right one: a stop's `ok`, one of the last two sentences' own, and the passport's is always 0.
+                    const stop = q('.want') && Object.values(S.puertas).find((p) => p.q === ask && q('.want').textContent.includes(p.hint)), last = S.transfer.find((x) => x.q === ask);
+                    const right = stop ? stop.ok : last ? last.a : 0;
+                    const know = r1 < sk + (/Aduana/.test(h) ? 0.25 : 0);
+                    const pick = opts.find((o) => Number(o.dataset.k) === (know ? right : 1 - right)); if (pick) pick.click(); return 'opt';
+                }
+                const hot = q('.chip') && document.querySelector('.hot:not(.found)'); if (hot) { hot.click(); return 'hot'; }
+                window.ElMundial.skipTo(); return 'film';
+            }, [skill, rnd()]);
             if (r === 'done') break;
-            await page.waitForTimeout(r === 'wait' ? 900 : 350);
+            await page.waitForTimeout(r === 'film' ? 80 : 200);
         }
+        if (!await page.$('.card.end')) throw new Error('El Mundial never reached its ending');
         await page.waitForTimeout(1500);
     },
 };
@@ -142,7 +142,7 @@ for (const [i, [uid, name]] of C1.entries()) {
     if (i < 5) await run(uid, name, 'pb', labs.pb, { daysAgo: 0, dur: durOf(uid, 14, 20) });
 }
 for (const [i, [uid, name]] of C2.entries()) {
-    if (i < 6) await run(uid, name, 'mundial', labs.mundial, { daysAgo: 2 + (i % 3), dur: (18 + rnd() * 10) * M });
+    if (i < 6) await run(uid, name, 'mundial', labs.mundial, { daysAgo: 2 + (i % 3), dur: (10 + rnd() * 5) * M });
 }
 // Mr. Bell's 3rd period: 17 finish Social Intelligence, 2 stop on Case 1, 1 never comes.
 const bellPeriod = (daysAgo) => { const d = new Date(); d.setHours(10, 20 + Math.floor(rnd() * 10), 0, 0); return d.getTime() - daysAgo * D; };
@@ -181,18 +181,6 @@ for (const [path, d] of docs) {
     const m = /\/users\/(mk_[spb]\d\d)$/.exec(path); if (!m) continue;
     const last = plays.filter((p) => p.uid === m[1]).map((p) => p.start + p.dur).sort((x, y) => x - y).pop();
     if (last) d.lastLogin = { __rel: last - genNow };
-}
-// El Mundial's check answers aren't in the page, so the bot's Aduana taps are coin flips.
-// Give the "after" check a modest, believable gain over the "before" one.
-{
-    const adu = new Map();
-    for (const [path, d] of docs) {
-        const c = /module_progress\/el-mundial$/.test(path) ? d.checks : (d.module === 'el-mundial' && d.summary ? d.summary.checks : null);
-        if (!c || !Array.isArray(c.emb) || !c.emb.length) continue;
-        const uid = path.includes('/users/') ? path.split('/users/')[1].split('/')[0] : d.uid;
-        if (!adu.has(uid)) adu.set(uid, c.emb.map((v) => (v ? (rnd() < 0.9 ? 1 : 0) : (rnd() < 0.5 ? 1 : 0))));
-        c.adu = adu.get(uid).slice();
-    }
 }
 writeFileSync(OUT, JSON.stringify({ inputs: inputsHash(), made: new Date(genNow).toISOString().slice(0, 10), docs }));
 console.log(`play: ${docs.length} docs from ${plays.length} plays (${failures.length} failed) in ${((Date.now() - T0) / 1000).toFixed(0)} s → ${OUT}`);

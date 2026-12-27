@@ -64,7 +64,7 @@ async function session(uid, module, stream, { maxStep, stepsTotal, completed = f
     ...(summary ? { summary } : {}) });
 }
 
-/* One student's El Mundial: `reached` Puertas answered (0 = joined, never opened). The class
+/* One student's El Mundial, its first version (before AA-287: Mission Control shows it as such): `reached` Puertas answered (0 = joined, never opened). The class
    finds conocía / conocí (Puerta 4) hard. Shapes match what the story page writes: one
    `choice` event per Puerta (with `picks` for the ones with several blanks) and per fork, the
    session summary, module_progress and, when finished, a game_scores record. */

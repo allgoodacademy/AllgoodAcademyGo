@@ -1,0 +1,534 @@
+{
+ "story": "el-mundial-v2",
+ "prefix": "em2",
+ "model_id": "eleven_v4",
+ "cast": {
+  "facu": "gpNJzVUAYfxYn4LZQs0k",
+  "lucia": "YLtqUTaEXb7a9MAYuJu4",
+  "rosa": "34EkeMY6ezBFj41NQj1f",
+  "olga": "rl5Q2u6U81iTG1BKztyX",
+  "voz": "lH5GVgkvQMMIfryS0B6y"
+ },
+ "lines": [
+  {
+   "text": "En el verano de 2018, viajé por Europa.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Pasé cinco días en Rusia. ¡Era el año del Mundial!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Primero, llegué a Moscú, la capital.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Caminé por la Plaza Roja.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Esta cúpula era verde.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Otra cúpula era azul y blanca.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La torre del centro era muy alta.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Todo era enorme! Me puse un gorro ruso.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Por la noche, fui a mi hostal.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Estaba lleno de hinchas de Argentina.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Che! ¿De dónde sos? Yo soy Facu.",
+   "speaker": "facu",
+   "tag": "[excited]"
+  },
+  {
+   "text": "¡Hola, Facu! Soy de Georgia, en Estados Unidos.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Vení! ¿Querés mate?",
+   "speaker": "facu",
+   "tag": "[excited]"
+  },
+  {
+   "text": "Tomamos mate y hablamos mucho.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Después, llegó Lucía, la hermana de Facu.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Hola! Ustedes son muy buenos amigos. ¿Desde cuándo?",
+   "speaker": "lucia",
+   "tag": "[cheerful]"
+  },
+  {
+   "text": "Cuando llegué al hostal, conocí a Facu.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Cuando llegué al hostal, conocía a Facu.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Hoy? ¿En serio? ¡Parecen amigos de toda la vida!",
+   "speaker": "lucia",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿Ya eran amigos? ¿De la escuela? ¡Pero vos sos de Georgia!",
+   "speaker": "lucia",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡No, no! Conocí a Facu hoy.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Mi hermano habla con todo el mundo!",
+   "speaker": "lucia",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "Luego, tomé un tren nocturno a Saransk.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "No había puertas, solo literas.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Buenas noches! Soy Rosa. Mi hijo se llama Mateo.",
+   "speaker": "rosa",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Eran de Lima, Perú. ¡Iban al mismo partido que yo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Jugamos a las cartas?",
+   "speaker": "rosa",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "A medianoche, llegó Olga, la revisora.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Tickets, please. Did the boy have the tickets when you got on the train?",
+   "speaker": "olga",
+   "tag": "[formal]"
+  },
+  {
+   "text": "Olga no hablaba español, y Rosa no hablaba inglés.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Yo era el intérprete!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Mateo tuvo los boletos cuando subieron al tren?",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Mateo tenía los boletos cuando subieron al tren?",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Sí, él los tenía! ¡Mateo, tu mochila!",
+   "speaker": "rosa",
+   "tag": "[surprised, happy]"
+  },
+  {
+   "text": "¿Los tuvo en el tren? ¿Quién se los dio? ¡Nadie!",
+   "speaker": "rosa",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡Perdón! ¿Mateo ya tenía los boletos?",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Los boletos estaban en la mochila!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Thank you. Enjoy the match.",
+   "speaker": "olga",
+   "tag": "[formal]"
+  },
+  {
+   "text": "Al día siguiente, fui al estadio con Rosa y Mateo.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Perú jugaba contra Dinamarca.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La bandera de Perú era roja y blanca.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Había miles de hinchas.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Todos cantaban. Rosa cantaba y lloraba.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Rosa, ¿estás triste?",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡No! ¡Estoy feliz! Es nuestro primer Mundial en treinta y seis años.",
+   "speaker": "rosa",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿Treinta y seis años? ¡Increíble!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "En ese momento, Facu me llamó.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Che! ¿Sabés lo de los treinta y seis años de Perú?",
+   "speaker": "facu",
+   "tag": "[excited]"
+  },
+  {
+   "text": "Cuando llegué al estadio, lo supe.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Cuando llegué al estadio, lo sabía.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Hoy? ¡Qué día para saberlo, che!",
+   "speaker": "facu",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿Ya lo sabías? ¡Entonces sos un experto en Perú!",
+   "speaker": "facu",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡No, no! Lo supe hoy. Rosa me lo dijo.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Qué emoción! ¡Mandame una foto!",
+   "speaker": "facu",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "Antes del descanso, el árbitro miró el VAR.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Penal para Perú!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Vamos, Perú! ¡Vamos!",
+   "speaker": "rosa",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Pero la pelota voló por encima del arco.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Al final, Perú perdió, uno a cero.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Pero los hinchas todavía cantaban!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Y tú, ¿conocías a alguien en Saransk?",
+   "speaker": "rosa",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "No, no conocí a nadie.",
+   "speaker": "voz",
+   "tag": "[slowly]"
+  },
+  {
+   "text": "No, no conocía a nadie.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Viajaste solo? ¡Qué valiente!",
+   "speaker": "rosa",
+   "tag": "[surprised, happy]"
+  },
+  {
+   "text": "¿A nadie? ¿¡Y nosotros!?",
+   "speaker": "rosa",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡Ay, perdón! Antes de hoy, no conocía a nadie.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Pues ahora tienes una familia en Perú.",
+   "speaker": "rosa",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "Fui a Rusia para ver un partido.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Conocí a hinchas de todo el mundo.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Y Perú perdió… pero yo gané muchos amigos.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Arriba, Perú!",
+   "speaker": "rosa",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "En Argentina, muchas personas dicen “vos”.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Vos sos = tú eres.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "En un vagón hay cincuenta y cuatro camas.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La gente habla y bebe té.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "El árbitro mira el video.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "En 2018, el VAR es nuevo en el Mundial.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Mundial",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "Plaza Roja",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "cúpula",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "gorro",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "hostal",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "hinchas",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "mate",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "hermana",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "tren nocturno",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "literas",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "partido",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "Jugamos a las cartas",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "revisora",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "intérprete",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "boletos",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "mochila",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "estadio",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "bandera",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "lloraba",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "llamó",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "descanso",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "árbitro",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "Penal",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "pelota",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "arco",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "familia",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "gané",
+   "speaker": "voz",
+   "tag": ""
+  }
+ ]
+}

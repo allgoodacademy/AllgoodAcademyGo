@@ -23,7 +23,7 @@
 //            (tests/helpers/lab-walk.mjs), then the shared end screen (public/jsh/shared/
 //            lab-end.js); Ten Voices, One Source (the older chassis) through each Case's
 //            Continue call (advanceFromPage), then Case 6's box.
-//   - story  El Mundial and El Viaje: the Continue after Puerta 5 (the story's own finish),
+//   - story  El Viaje: the Continue after Puerta 5 (the story's own finish),
 //            then the end-of-story box (/js/story-rating.js).
 //   - game   Take the Bait after a GAME OVER (a lost level), then the corner card, which must
 //            not cover the result screen's main button.
@@ -38,9 +38,9 @@
 // (functions/rollups.js) each module's Learning row has one more rating, one more rater, the
 // student as a solo finisher, and numbers that add up. RATING_ONLY=each-type runs it alone;
 // EACH_ONLY=<type> narrows it to one module. Also the real story finishes (Embarque, Aduana,
-// then the box) for El Mundial and La Habana: story-real-*.
+// then the box) for El Viaje and the three films (La Habana, La selva, El Mundial): story-real-*.
 //
-// SAVE ON TAP, LAST SAVE WINS (RT3, AA-105). For a v2 lab (all four), a story (El Mundial, El
+// SAVE ON TAP, LAST SAVE WINS (RT3, AA-105). For a v2 lab (all four), a story (El
 // Viaje), Take the Bait and the sim, at both sizes:
 //   - tap 4 then 5 quickly → exactly one course_feedback document, at {uid}_{slug}, rating 5,
 //     written once (the debounce: its timestamp and updatedAt are the same save);
@@ -313,7 +313,7 @@ path('lab-ten-voices-one-source', async (size, name) => {
 });
 
 // ---- the stories: the Continue after Puerta 5, then the end-of-story box ----
-for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El Viaje']]) {
+for (const [slug, gameName] of [['el-viaje', 'El Viaje']]) {
     path(`story-${slug}`, async (size, name) => {
         const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
         await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());   // the Continue after Puerta 5
@@ -351,21 +351,21 @@ async function embarque(page) {
     }
     await page.waitForSelector('#ea-ready');
 }
-for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La Habana'], ['la-selva', 'La selva']]) {
+for (const [slug, gameName] of [['el-viaje', 'El Viaje'], ['la-habana', 'La Habana'], ['la-selva', 'La selva'], ['el-mundial', 'El Mundial']]) {
     path(`story-real-${slug}`, async (size, name) => {
         const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
-        if (slug === 'el-mundial') {
+        if (slug === 'el-viaje') {
             await embarque(page);
             // The story's own Continue buttons in order, ending with the one after Puerta 5.
             const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
             for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
         } else {
-            // La Habana V2 (AA-267), La selva V2 (AA-286): the whole story, every line skipped, to its last card.
+            // La Habana V2 (AA-267), La selva V2 (AA-286), El Mundial V2 (AA-287): the whole story, every line skipped, to its last card.
             await page.click('#b-start'); await playHabana(page);
         }
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
         await sleep(1500);
-        if (slug === 'el-mundial') assert.equal(await has(page, '#aduana'), true, `${name}: Aduana ran, as it does for every real student`);
+        if (slug === 'el-viaje') assert.equal(await has(page, '#aduana'), true, `${name}: Aduana ran, as it does for every real student`);
         await page.click('.story-rating [data-star="4"]');
         await page.waitForFunction(() => /Saved\. Change it anytime\./.test(document.querySelector('.story-rating .sr-saved').textContent), null, { timeout: 15000 });
         await expectOneDoc(uid, gameName, { rating: 4, source: 'lesson' });
@@ -375,7 +375,7 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La 
     });
 }
 
-// ---- AA-120: the corner card on a story's end screen (El Mundial, an Estampas nivel) ----
+// ---- AA-120: the corner card on a story's end screen (El Viaje, an Estampas nivel) ----
 // It shows, covers none of the end screen's buttons, is axe-clean with the page; a tap saves
 // one rating; the in-page box then shows that star as saved.
 async function cardShowsSaved(page, name, n) {
@@ -421,9 +421,9 @@ async function playHeredia1(page) {
     }
 }
 const STORY_CARD = [
-    // end: the end screen axe scans with the card over it (El Mundial: la carta, its last section;
+    // end: the end screen axe scans with the card over it (El Viaje: la carta, its last section;
     // an Estampas nivel is one screen, so the whole page).
-    { key: 'el-mundial', gameName: 'El Mundial', url: '/espanol/el-mundial/', end: ['#carta', '#ag-rating'], finish: (page) => page.evaluate(() => document.querySelector('[data-unlock="g5"]').click()) },
+    { key: 'el-viaje', gameName: 'El Viaje', url: '/espanol/el-viaje/', end: ['#carta', '#ag-rating'], finish: (page) => page.evaluate(() => document.querySelector('[data-unlock="g5"]').click()) },
     { key: 'estampas-heredia-n1', gameName: 'Estampas · Heredia, Nivel 1', url: '/espanol/estampas/heredia/n1/', end: ['body'], finish: playHeredia1 },
 ];
 for (const sc of STORY_CARD) {
@@ -566,10 +566,10 @@ const EACH_TYPE = [
         await page.evaluate(() => { fresh(); final(); });   // eslint-disable-line no-undef
     }, star: '#aic-rating .aic-star[data-v="4"]', saved: '#aic-rate-thanks' },
     // AA-120: the historia and the Estampas nivel are rated on the corner card; the box then shows it.
-    { type: 'story', row: 'el-mundial', gameName: 'El Mundial', url: '/espanol/el-mundial/', finish: async (page) => {
+    { type: 'story', row: 'el-viaje', gameName: 'El Viaje', url: '/espanol/el-viaje/', finish: async (page) => {
         await telemetryOpen(page);
         await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
-    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved', after: (page) => boxShowsSaved(page, 'El Mundial', 4) },
+    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved', after: (page) => boxShowsSaved(page, 'El Viaje', 4) },
     { type: 'estampa', row: 'estampas-heredia-n1', gameName: 'Estampas · Heredia, Nivel 1', url: '/espanol/estampas/heredia/n1/', finish: async (page) => {
         // Played as a student plays it: every scene's Siguiente, each check's right answer, a fork path.
         await playHeredia1(page);
@@ -635,13 +635,13 @@ test('AA-119: a lab, a Challenge, a historia, an Estampas nivel, a game and a si
 // at once by pagehide is sent by the flush, before the ~600 ms debounce would have sent it.
 test('RT3: tap a star and leave without Send: the document exists (story and sim)', { skip: skip || (ONLY && !'rt3-leave'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
     {
-        const { ctx, page, uid } = await open('/espanol/el-mundial/', 'desktop');
+        const { ctx, page, uid } = await open('/espanol/el-viaje/', 'desktop');
         await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
         await page.click('.story-rating [data-star="3"]');
         await sleep(1500);
         await page.goto('about:blank');   // leaves the story
-        await expectOneDoc(uid, 'El Mundial', { rating: 3, feedback: '' });
+        await expectOneDoc(uid, 'El Viaje', { rating: 3, feedback: '' });
         await ctx.close();
     }
     {
@@ -693,16 +693,16 @@ for (const size of Object.keys(SIZES)) {
     test(`AA-120: no story rating card in Presentar, in the class vote, or for a teacher (${size})`, { skip: skip || (ONLY && !`not-asked-${size}`.includes(ONLY) ? 'RATING_ONLY' : false), timeout: 180000 }, async () => {
         await rt4Teacher();
         {   // the class vote: a student's screen once the class vote was opened
-            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            const { ctx, page } = await open('/espanol/el-viaje/', size);
             // Open the class vote as a teacher does (its link on a Puerta), then the finish.
             await page.evaluate(() => { document.querySelector('.cv .cv-link').click(); document.querySelector('[data-unlock="g5"]').click(); });
             await noRatingAsked(page, `class vote (${size})`);
             await ctx.close();
         }
         {   // Presentar: a signed-in teacher projecting the story
-            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            const { ctx, page } = await open('/espanol/el-viaje/', size);
             await signInTeacher(page);
-            await page.goto(`${base}/espanol/el-mundial/?mode=presentar`);
+            await page.goto(`${base}/espanol/el-viaje/?mode=presentar`);
             await page.waitForFunction(() => window.StoryTrack && window.AuthCore && window.AuthCore.auth.currentUser && !window.AuthCore.auth.currentUser.isAnonymous, null, { timeout: 20000 });
             assert.equal(await page.evaluate(() => window.StoryTrack.presentar), true, 'Presentar is on for the teacher');
             await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
@@ -711,9 +711,9 @@ for (const size of Object.keys(SIZES)) {
             await ctx.close();
         }
         {   // a teacher trying the story out on their own (no Presentar)
-            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            const { ctx, page } = await open('/espanol/el-viaje/', size);
             await signInTeacher(page);
-            await page.goto(`${base}/espanol/el-mundial/?mode=solo`);
+            await page.goto(`${base}/espanol/el-viaje/?mode=solo`);
             await page.waitForFunction(() => window.StoryTrack && window.AuthCore && window.AuthCore.auth.currentUser && !window.AuthCore.auth.currentUser.isAnonymous, null, { timeout: 20000 });
             await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
             await noRatingAsked(page, `teacher (${size})`);

@@ -1507,7 +1507,10 @@ function roundOf(e) {
    student's own module_progress/{story}.checks ({ emb: [0|1], adu: [0|1], aduDone }), slot i being
    s<i+1>. The Aduana counts once it is finished (aduDone not false), as in growthReport. */
 export function storyCheckRounds(student, mod) {
-    const c = student && student.raw && student.raw.progress && student.raw.progress[mod] && student.raw.progress[mod].checks;
+    // Slots are tagged on El Mundial's first version only (AA-145). Its new story asks other questions under the same slot
+    // numbers (`v: 2`, AA-287), so those are never read as these; the old answers of a student who moved on are kept in `v1`.
+    const p = student && student.raw && student.raw.progress && student.raw.progress[mod];
+    const c = p && [p.checks, p.v1 && p.v1.checks].find((x) => x && Math.floor(Number(x.v) || 1) === 1);
     if (!c) return [];
     const out = [];
     const phase = (arr, pre) => (Array.isArray(arr) ? arr : []).forEach((v, i) => {
@@ -1576,7 +1579,7 @@ export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
         if (isRoundItems(map)) {
             // A game or a video: one check per first-try round or stop, under its key.
             for (const [key, item] of Object.entries(map)) {
-                for (const id of (item && item.skills) || []) { const k = skill(id); if (!k.items.has(`${mod}|${key}`)) k.items.set(`${mod}|${key}`, { module: mod, step: key, right: 0, checks: 0 }); }
+                for (const id of (item && item.skills) || []) { const k = skill(id); if (!k.items.has(`${mod}|${key}`)) k.items.set(`${mod}|${key}`, { module: mod, step: key, right: 0, checks: 0, ...(item.retired ? { retired: true } : {}) }); }
             }
             for (const s of students) {
                 for (const r of [...firstRounds(s, mod), ...storyCheckRounds(s, mod)]) {
@@ -1621,12 +1624,13 @@ export function skillTotalsOnly(k, catalog = {}) {
 
 /* What to reteach first: the weakest skill with enough students, when it is under
    SKILL_RETEACH_BELOW right on the first try; null otherwise. `where` is the step that feeds it
-   where most of them missed it (lowest first-try share; ties go to the catalog's reteach Case). */
+   where most of them missed it (lowest first-try share; ties go to the catalog's reteach Case). A retired
+   item (a story's first version) counts toward the skill but is never named: nobody can open it now (AA-287). */
 export function reteachFirst(splits, catalog = {}) {
     const top = ((splits && splits.skills) || []).find((k) => k.enough && k.share != null);
     if (!top || top.share >= SKILL_RETEACH_BELOW) return null;
     const best = (catalog[top.id] && catalog[top.id].reteach) || null;
-    const tried = top.items.filter((it) => it.checks);
+    const tried = top.items.filter((it) => it.checks && !it.retired);
     const low = tried.length ? Math.min(...tried.map((it) => it.share)) : null;
     const where = tried.find((it) => it.share === low && best && it.module === best.module && it.step === best.step)
         || tried.find((it) => it.share === low) || null;

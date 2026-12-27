@@ -1,74 +1,382 @@
 {
   "_comment": [
-    "What Mission Control's Español report (Reports > Español) shows for this story: each scored",
-    "Puerta's grammar point, the real Spanish prompt, the options and the right answer(s).",
-    "Copied from the story page; the story never reads this file. A Puerta with one pick has one",
-    "blank with key null, and each option's index is the choice event's choiceIndex. A Puerta",
-    "with several blanks has one entry per blank; key is that blank's key in the choice event's",
-    "`picks` map. Forks list each path by its choiceIndex and are never scored.",
-    "scripts/check-modules.js fails the build if a scored Puerta in the story has no entry here."
+    "What Mission Control's Español report (Reports > Español) shows for El Mundial: each scored stop's point, the prompt, the two",
+    "sentences and the right one, in the story's order. Copied from story.js; the story never reads this file. Each option's index",
+    "is the choice event's choiceIndex (the page shuffles the order it shows, and reports this one).",
+    "VERSION 2 (AA-287). `n` is the item id a result is stored under, never renamed or reused: the hostel is 6, the train 7, the",
+    "stadium 8 and the end 9. `older` is the first version of this story exactly as its students saw it: its Puertas 1 to 5 are",
+    "retired, and it had a fork. Mission Control reads `older` for a student whose results are from the first version",
+    "(public/mission-control/espanol-report.js, versionOf). Don't delete it."
   ],
   "story": "el-mundial",
-  "focus": "Preterite vs. imperfect, and verbs that change meaning",
+  "v": 2,
+  "unit": "stops",
+  "focus": "Verbs that change meaning in the past: conocer, tener, saber",
   "puertas": [
     {
-      "n": 1,
-      "label": "vos (Argentina) means tú",
-      "prompt": "Facu: “¡Che! ¿Y vos de dónde sos? ¿Querés venir con nosotros mañana?”",
-      "ask": "¿Qué te preguntó Facu?",
+      "n": 6,
+      "name": "En el hostal",
+      "live": "hostal",
+      "label": "conocí (met) vs. conocía (already knew)",
+      "prompt": "Lucía: “¡Hola! Ustedes son muy buenos amigos. ¿Desde cuándo?”",
+      "ask": "You met Facu tonight, right here at the hostel.",
       "blanks": [
-        { "key": null, "options": [
-            { "k": "A", "text": "Where are you from? Do you want to come with us tomorrow?" },
-            { "k": "B", "text": "Where is he from? Does he want to come with us tomorrow?" },
-            { "k": "C", "text": "Where were you yesterday? Did you go with them?" }
-          ], "right": ["A"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Cuando llegué al hostal, conocí a Facu.",
+              "text": "Cuando llegué al hostal, conocí a Facu. (I met him)"
+            },
+            {
+              "k": "imp",
+              "short": "Cuando llegué al hostal, conocía a Facu.",
+              "text": "Cuando llegué al hostal, conocía a Facu. (I already knew him)"
+            }
+          ],
+          "right": [
+            "pret"
+          ]
+        }
       ]
     },
     {
-      "n": 2,
-      "label": "tenía vs. tuvo",
+      "n": 7,
+      "name": "En el tren",
+      "live": "tren",
+      "label": "tenía (had) vs. tuvo (got)",
       "prompt": "Olga: “Did the boy have the tickets when you got on the train?”",
-      "ask": "Pregúntale a Rosa en español",
+      "ask": "Olga asks if Mateo had the tickets with him when they got on.",
       "blanks": [
-        { "key": null, "options": [
-            { "k": "A", "short": "tenía", "text": "¿Su hijo tenía los boletos cuando subieron al tren?" },
-            { "k": "B", "short": "tuvo", "text": "¿Su hijo tuvo los boletos cuando subieron al tren?" }
-          ], "right": ["A"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "¿Mateo tuvo los boletos cuando subieron al tren?",
+              "text": "¿Mateo tuvo los boletos cuando subieron al tren? (did he get them)"
+            },
+            {
+              "k": "imp",
+              "short": "¿Mateo tenía los boletos cuando subieron al tren?",
+              "text": "¿Mateo tenía los boletos cuando subieron al tren? (did he have them)"
+            }
+          ],
+          "right": [
+            "imp"
+          ]
+        }
       ]
     },
     {
-      "n": 3,
-      "label": "background (imperfect) vs. event (preterite)",
-      "prompt": "Tu audio para Facu sobre el partido",
+      "n": 8,
+      "name": "En el estadio",
+      "live": "estadio",
+      "label": "supe (found out) vs. sabía (already knew)",
+      "prompt": "Facu: “¡Che! ¿Sabés lo de los treinta y seis años de Perú?”",
+      "ask": "You had no idea until today. You found out at the stadium.",
       "blanks": [
-        { "key": "1", "sentence": "Cuando entramos al estadio, los peruanos ___.", "options": [{ "k": "cantaban" }, { "k": "cantaron" }], "right": ["cantaban"] },
-        { "key": "2", "sentence": "Antes del medio tiempo, Perú ___ un penal.", "options": [{ "k": "falló" }, { "k": "fallaba" }], "right": ["falló"] },
-        { "key": "3", "sentence": "Cuando terminó el partido, los peruanos todavía ___.", "options": [{ "k": "cantaban" }, { "k": "cantaron" }], "right": ["cantaban"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Cuando llegué al estadio, lo supe.",
+              "text": "Cuando llegué al estadio, lo supe. (I found out)"
+            },
+            {
+              "k": "imp",
+              "short": "Cuando llegué al estadio, lo sabía.",
+              "text": "Cuando llegué al estadio, lo sabía. (I already knew)"
+            }
+          ],
+          "right": [
+            "pret"
+          ]
+        }
       ]
     },
     {
-      "n": 4,
-      "label": "conocía vs. conocí",
-      "prompt": "Rosa: “¿Y tú conocías a alguien aquí en Saransk?”",
+      "n": 9,
+      "name": "El final",
+      "live": "final",
+      "label": "no conocía (didn't know) vs. no conocí (didn't meet)",
+      "prompt": "Rosa: “Y tú, ¿conocías a alguien en Saransk?”",
+      "ask": "Before this trip, everyone here was a stranger to you.",
       "blanks": [
-        { "key": "a", "sentence": "No, no ___ a nadie.", "options": [{ "k": "conocía" }, { "k": "conocí" }], "right": ["conocía"] },
-        { "key": "b", "sentence": "Pero hoy ___ a muchos peruanos.", "options": [{ "k": "conocí" }, { "k": "conocía" }], "right": ["conocí"] }
-      ]
-    },
-    {
-      "n": 5,
-      "label": "telling a past story with both tenses",
-      "prompt": "La postal a tu familia",
-      "blanks": [
-        { "key": "51", "sentence": "En Moscú ___ a unos argentinos increíbles.", "options": [{ "k": "conocí" }, { "k": "conocía" }], "right": ["conocí"] },
-        { "key": "52", "sentence": "En el tren a Saransk, una señora no ___ los boletos…", "options": [{ "k": "tenía" }, { "k": "tuvo" }], "right": ["tenía"] },
-        { "key": "53", "sentence": "¡yo ___ el intérprete!", "options": [{ "k": "fui" }, { "k": "era" }], "right": ["fui", "era"] },
-        { "key": "54", "sentence": "Cuando ___ al estadio,", "options": [{ "k": "llegamos" }, { "k": "llegábamos" }], "right": ["llegamos"] },
-        { "key": "55", "sentence": "___ un poquito, pero a nadie le importó.", "options": [{ "k": "llovía" }, { "k": "llovió" }], "right": ["llovía"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "No, no conocí a nadie.",
+              "text": "No, no conocí a nadie. (I didn't meet anyone)"
+            },
+            {
+              "k": "imp",
+              "short": "No, no conocía a nadie.",
+              "text": "No, no conocía a nadie. (I didn't know anyone)"
+            }
+          ],
+          "right": [
+            "imp"
+          ]
+        }
       ]
     }
   ],
-  "forks": [
-    { "key": "f1", "label": "Un día en Moscú", "options": [{ "k": "plaza", "text": "Plaza Roja" }, { "k": "metro", "text": "Metro" }, { "k": "super", "text": "Supermercado" }] }
-  ]
+  "forks": [],
+  "older": {
+    "v": 1,
+    "focus": "Preterite vs. imperfect, and verbs that change meaning",
+    "puertas": [
+      {
+        "n": 1,
+        "label": "vos (Argentina) means tú",
+        "prompt": "Facu: “¡Che! ¿Y vos de dónde sos? ¿Querés venir con nosotros mañana?”",
+        "ask": "¿Qué te preguntó Facu?",
+        "blanks": [
+          {
+            "key": null,
+            "options": [
+              {
+                "k": "A",
+                "text": "Where are you from? Do you want to come with us tomorrow?"
+              },
+              {
+                "k": "B",
+                "text": "Where is he from? Does he want to come with us tomorrow?"
+              },
+              {
+                "k": "C",
+                "text": "Where were you yesterday? Did you go with them?"
+              }
+            ],
+            "right": [
+              "A"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "label": "tenía vs. tuvo",
+        "prompt": "Olga: “Did the boy have the tickets when you got on the train?”",
+        "ask": "Pregúntale a Rosa en español",
+        "blanks": [
+          {
+            "key": null,
+            "options": [
+              {
+                "k": "A",
+                "short": "tenía",
+                "text": "¿Su hijo tenía los boletos cuando subieron al tren?"
+              },
+              {
+                "k": "B",
+                "short": "tuvo",
+                "text": "¿Su hijo tuvo los boletos cuando subieron al tren?"
+              }
+            ],
+            "right": [
+              "A"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "label": "background (imperfect) vs. event (preterite)",
+        "prompt": "Tu audio para Facu sobre el partido",
+        "blanks": [
+          {
+            "key": "1",
+            "sentence": "Cuando entramos al estadio, los peruanos ___.",
+            "options": [
+              {
+                "k": "cantaban"
+              },
+              {
+                "k": "cantaron"
+              }
+            ],
+            "right": [
+              "cantaban"
+            ]
+          },
+          {
+            "key": "2",
+            "sentence": "Antes del medio tiempo, Perú ___ un penal.",
+            "options": [
+              {
+                "k": "falló"
+              },
+              {
+                "k": "fallaba"
+              }
+            ],
+            "right": [
+              "falló"
+            ]
+          },
+          {
+            "key": "3",
+            "sentence": "Cuando terminó el partido, los peruanos todavía ___.",
+            "options": [
+              {
+                "k": "cantaban"
+              },
+              {
+                "k": "cantaron"
+              }
+            ],
+            "right": [
+              "cantaban"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "label": "conocía vs. conocí",
+        "prompt": "Rosa: “¿Y tú conocías a alguien aquí en Saransk?”",
+        "blanks": [
+          {
+            "key": "a",
+            "sentence": "No, no ___ a nadie.",
+            "options": [
+              {
+                "k": "conocía"
+              },
+              {
+                "k": "conocí"
+              }
+            ],
+            "right": [
+              "conocía"
+            ]
+          },
+          {
+            "key": "b",
+            "sentence": "Pero hoy ___ a muchos peruanos.",
+            "options": [
+              {
+                "k": "conocí"
+              },
+              {
+                "k": "conocía"
+              }
+            ],
+            "right": [
+              "conocí"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 5,
+        "label": "telling a past story with both tenses",
+        "prompt": "La postal a tu familia",
+        "blanks": [
+          {
+            "key": "51",
+            "sentence": "En Moscú ___ a unos argentinos increíbles.",
+            "options": [
+              {
+                "k": "conocí"
+              },
+              {
+                "k": "conocía"
+              }
+            ],
+            "right": [
+              "conocí"
+            ]
+          },
+          {
+            "key": "52",
+            "sentence": "En el tren a Saransk, una señora no ___ los boletos…",
+            "options": [
+              {
+                "k": "tenía"
+              },
+              {
+                "k": "tuvo"
+              }
+            ],
+            "right": [
+              "tenía"
+            ]
+          },
+          {
+            "key": "53",
+            "sentence": "¡yo ___ el intérprete!",
+            "options": [
+              {
+                "k": "fui"
+              },
+              {
+                "k": "era"
+              }
+            ],
+            "right": [
+              "fui",
+              "era"
+            ]
+          },
+          {
+            "key": "54",
+            "sentence": "Cuando ___ al estadio,",
+            "options": [
+              {
+                "k": "llegamos"
+              },
+              {
+                "k": "llegábamos"
+              }
+            ],
+            "right": [
+              "llegamos"
+            ]
+          },
+          {
+            "key": "55",
+            "sentence": "___ un poquito, pero a nadie le importó.",
+            "options": [
+              {
+                "k": "llovía"
+              },
+              {
+                "k": "llovió"
+              }
+            ],
+            "right": [
+              "llovía"
+            ]
+          }
+        ]
+      }
+    ],
+    "forks": [
+      {
+        "key": "f1",
+        "label": "Un día en Moscú",
+        "options": [
+          {
+            "k": "plaza",
+            "text": "Plaza Roja"
+          },
+          {
+            "k": "metro",
+            "text": "Metro"
+          },
+          {
+            "k": "super",
+            "text": "Supermercado"
+          }
+        ]
+      }
+    ]
+  }
 }
