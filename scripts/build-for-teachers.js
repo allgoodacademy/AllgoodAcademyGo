@@ -168,7 +168,7 @@ function playbookPage(slug, p, guides) {
     const sec = (h, body) => `<section>\n<h2>${esc(h)}</h2>\n${body}\n</section>`;
     const parts = [
         // Only ever William's own words. No words, no section.
-        p.whyIBuiltThis ? sec('Why I built this', p.whyIBuiltThis.map((x) => `<p>${esc(x)}</p>`).join('\n')) : '',
+        p.whyIBuiltThis ? sec('Why I built this', [...p.whyIBuiltThis, 'William'].map((x) => `<p>${esc(x)}</p>`).join('\n')) : '',
         sec('What students practice', list(skillIdsOf(m).map((s) => esc(SKILLS[s].canDo)))),
         p.whatWeKnow.length ? sec('What we know', list(p.whatWeKnow.map((k) => `<strong>${esc(k.lead)}</strong> ${esc(k.text)} <a href="${esc(k.url)}" target="_blank" rel="noopener">Source: ${esc(k.source)}<span class="ft-sr"> (opens in a new tab)</span></a>`))) : '',
         sec('Three ways to use it', `<dl class="ft-ways">\n${p.waysToUse.map((w) => `<div><dt>${esc(w.name)}</dt><dd>${esc(w.what)}</dd><dd class="t">${esc(w.time)}</dd></div>`).join('\n')}\n</dl>\n<p class="ft-soft">Times are our estimates.</p>`),

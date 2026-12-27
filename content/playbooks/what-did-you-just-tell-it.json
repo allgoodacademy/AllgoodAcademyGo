@@ -4,7 +4,10 @@
   "topic": "AI and privacy",
   "lede": "Students message a made-up chatbot, then see what it kept.",
   "description": "A playbook for What Did You Just Tell It?, a free simulation about what a chatbot keeps: what students practice, three ways to teach it, and a free lesson plan.",
-  "whyIBuiltThis": null,
+  "whyIBuiltThis": [
+    "I'm an adult, and I'm still learning the boundaries I want to set with AI. Although I use it, I feel like it's just been thrown on people. I didn't know how to interact with it at first, and I didn't know the security risks.",
+    "I was thinking about the students and teachers who are dealing with it too. Teachers aren't going to be able to control students' AI usage, but as much as we can, we can set them up for success by teaching them the consequences of their decisions."
+  ],
   "whatWeKnow": [
     { "lead": "Some teens do share.", "text": "In a 2025 Common Sense Media survey, 24% of teens who use AI companions had shared something personal, like a real name, a location or a secret.", "source": "Common Sense Media", "url": "https://about.commonsensemedia.org/sites/default/files/research-reports/talk-trust-and-trade-offs_2025_web.pdf" },
     { "lead": "People read some chats.", "text": "Google’s Gemini Apps Privacy Notice says human reviewers read some of them. School accounts can have different rules.", "source": "Google", "url": "https://support.google.com/gemini/answer/13594961" },

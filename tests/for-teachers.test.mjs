@@ -74,6 +74,7 @@ test('a Playbook button only where the playbook exists', () => {
         assert.ok(has(`public${playbookUrl(id)}index.html`), id);
         const d = json(`content/playbooks/${id}.json`), html = read(`public${playbookUrl(id)}index.html`);
         assert.equal(/Why I built this/.test(html), !!d.whyIBuiltThis, `${id}: "Why I built this" shows only with William's words`);
+        if (d.whyIBuiltThis) assert.match(html, /Why I built this<\/h2>[\s\S]*?<p>William<\/p>\n<\/section>/, `${id}: his words are signed`);
         for (const f of d.whatWeKnow) assert.ok(html.includes(`href="${f.url}"`), f.url);
     }
 });
