@@ -122,6 +122,8 @@ export const GUIDES = [
       storagePath: null },
     { id: 'what-did-you-just-tell-it', kind: 'Simulation', title: 'What Did You Just Tell It? Teach it live', sub: 'A full lesson plan for a live class vote, with student worksheets and a paper version.',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf' },
+    { id: 'talking-through-conflict', kind: 'Simulation', title: 'Talking Through Conflict', sub: 'A free lesson plan with partner cards, a worksheet and a paper version.',
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf' },
     // The three historias with a Class Playbook (AA-58). Free on TPT for every plan. El Viaje
     // has no guide yet: it is left out, not shown as "coming soon".
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',

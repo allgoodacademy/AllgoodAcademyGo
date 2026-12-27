@@ -62,12 +62,13 @@ test('a vote with no right answer: the split, never a share who were right; othe
     assert.doesNotMatch(L.splitTable(rows[0], 'x'), /right|match|best|%/i);
     assert.deepEqual(L.topOf({ a: 2, b: 5, c: 5 }), ['b', 'c']); assert.deepEqual(L.topOf({ a: 0 }), []); assert.deepEqual(L.topOf(undefined), []);
 });
-test('hidden: on no public surface, and one switch away', () => {
-    if (!ROW.hidden) return;   // TC2 turned it on: check-modules then holds the page, the sitemap and /for-teachers/
+test('out: on every public surface, for every teacher; hiding it again takes it off the catalog', () => {
+    assert.ok(!('hidden' in ROW));
     const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-    for (const p of ['public/sitemap.xml', 'public/for-teachers/index.html', 'public/data/search-index.json', 'public/simulations/index.html', 'public/llms.txt'].filter((f) => { try { read(f); return true; } catch { return false; } })) assert.doesNotMatch(read(p), /talking-through-conflict|Talking Through Conflict/i, p);
-    assert.match(file('index.html'), /<meta name="robots" content="noindex">/);
-    const ids = (o) => JSON.stringify(buildCatalog(REG, o)); assert.ok(!ids().includes(ID)); assert.ok(ids({ preview: true }).includes(ID)); assert.ok(!ids({ preview: true }).includes('pattern-lab'));
+    for (const p of ['public/sitemap.xml', 'public/for-teachers/index.html', 'public/for-teachers/standards/index.html', 'public/data/search-index.json']) assert.match(read(p), /talking-through-conflict/, p);
+    assert.doesNotMatch(file('index.html'), /noindex/);
+    const ids = (reg, o) => JSON.stringify(buildCatalog(reg, o)); assert.ok(ids(REG).includes(ID)); assert.ok(!ids(REG, { preview: true }).includes('pattern-lab'));
+    const off = REG.map((m) => (m.id === ID ? { ...m, hidden: true } : m)); assert.ok(!ids(off).includes(ID)); assert.ok(ids(off, { preview: true }).includes(ID));
 });
 test('who may preview it: an admin or a UAT-TEST teacher who asked', () => {
     const src = readFileSync(new URL('../public/js/site-config.js', import.meta.url), 'utf8');

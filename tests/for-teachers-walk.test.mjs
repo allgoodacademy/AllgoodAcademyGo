@@ -18,7 +18,7 @@ const skip = !chromium ? 'Playwright with Chromium is not installed'
 const SHOTS = process.env.FT_SHOTS || '', APP = 'allgood-academy', PDF = '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf';
 const FREE = { uid: 'ft_free', email: 'ft-free@example.com', password: 'ft-password-12', name: 'Free Teacher', code: 'FTFREE' };
 const PRO = { uid: 'ft_pro', email: 'ft-pro@example.com', password: 'ft-password-12', name: 'Pro Teacher', code: 'FTPROO' };
-const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/'];
+const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/', '/for-teachers/talking-through-conflict/'];
 let srv, base, browser, db, authCore, AXE;
 
 before(async () => {
@@ -95,6 +95,9 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
         assert.ok(await page.getByText('Sample class').isVisible());
         assert.equal(await page.locator('.ft-row a', { hasText: 'Get the lesson plan' }).getAttribute('href'), PDF);
         assert.equal((await page.request.get(base + PDF)).status(), 200);
+        // Talking Through Conflict (AA-266): the lesson, its free PDF and its playbook.
+        assert.equal(await page.locator('.ft-cards a').first().getAttribute('href'), '/simulations/talking-through-conflict/');
+        assert.equal((await page.request.get(base + await page.locator('.ft-more a', { hasText: 'Get the plan' }).getAttribute('href'))).status(), 200);
         assert.equal(await page.locator('.ft-hub').isVisible(), false);
         assert.equal(await sideways(page), false);
         await axe(page, 'the public page');
@@ -103,6 +106,9 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
         await page.waitForURL('**/what-did-you-just-tell-it/');
         for (const t of ['Teach it live', 'Assign it']) assert.equal(await page.locator('.ft-btns a', { hasText: t }).getAttribute('href'), '/mission-control/', `${t} leads to sign-in`);
         await axe(page, 'the playbook'); assert.equal(await sideways(page), false); await shot(page, `playbook-${w}`, true);
+        await page.goto(`${base}/for-teachers/talking-through-conflict/`);
+        assert.match(await page.locator('aside a', { hasText: 'Get the PDF, free' }).getAttribute('href'), /talking-through-conflict-lesson-plan-v1\.0\.pdf$/);
+        await axe(page, 'the second playbook'); assert.equal(await sideways(page), false); await shot(page, `playbook-talking-${w}`, true);
         await page.goto(`${base}/for-teachers/standards/`);
         await axe(page, 'standards'); assert.equal(await sideways(page), false); await shot(page, `standards-${w}`);
         assert.deepEqual(asked.filter((u) => /auth-core|firebase|identitytoolkit|firestore/.test(u)), [], 'no Firebase for a visitor');
@@ -136,6 +142,8 @@ for (const t of [FREE, PRO]) {
         }
         const [pdf] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="what-did-you-just-tell-it"] button').click()]);
         await pdf.close();
+        const [plan] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="talking-through-conflict"] button').click()]);
+        await plan.close();
         await page.locator('.ft-filters button', { hasText: 'Spanish' }).click();
         assert.deepEqual(await page.locator('.ft-kit:visible h2').allInnerTexts(), ['El Viaje', 'El Mundial', 'La selva', 'La Habana']);
         await page.locator('.ft-filters button', { hasText: 'All' }).click();

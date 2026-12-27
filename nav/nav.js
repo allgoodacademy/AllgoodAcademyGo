@@ -82,6 +82,7 @@ const PAGES = [
     { file: 'public/for-teachers/index.html', slug: 'for-teachers', tab: 'teachers', footer: true },
     { file: 'public/for-teachers/standards/index.html', slug: 'for-teachers-standards', tab: 'teachers', footer: true },
     { file: 'public/for-teachers/what-did-you-just-tell-it/index.html', slug: 'for-teachers-what-did-you-just-tell-it', tab: 'teachers', footer: true },
+    { file: 'public/for-teachers/talking-through-conflict/index.html', slug: 'for-teachers-talking-through-conflict', tab: 'teachers', footer: true },
     { file: 'public/privacy.html', slug: 'privacy', footer: true },
     { file: 'public/terms.html', slug: 'terms', footer: true },
     // The one page for principals and IT (AA-183). Reached from the footer.
