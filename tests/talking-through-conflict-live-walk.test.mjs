@@ -100,7 +100,7 @@ test('every level by raised hands alone, the report\'s split, and who sees the b
         await t.click('#lk-home'); await t.waitForFunction(() => !document.documentElement.classList.contains('lk-live'));
     }
     await play(w.page, 0); await until(async () => (await rec(w.uid))?.completed, 'one student played');   // so the report has someone in it
-    await t.goto('about:blank'); await t.goto(`${base}/?live=preview#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
+    await t.goto('about:blank'); await t.goto(`${base}/#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
     await t.waitForSelector('[data-live-class]'); const said = await t.textContent('[data-live-class]'); assert.match(said, /No line is right or wrong/); assert.match(said, /No second vote/); assert.doesNotMatch(said, /\d+ of 17|matched/); await axe(t, 'the report, with the split'); await t.locator('[data-live-class]').scrollIntoViewIfNeeded(); await shot(t, 'talk-class-report');
     await sit(w, CODE); await seatSays(w, /Your class isn't live right now/);
     // Class ends while they're in it: half a level keeps no place, so the screen never says so.

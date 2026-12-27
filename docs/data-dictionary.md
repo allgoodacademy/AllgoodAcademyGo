@@ -306,7 +306,7 @@ Its first tries are also kept in `module_progress/make-the-call` (`state`), as a
 
 **What Did You Just Tell It?** (`sim_*`, stream `tell`, AA-216, WT1, 2026-12-25): the shared sim kit. Every event carries `sim: "what-did-you-just-tell-it"` and `v: "1"`; no new event or meta key. They carry item ids and choices, never a word the student saw or sent, and nothing on the page can be typed. A vote in a live class sends nothing. Jodi's voice (AA-219) sends the shared `audio_mode` unprefixed, as The Dig does. Admin · Teacher. 2 years.
 
-**Talking Through Conflict** (`sim_*`, stream `talk`, AA-255, TC1, 2026-12-27; hidden until TC2): the shared sim kit, and one new event, `sim_retry`. Every event carries `sim: "talking-through-conflict"` and `v: "1"`. They carry item ids, reply numbers and the level, never a word the student saw or picked; nothing on the page can be typed. A vote in a live class, and what the board plays on after it, send nothing. Admin · Teacher. 2 years.
+**Talking Through Conflict** (`sim_*`, stream `talk`, AA-255, TC1, 2026-12-27): the shared sim kit, and one new event, `sim_retry`. Every event carries `sim: "talking-through-conflict"` and `v: "1"`. They carry item ids, reply numbers and the level, never a word the student saw or picked; nothing on the page can be typed. A vote in a live class, and what the board plays on after it, send nothing. Admin · Teacher. 2 years.
 
 | Event | When, and its meta | Decision it serves |
 |---|---|---|

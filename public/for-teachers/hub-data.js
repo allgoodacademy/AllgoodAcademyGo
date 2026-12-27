@@ -12,6 +12,7 @@ const art = (f) => `/assets/thumbs/${f}.svg`;
 const key = (href) => ({ label: 'Challenge answer key', href });
 export const FILTERS = [['all', 'All'], ['life', 'Digital and life skills'], ['sci', 'Science'], ['es', 'Spanish']];
 export const ROWS = [
+    { item: 'talking-through-conflict', img: art('talking-through-conflict-v1'), name: 'Talking Through Conflict', topic: 'Conflict resolution', g: 'life', what: 'Lesson plan, partner cards, worksheet, paper version', guide: 'talking-through-conflict', playbook: true },
     { item: 'what-did-you-just-tell-it', img: art('what-did-you-just-tell-it-v1'), name: 'What Did You Just Tell It?', topic: 'AI and privacy', g: 'life', what: 'Lesson plan, worksheets, paper version', guide: 'what-did-you-just-tell-it', playbook: true },
     { item: 'the-whole-computer', img: art('the-whole-computer-v1'), name: 'The Whole Computer', topic: 'Computer basics', g: 'life', what: 'Lesson plan, poster, exit check', guide: 'the-whole-computer' },
     { item: 'ddc', pack: 'digital-decisions', img: art('ddc-v1'), name: 'Digital Decisions', topic: 'Digital citizenship', g: 'life', what: 'Unit guide', guide: 'digital-decisions', more: [key('/for-teachers/digital-decisions-teacher-sheet/')] },
