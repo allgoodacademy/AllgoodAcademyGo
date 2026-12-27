@@ -218,6 +218,27 @@
         "What a choice costs, and who pays",
         "When a new fact should change your plan"
       ]
+    },
+    {
+      "id": "math-with-jodi",
+      "name": "Math with Jodi",
+      "url": "/jsh/math-with-jodi/",
+      "shelf": "skills-labs",
+      "steps": [
+        "A lesson or practice opened",
+        "A practice set of ten finished"
+      ],
+      "subject": "Math practice by skill",
+      "grades": "Grades 3–8",
+      "minutes": "About 10 min a lesson",
+      "added": "2026-12-26",
+      "standard": "Common Core Math, grades 3 to 8",
+      "blurb": "73 short math lessons, from whole numbers to right triangles. Practice that fits the student.",
+      "learn": [
+        "One skill at a time, with pictures that show how it works",
+        "What to do when you miss one, right when you miss it",
+        "Skills you showed before, back again later"
+      ]
     }
   ]
 }

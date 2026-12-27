@@ -30,6 +30,9 @@ const fail = (msg) => { failures += 1; console.error('✗ ' + msg); };
 const OTHER_SURFACES = {
     // The Skills Lab's own levels screen (AA-166).
     'Clear my badges': 'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html',
+    // Math with Jodi's reports in Insider (MJ1, AA-227).
+    'Load math questions': 'public/insider/index.html',
+    'Open this question': 'public/insider/index.html',
     // Insider's own screens (the Insider entries and the deletion procedure). The five sections
     // since AA-72; the pages under Ops; and the buttons the entries name.
     Today: 'public/insider/index.html',

@@ -834,8 +834,8 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
 // --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
 // report's columns, so they must be the page's own SLUG table, and their keys must hold every item.
 for (const m of REGISTRY.filter((x) => x.levels)) {
-  const src = read(`public${m.url}shell.js`);
-  const page = [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d)/g)].map((x) => `${x[2]}|${x[1]}`).sort();
+  const src = read(['shell.js', 'js/site.js'].map((f) => `public${m.url}${f}`).find((f) => fs.existsSync(path.join(root, f))) || `public${m.url}shell.js`);
+  const page = [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d+)/g)].map((x) => `${x[2]}|${x[1]}`).sort();
   const reg = m.levels.map((l) => `${l.key}|${l.slug}`).sort();
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': levels [${reg}] are not the page's SLUG [${page}]`);
   for (const l of m.levels) if (!l.name) fail(`registry '${m.id}': level ${l.key} needs a name`);
@@ -1001,7 +1001,7 @@ try {
     }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
       // The page's own site.js may hold the call (The Whole Computer, AA-220).
-      const siteJs = path.join('public', m.url, 'site.js');
+      const siteJs = ['site.js', 'js/site.js'].map((f) => path.join('public', m.url, f)).find((f) => fs.existsSync(path.join(root, f))) || path.join('public', m.url, 'site.js');
       const init = ((read(path.join('public', m.url, 'index.html')) + (fs.existsSync(path.join(root, siteJs)) ? read(siteJs) : '')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
       const mod = (init.match(/module:\s*'([^']+)'/) || [])[1];
       const st = (init.match(/stream:\s*'([^']+)'/) || [])[1];

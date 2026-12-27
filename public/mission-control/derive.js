@@ -1919,7 +1919,8 @@ export function drillSim(sim, students = []) {
 /* A LESSON PLAYED BY LEVEL (AA-220): the registry's `levels`, in the order a teacher reads them, and what one student has
    in each. The page saves it in its own module_progress (docs/data-dictionary.md): `done` { level: 'A of N' | 'Q' } and `q`
    { level: 1 | 0 }. 'Q' is a sticker from the quick check: the student knew it, but the level is not finished, so it never
-   shows as one. Returns null for a lesson with no levels. */
+   shows as one. Returns null for a lesson with no levels. In Math with Jodi (AA-227, `levelsCount: 'lessons'`) A of N is lessons
+   with a finished practice set, and there is no quick check. */
 export const QUICK_CHECK = 'quick-check';
 export function levelsOf(student, sim) {
     if (!sim || !Array.isArray(sim.levels)) return null;
@@ -2159,7 +2160,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         // A Skills Lab (AA-166): its report counts each on-your-own item.
         // So does a sim whose items name catalog skills (AA-216).
         ...(entry.shelf || (entry.type === 'sim' && isRoundItems(entry.items)) ? { items: entry.items || null, present: entry.present === true } : {}),
-        ...(Array.isArray(entry.levels) ? { levels: entry.levels } : {}),
+        ...(Array.isArray(entry.levels) ? { levels: entry.levels, levelsCount: entry.levelsCount || 'skills' } : {}),
     };
 }
 

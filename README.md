@@ -54,7 +54,7 @@ public/
   goodblocks/                                      # aico-pilot, airport-navigator, cogat-logic-lab,
                                                     # cogat-verbal-practice, digital-asset-defense,
                                                     # testing, your-digital-identity
-  jsh/                                             # finding-yourself, rage-revenue
+  jsh/                                             # finding-yourself, rage-revenue, math-with-jodi/ (73 lessons, docs/math-with-jodi.md)
   simulations/                                     # Simulations hub (cards from data/simulations.json) + watercycle/, seasons/, wolves-and-deer/, snowball/, the-dig/, what-did-you-just-tell-it/, the-whole-computer/
   404.html, privacy.html, terms.html, favicon.png
 ```

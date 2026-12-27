@@ -221,13 +221,26 @@ export const ARTICLES = [
         id: 'skills-labs', who: 'teacher', group: 'Your class', read: '20-second read',
         title: 'What a Skills Lab is, and how to use one',
         steps: [
-            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level (our estimate).',
+            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level (our estimate). **Math with Jodi** is there too, and has its own article.',
             'Find them on **Home**, in the **Skills Labs** row, or in **Labs**. Press **Assign…** like anything else.',
             'Students practice in one story, then try a new story on their own. Finished levels and badges are there when they come back.',
             'To see results, open **Class**, then **Reports**, then **Skills Labs**. It shows how many got each part right on the first try, on their own.',
         ],
         tip: 'to teach one to the whole class, open it and press **Present mode**. Nothing you do there is saved.',
         words: 'skills lab start it plan it finish it dominoes levels executive function getting things done organize make the call balloon decisions decide choices',
+    },
+    {
+        id: 'math-with-jodi', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Find one math skill with Math with Jodi',
+        steps: [
+            'Open **Math with Jodi** from **Labs**. Type a skill in the search box, like factors or percent, and open the lesson. Nothing is locked.',
+            'To send that one lesson to a student, press **Copy the link to this lesson** and paste it wherever your class gets its work. No sign-in is needed.',
+            'To teach the whole class, press **Teach it together**. It runs on the board with raised hands. We think it takes about 10 minutes.',
+            'For paper, press **Paper sheet**, then **Download this sheet**. The answer key prints with it.',
+            'See something wrong? Press the flag at the top of any question and pick what looks off. It sends us that exact question, with no name and nothing typed.',
+        ],
+        tip: '**Assign…** gives the class all of Math with Jodi. In **Class**, then **Reports**, then **Skills Labs**, you see how many lessons each student practiced in each level.',
+        words: 'math practice skill fractions decimals percent ratios equations slope factors multiply divide integers geometry worksheet printable paper answer key one student stuck wrong question report flag link board whole class grade 3 4 5 6 7 8',
     },
     {
         id: 'whole-computer', who: 'teacher', group: 'Your class', read: '30-second read',
