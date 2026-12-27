@@ -24,6 +24,7 @@ import {
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, drillFor, weekForClass,
     skillSplits, reteachFirst, gradedFirstPass, skillTotalsOnly, SKILL_MIN_STUDENTS, SKILL_RETEACH_BELOW,
 } from '../public/mission-control/derive.js';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 
@@ -2275,3 +2276,10 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
         }
     });
 }
+
+// The page's own script is loaded by no unit test, so a typo in it would reach every teacher (AA-267).
+test('teacher.js parses', () => {
+    const src = readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url));
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: src, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+});

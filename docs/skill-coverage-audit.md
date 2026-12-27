@@ -63,7 +63,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event`, ✅ `es.register.tu-usted`, ✅ `es.verb.conditional`, ✅ `es.verb.subjunctive.unknown` (all 5 Puertas) | D ✅ AA-145 |
 | 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ✅ `es.culture.ar.vos`, ✅ `es.verb.past.meaning-change`, ✅ `es.grammar.past.background-event` (5 Puertas; Embarque and Aduana slot by slot, same skills) | D ✅ AA-145 |
 | 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article`, `es.adj.color`, `es.number.1-10` (all 4 stops; AA-267: `puerta:5`, `6`, `3`, `4`) | D ✅ AA-145 |
-| 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 Puertas) | D ✅ AA-145 |
+| 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 stops; V2 since AA-267) | D ✅ AA-145 |
 | 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ✅ `es.grammar.tener-que`, ✅ `es.grammar.hay`, ✅ `es.time.day-parts`; reused `es.listen.question-words`, `es.adj.size`, `es.adj.color` (all 9 graded stops) | D ✅ AA-145 |
 | 34–36 | Estampas · Heredia N1–N3 | story · Español | ✅ | Proves | ✅ tagged (AA-115/118); `es.verb.present.3p` has no item yet | done |
 | 37 | Water Cycle | sim | ❌ steps only | Practices | science skills to write (NGSS) | parked |
@@ -324,7 +324,7 @@ Keys: `docs/skills.md`, "Historias". 9 new skills, 6 reused. Few, clear skills: 
 | El amanecer | `part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer` | c7: Vamos a ver el amanecer. ¿Cuándo es el amanecer? | `es.time.day-parts` | new |
 
 The seats' calls, one line each:
-- **La Habana → `es.grammar.ser-estar` only.** All four Puertas are the same ability ¿Ser o estar? proves (it plays La Habana's own clips); a second ser/estar skill would split one history in two.
+- **La Habana → `es.grammar.ser-estar` only.** All its stops, in both versions, are the same ability ¿Ser o estar? proves (it plays La Habana's own clips); a second ser/estar skill would split one history in two.
 - **La selva reuses the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
 - **El Mundial's Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
 - **El Viaje Puerta 1** (facturaba: what was going on when the gate changed) is the same ability as El Mundial's Puerta 3, so one skill, two stories.

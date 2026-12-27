@@ -9,7 +9,7 @@
 // them to 4 classes, 45 students and every module type. It is shaped so Learning's table reads
 // like the live one on 2026-12-18:
 //   The Dig 28 learners / 19 finished / drop at step 5 / 4.8 stars from 18
-//   La Habana 15 / 8 / drop at step 13 (5)        Where rain comes from 9 / 3 / drop at step 1 (3)
+//   La Habana 15 / 8 / drop at step 5 (5)        Where rain comes from 9 / 3 / drop at step 1 (3)
 //   Take the Bait 8 / 0 / Level 3                 Digital Decisions Challenge 15 / 3, median < 1 min
 //   El Mundial 15 / 13, median 28 min
 //
@@ -88,10 +88,10 @@ export function buildSeed(NOW = SEED_NOW) {
 
     // LA HABANA: 15 learners, 8 finished, 5 stopped at step 13; mastery by firstTryPuertas.
     const hab = [...inClass('OAK314'), ...inClass('RIV3RA').slice(0, 6)];
-    const habStops = [13, 13, 13, 13, 13, 4, 9];
+    const habStops = [5, 5, 5, 5, 5, 2, 4];
     hab.forEach((s, k) => {
-        if (k < 8) play(s, 'la-habana', { daysAgo: days(k + 3), done: true, minutes: 24 + (k % 6) * 2, score: { firstTryPuertas: [4, 3, 2, 4, 3, 1, 4, 2][k] } });
-        else play(s, 'la-habana', { daysAgo: days(k + 3), step: habStops[k - 8], done: false, minutes: 4 + habStops[k - 8] * 1.6 });
+        if (k < 8) play(s, 'la-habana', { daysAgo: days(k + 3), done: true, minutes: 13 + (k % 6), score: { firstTryPuertas: [4, 3, 2, 4, 3, 1, 4, 2][k] } });
+        else play(s, 'la-habana', { daysAgo: days(k + 3), step: habStops[k - 8], done: false, minutes: 3 + habStops[k - 8] * 2 });
         if (k < 5) rate(s, 'la-habana', [5, 4, 5, 3, 5][k], NOW - days(k + 3) * DAY);
     });
 

@@ -29,6 +29,11 @@ on:
       - 'tests/rwr-live-walk.test.mjs'
       - 'tests/tell-it-walk.test.mjs'
       - 'tests/tell-it-live-walk.test.mjs'
+      - 'tests/la-habana-walk.test.mjs'
+      - 'public/espanol/la-habana/**'
+      - 'public/js/story-tracking.js'
+      - 'public/mission-control/espanol-report.js'
+      - 'public/mission-control/teacher.js'
       - 'tests/helpers/tell-it-play.mjs'
       - 'tests/helpers/live-walk.mjs'
       - 'tests/helpers/lab-walk.mjs'
@@ -42,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk]
+        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk, la-habana-walk]
         include:
           - { lesson: rwr-live, lab: reading-the-room }
           - { lesson: rwr-live, lab: conflict-has-a-winner }

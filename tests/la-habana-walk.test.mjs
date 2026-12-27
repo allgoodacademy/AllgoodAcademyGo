@@ -13,6 +13,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { skip, setUp, tearDown, base, db, APP, LAPTOP, PHONE, RUN, D, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots, nameless, boardEnd } from './helpers/live-walk.mjs';
+import { play } from './helpers/la-habana-play.mjs';
 
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
@@ -23,27 +24,6 @@ const events = async (uid) => (await db.collection(`artifacts/${APP}/events`).wh
 const choices = async (uid) => (await events(uid)).filter((e) => e.event === 'choice').sort((a, b) => a.clientTs - b.clientTs).map((e) => e.meta);
 const open = async (d) => { await d.page.goto(`${base}${URL_}`); await d.page.waitForSelector('#b-start'); await d.page.waitForFunction(() => window.LaHabana.PL.ready, null, { timeout: 30000 }); };
 
-/* Plays on until `stop(state)` says so: every line skipped, every question answered. pick(stopName) → 0 (estar) or 1. */
-async function play(page, { pick = () => 0, until: stop = (s) => s === 'end' } = {}) {
-    for (const t0 = Date.now(); Date.now() - t0 < 150000;) {
-        const s = await page.evaluate(() => {
-            const q = (x) => document.querySelector(x), v = (e) => e && !e.hidden && e.getClientRects().length;
-            if (v(q('.card.end'))) return 'end';
-            if (v(q('.lens .go'))) return 'go:.lens .go';
-            if (q('.panel .fb.ok, .panel .fb.no')) return 'go:.panel .go';
-            if (q('.chip .go')) return 'go:.chip .go';
-            if (q('.panel .opt:not([disabled])')) return q('.want') ? `stop:${q('.panel .q').textContent}` : 'pick';
-            if (q('.chip') && q('.hot:not(.found)')) return 'go:.hot:not(.found)';
-            window.LaHabana.skipTo(); return 'film';
-        });
-        const at = await page.evaluate(() => (document.querySelector('.lr-step b') || { textContent: '' }).textContent);
-        if (stop(s, at)) return s;
-        if (s.startsWith('go:')) await page.evaluate((x) => { const e = document.querySelector(x); if (e) e.click(); }, s.slice(3));
-        else if (s.startsWith('stop:') || s === 'pick') await page.evaluate((k) => { const e = document.querySelector(`.panel .opt[data-k="${k}"]:not([disabled])`); if (e) e.click(); }, s === 'pick' ? 0 : pick(s.slice(5)));
-        await page.waitForTimeout(60);
-    }
-    assert.fail(`the story never got there: ${await page.evaluate(() => document.getElementById('stage').innerText.slice(0, 200))}`);
-}
 const oldAnswers = { done: { 1: 1, 2: 0, 3: 1, 4: 1 }, conf: {}, path: { f1: 'carro' } };
 const oldChecks = { v: 1, form: 'A', emb: [1, 0, 0, 1], adu: [1, 1, 1, 1], tr: [1, 1], embDone: true, aduDone: true, trDone: true };
 /* What the first version left behind for a student: their place, their answers and, if finished, their score. */
@@ -101,7 +81,23 @@ test('a new student, the first version finished, the first version halfway: each
     await open(half); assert.match(await half.page.textContent('#b-start'), /Seguir: Capítulo 3/); await axe(half.page, 'the opening, coming back');
     await half.page.click('#b-start'); await half.page.waitForFunction(() => /^3/.test(document.querySelector('.lr-step b').textContent));
 
-    // The teacher, in Mission Control.
+    // The teacher, in Mission Control: the class report, then each student's own.
+    const t = T.page; await t.goto(`${base}/#reports`); await t.reload();
+    await t.locator('[data-rtab="espanol"]').click({ timeout: 20000 }); await t.click('#rpanel [data-drill="la-habana"]');
+    await t.waitForFunction(() => /La cena/.test(document.querySelector('#pane-reports').innerText), null, { timeout: 20000 });
+    const says = (await t.innerText('#pane-reports')).replace(/\s+/g, ' ');
+    const row = (k) => new RegExp(`${k.name} (.*?)(?=Nick-|1 student hasn)`).exec(says)[1];
+    assert.match(says, /2 of 3 finished 3 of 3 opened it/);
+    assert.match(row(neu), /^Yes 4 of 4 stops on the first try 4 of 4 → 4 of 4/);
+    assert.match(row(fin), /^Yes 3 of 4 Puertas on the first try 2 of 4 → 4 of 4/, 'the first version\'s result, though they missed every stop of the new one since');
+    assert.match(row(half), /^Not yet/);
+    // The two versions are two reports, each with its own words. The new slot 2 is dinner; the old one was rica.
+    const [now, first] = says.split('· first version From the first version');
+    assert.match(now, /listo\/lista for dinner and for a person.*Embarque \(before\) 1 of 1/s); assert.doesNotMatch(now, /rico\/rica/);
+    assert.match(first, /rico\/rica: tasty \(estar\) vs\. rich \(ser\) · Puerta 2 Embarque \(before\) 0 of 1 Aduana \(after\) 1 of 1/);
+    assert.match(says, /EL MANGO · .*First version: each Puerta, hardest first 1 student played the first version.*PUERTA 2 · ESTÁ RICA/s);
+    assert.match(says, /Just for fun: the paths they picked/, 'the old fork still shows');
+    await shot(t, 'mc-report'); await axe(t, 'the report, two versions');
     for (const x of [neu, fin, half, T]) assert.deepEqual(x.errors, []);
     await Promise.all([T, neu, fin, half].map((x) => x.ctx.close()));
 });

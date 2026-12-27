@@ -193,7 +193,8 @@ they are ready). What each records:
 - `module_progress/{el-viaje|el-mundial|la-selva|la-habana}`: `{ v, finished, state }`, `state` a JSON string of
   the Puertas and paths so far, for resume (La selva has no resume yet; it also writes its
   Embarque → Aduana `checks` there itself, three picture taps each, instead of /js/espanol-checks.js;
-  La Habana does the same with four picture taps each, plus `tr` / `trDone` for its two transfer sentences).
+  La Habana does the same with four picture taps each, plus `tr` / `trDone` for its two transfer sentences; since
+  AA-267 its row and its `checks` carry `v: 2`, and what the first version saved stays beside it under `v1`).
 - custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `present_mode` (`{on}`, a teacher switched Present mode on; it replaced `class_mode`
   in AA-60 VS3), `class_vote` (`{gate}` only), `resume`, `ev_audio_play` and a few more. None carries a name or typed text.
 

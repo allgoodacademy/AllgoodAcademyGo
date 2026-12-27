@@ -2508,7 +2508,7 @@ function drillStoryHtml(it, who) {
         <p class="eprompt" lang="es">${esc(p.prompt)}</p>${p.ask ? `<p class="sub" lang="es">${esc(p.ask)}</p>` : ''}
         ${p.answered
             ? `<p class="sub">${p.right} of ${p.answered} got it on the first try${p.showPercent ? ` (${p.rate}%)` : ''}.${p.blanks.length > 1 ? ' Each blank is shown on its own.' : ''}</p>${p.blanks.map((b) => blankHtml(b, p.showPercent)).join('')}`
-            : '<p class="empty">Nobody has reached this ${d.unit === 'Puertas' ? 'Puerta' : 'stop'} yet.</p>'}</div>`).join('');
+            : `<p class="empty">Nobody has reached this ${d.unit === 'Puertas' ? 'Puerta' : 'stop'} yet.</p>`}</div>`).join('');
     const old = d.older;
     const first = old ? `<h3 class="rh">First version: each Puerta, hardest first</h3><p class="sub">${plural(old.played, 'student')} played the first version of this story. ${FIRST_VERSION}</p>${cardsOf(old)}${forksOf(old)}` : '';
     return head + reteach + growth + `<h3 class="rh">Each ${d.unit === 'Puertas' ? 'Puerta' : 'stop'}, hardest first</h3>${d.firstVersion ? `<p class="sub">${FIRST_VERSION}</p>` : ''}` + cardsOf(d) + first + studentsHtml(it, who, cfg) + forksOf(d) + presented;
