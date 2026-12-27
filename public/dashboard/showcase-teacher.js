@@ -58,7 +58,7 @@ function whoLine(w) {
     return `${who}${w.due ? ` · ${dueLabel(w.due).replace(/^Due/, 'due')}` : ''}`;
 }
 function guideOf(i) {
-    const gid = GUIDE_FOR_ITEM[i.id] || ((i.type === 'lab' || i.type === 'challenge') ? i.pack : i.id);
+    const gid = GUIDE_FOR_ITEM[i.id] || ((i.type === 'lab' || i.type === 'challenge') ? i.pack : gameOf(i));
     return GUIDES.find((g) => g.id === gid && hasGuide(g)) || null;
 }
 // AN ESTAMPA (AA-118) is assigned as its niveles: "Assign all 3 levels" writes each nivel's id
@@ -70,6 +70,11 @@ function who(i) {
     const t = T();
     if (!t || !i) return null;
     const ids = nivIds(i);
+    if (i.type === 'your-move') {
+        const w = t.whoFor(i.game || i.id);
+        // `has`: what is assigned now ('' the whole game, or a level's slug), whichever tile she opened.
+        return w && { ...w, has: w.assigned ? w.mode || '' : null, assigned: w.assigned && (i.level ? !w.mode || w.mode === i.level : !w.mode) };
+    }
     if (!ids) return t.whoFor(i.id);
     const ws = ids.map((id) => t.whoFor(id)).filter(Boolean);
     if (!ws.length) return null;
@@ -78,19 +83,26 @@ function who(i) {
 }
 async function assignItem(i, opts) {
     const ids = nivIds(i);
-    if (!ids) return T().assign(i.id, opts);
+    if (!ids) return T().assign(gameOf(i), opts);
     for (const id of ids) await T().assign(id, opts);
     return undefined;
 }
 // Class progress and reports stay per nivel (ES2 brings the Estampa's own): its first nivel stands in.
-const firstId = (i) => (nivIds(i) ? nivIds(i)[0] : i.id);
+const firstId = (i) => (nivIds(i) ? nivIds(i)[0] : gameOf(i));
+// YOUR MOVE (AA-262): a level's tile belongs to one lesson, and that lesson is what is assigned, with the level beside it
+// (setItemAssignment's `mode`). gameOf(): the id Mission Control knows. shownAs(): the item for what is assigned now.
+function gameOf(i) { return i.game || i.id; }
+function shownAs(i) {
+    const w = i.type === 'your-move' && !i.level ? T() && T().whoFor(i.id) : null;
+    return (w && w.assigned && w.mode && C.BY().get(`${i.id}:${w.mode}`)) || i;
+}
 function presentHref(i) {
     if (i.type === 'estampa') {
         const nv = i.niveles[0];
         const t = T();
         return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
     }
-    if (i.type === 'sim' || i.type === 'skill-lab') return i.src && i.src.present ? `${i.url}#present` : '';
+    if (i.type === 'sim' || i.type === 'skill-lab' || i.type === 'your-move') return i.src && i.src.present ? `${i.url}#present` : '';
     // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Present mode on
     // (#present, as on the sims; AA-60 VS2). The page turns it on for a teacher account only.
     if (i.type === 'game') return i.src && i.src.present ? `${i.url}#present` : '';
@@ -196,7 +208,7 @@ export function renderHero() {
         ? `<b class="sc-wfm">Worth five minutes tomorrow:</b> <span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.text)}</span> <span class="sc-faint">(<span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.name)}</span>)</span>`
         : (n ? 'Once students answer, the choice most of them missed shows here, ready to talk through.'
             : 'Put the code on the board. Students go to allgoodacademy.com/join and type it. No accounts.');
-    const rows = C.dedupe(ids).slice(0, 4).map((i) => {
+    const rows = C.dedupe(ids).map(shownAs).slice(0, 4).map((i) => {
         const id = firstId(i);
         const p = t.progress(id);
         const w = who(i);
@@ -223,7 +235,7 @@ export function tileMeta(i) {
     const t = T();
     const w = who(i);
     if (!t || !w || !w.assigned || i.type === 'estampa') return '';
-    const p = t.progress(i.id);
+    const p = t.progress(gameOf(i));
     return `${p.done} of ${p.n} ${p.verb}`;
 }
 // The pop-up's skills section: "Skills it teaches", or "How <class> is doing" when it is assigned.
@@ -247,7 +259,7 @@ export function homeRows() {
     let out = '';
     if (t) {
         const opts = {};
-        const assigned = C.dedupe(t.assignedIds());
+        const assigned = C.dedupe(t.assignedIds()).map(shownAs);
         assigned.forEach((i) => { const w = who(i); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
         // AA-134: "<class> is working on" (the class's focus skills), drawn by /dashboard/focus.js.
         if (window.AAFocus) out += window.AAFocus.stripHtml();
@@ -259,9 +271,10 @@ export function homeRows() {
                 <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc([s.labels.join(' and '), s.reason].filter(Boolean).join(': '))}</small></span></button>`).join('')}</div></section>`;
         }
     }
-    out += C.row('Ready to project', C.ITEMS().filter(presentable), { note: 'Present mode for the whole class', wide: true });
+    out += C.row('Ready to project', C.ITEMS().filter((i) => presentable(i) && !(i.n > 1)), { note: 'Present mode for the whole class', wide: true });
     for (const p of d.packs) out += C.row(p.name, C.packItems(p.id), { note: 'Lab Pack', all: 'labs' });
     out += C.skillLabsRow({ all: 'labs' });
+    out += C.yourMoveRow();
     out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
@@ -342,10 +355,10 @@ export function detailAfter(i) {
     const w = who(i);
     // An Estampa's class view (first-try right, by skill) comes with ES2: no class line here yet.
     if (w && w.assigned && i.type !== 'estampa') {
-        const p = t.progress(i.id);
+        const p = t.progress(gameOf(i));
         const pct = p.n ? Math.round((p.done / p.n) * 100) : 0;
         out += `<div class="sc-tclass"><div class="grow"><small>${esc(t.className)} · ${p.done} of ${p.n} ${p.verb}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></div>
-            <button class="sc-mini" type="button" data-t="report" data-tid="${esc(i.id)}">Open report<span class="sr">: ${esc(i.name)}</span></button></div>`;
+            <button class="sc-mini" type="button" data-t="report" data-tid="${esc(gameOf(i))}">Open report<span class="sr">: ${esc(i.name)}</span></button></div>`;
     }
     if (t && t.readOnly) out += '<p class="sc-tnote">This class is read-only, so its assignments can\'t change until you renew Pro.</p>';
     // Share to Google Classroom (AA-136): a signed-in teacher with a class, never a preview.
@@ -400,13 +413,14 @@ export const openAssign = (id) => openSheet(id, $('sc-detail').querySelector('[d
 function openSheet(id, opener) {
     const t = T();
     if (!t || t.readOnly) return;
-    const w = who(C.BY().get(id));
+    const i = C.BY().get(id);
+    const w = who(i);
     if (!w) return;
     // From the banner, the picked students are added to whoever already has it; an item the
     // whole class has stays whole-class (it already reaches them).
-    const some = w.assigned ? !w.whole : !!FOR;
-    const had = w.assigned && !w.whole ? w.uids : [];
-    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', use: w.mode || 'answer', err: '', busy: false, saved: '' };
+    const some = w.assigned || w.has != null ? !w.whole : !!FOR;
+    const had = (w.assigned || w.has != null) && !w.whole ? w.uids : [];
+    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', use: i.type === 'your-move' ? (w.assigned ? w.has : i.level || '') : w.mode || 'answer', err: '', busy: false, saved: '' };
     sheetOpener = opener || document.activeElement;
     const dlg = $('sc-assign');
     drawSheet();
@@ -452,6 +466,11 @@ function drawSheet(focusSel) {
           ${VIDEO_USE.map(([v, b, sm]) => `<button class="sc-opt" type="button" aria-pressed="${AS.use === v}" data-asuse="${v}"><b>${esc(b)}</b><small>${esc(sm)}</small></button>`).join('')}
         </div>
       </fieldset>` : ''}
+      ${i.type === 'your-move' ? `<fieldset><legend>What should they play?</legend>
+        <div class="sc-chips sc-duechips">
+          ${[['', 'The whole game'], ...levelsIn(i).map((l) => [l.slug, `Level ${l.key}: ${l.name}`])].map(([v, b]) => `<button class="sc-chip" type="button" aria-pressed="${AS.use === v}" data-asuse="${v}">${esc(b)}</button>`).join('')}
+        </div>${w.has != null && w.has !== AS.use ? `<p class="sc-faint sc-asnote">This takes the place of what's assigned now: ${esc(playName(i, w.has))}.</p>` : ''}
+      </fieldset>` : ''}
       <fieldset><legend>Due <span class="sc-faint">(optional)</span></legend>
         <div class="sc-chips sc-duechips">
           <button class="sc-chip" type="button" data-asdue="" aria-pressed="${!AS.due}">No due date</button>
@@ -462,8 +481,8 @@ function drawSheet(focusSel) {
       <p class="sc-faint sc-asnote">It shows on their Home under "From ${esc(t.teacherName || 'your teacher')}." Students only see their own assignments.</p>
       ${AS.err ? `<p class="sc-aserr" role="alert">${esc(AS.err)}</p>` : ''}
     </div>
-    <div class="sc-sheet-f">${w.assigned ? `<button class="sc-btn ghost" type="button" data-asremove${AS.busy ? ' disabled' : ''}>Remove assignment</button>` : '<span></span>'}
-      <button class="sc-btn go" type="button" data-asdone${n && !AS.busy ? '' : ' disabled'}>${w.assigned ? 'Save' : 'Assign'} to ${esc(target)}</button></div>`;
+    <div class="sc-sheet-f">${w.assigned || w.has != null ? `<button class="sc-btn ghost" type="button" data-asremove${AS.busy ? ' disabled' : ''}>Remove assignment</button>` : '<span></span>'}
+      <button class="sc-btn go" type="button" data-asdone${n && !AS.busy ? '' : ' disabled'}>${w.assigned || w.has != null ? 'Save' : 'Assign'} to ${esc(target)}</button></div>`;
     if (focusSel) { const el = dlg.querySelector(focusSel); if (el) el.focus(); }
 }
 // AFTER A SUCCESSFUL ASSIGN (AA-136, GC1): the sheet says it's done and offers the one next
@@ -544,6 +563,12 @@ async function gcCopy(t, box, id, url, body) {
     else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
 }
 
+// Your Move (AA-262): its levels, and the words for one of them or all of it.
+const levelsIn = (i) => (C.BY().get(gameOf(i)) || {}).levels || [];
+function playName(i, slug) {
+    const l = levelsIn(i).find((x) => x.slug === slug);
+    return `Your Move: ${l ? l.name : 'the whole game'}`;
+}
 // A video's "How should students use it?" (AA-129). Answer to finish is the default.
 const VIDEO_USE = [
     ['answer', 'Answer to finish', 'The video stops at each question. Students answer to keep going.'],
@@ -564,10 +589,11 @@ async function saveSheet(remove) {
     mine.busy = true; mine.err = '';
     drawSheet();
     try {
-        await assignItem(i, { whole, uids, due: remove ? '' : mine.due, ...(i.type === 'video' ? { mode: mine.use } : {}) });
+        await assignItem(i, { whole, uids, due: remove ? '' : mine.due, ...(i.type === 'video' || i.type === 'your-move' ? { mode: mine.use } : {}) });
         const due = !remove && isDueDay(mine.due) ? ` · ${dueLabel(mine.due).replace(/^Due/, 'due')}` : '';
         const whom = whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'));
-        const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whom}${due}.`;
+        const nm = i.type === 'your-move' ? playName(i, remove ? '' : mine.use) : i.name;
+        const msg = remove ? `${nm} is no longer assigned.` : `${nm} assigned to ${whom}${due}.`;
         FOR = null;
         $('sc-asbanner').hidden = true;
         if (remove) {
@@ -575,7 +601,7 @@ async function saveSheet(remove) {
         } else {
             // AA-136: the sheet stays open on "Assigned", with Also post it in Google Classroom.
             mine.busy = false;
-            mine.saved = `Assigned to ${whom}${due}.`;
+            mine.saved = i.type === 'your-move' ? msg : `Assigned to ${whom}${due}.`;
             if (open()) drawSheet();
         }
         t.toast(msg);
@@ -653,7 +679,7 @@ function sheetClick(t) {
     const T_ = T();
     if (t.dataset.asclose !== undefined) { $('sc-assign').close(); return true; }
     if (t.dataset.asmode) { AS.mode = t.dataset.asmode; AS.err = ''; drawSheet(`[data-asmode="${AS.mode}"]`); return true; }
-    if (t.dataset.asuse) { AS.use = t.dataset.asuse; drawSheet(`[data-asuse="${AS.use}"]`); return true; }
+    if (t.dataset.asuse !== undefined) { AS.use = t.dataset.asuse; drawSheet(`[data-asuse="${AS.use}"]`); return true; }
     if (t.dataset.aspick !== undefined) {
         const k = t.dataset.aspick;
         if (k === 'clear') AS.picks.clear();

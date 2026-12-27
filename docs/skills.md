@@ -167,3 +167,11 @@ A skill missed in a lesson gets one new question on a later day. The rules are `
 | Español | `es.*` | `#B0773A` / `#8B5A2B` | travel |
 
 A new prefix needs a row here and in `AREAS` (`skill-badges-core.js`); `tests/skill-badges.test.mjs` fails while any catalog skill has no area.
+
+## A game played by level (AA-262)
+
+Your Move has 10 `items`, keyed `l<level>-<item>` (`"l2-price"`), over 7 skills. Each has a `label` (a teacher's report uses it), its `level`, and sometimes `teach`: the round that teaches the skill ("Level 1, Round 2"), which the Skills card names as the place to reteach instead of the round that checks it.
+
+- **What counts:** the first try ever, right or wrong, in Round 4 of each level, Level 3 Round 1 (know or guess) and Level 5 Round 3 (news or noise).
+- **What never counts, and is never sent:** which move a student plays, which dream they pick, the day they guess, taking a move back, and every round with help.
+- **A hidden lesson makes no skill earnable** (`modulesBySkill`, `public/js/skill-badges-core.js`), and a skill only a hidden lesson teaches is left out of search.

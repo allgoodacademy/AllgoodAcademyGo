@@ -287,7 +287,7 @@ const checkThumb = (m) => {
   // An SVG loaded through <img> renders only with its namespace.
   if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
 };
-for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) checkThumb(m);
+for (const m of REGISTRY.filter((x) => x.url && !x.retired && (!x.hidden || x.type === 'sim'))) checkThumb(m);
 for (const m of REGISTRY) if (m.tilePicture !== undefined && (m.tilePicture !== true || !m.thumb || !['lab', 'challenge', 'game'].includes(m.type))) fail(`registry: "${m.id}" tilePicture must be true, on a lab, Challenge or game with a thumb, or absent`);
 // teacher (AID1, 2026-12-12): optional teacher facts { objective, grades, cases, note (string
 // or null), standards }. The dashboard product page shows them in teacher view only, in place
@@ -674,6 +674,7 @@ const HIDDEN_SURFACES = [
   // rendered shared footer (nav/footer.js), so this covers the footer too.
   ['public/jsh/index.html', 'the Labs page (/jsh/) or the shared footer'],
   ['public/espanol/index.html', 'the Español hub'],
+  ['public/simulations/index.html', 'the Simulations hub'],
 ];
 // The nav and footer definitions themselves: Pattern Lab (both its pages) stays out of
 // LINKS and the footer's COLUMNS, whatever is hidden in the registry (AA-42 kept it one-way).
@@ -683,6 +684,13 @@ const HIDDEN_SURFACES = [
   const hrefs = [...LINKS.map(l => l.href('about')), ...COLUMNS.flatMap(c => c.links.map(l => l[1]))];
   for (const h of hrefs) if (/pattern-lab/.test(h)) fail(`nav/nav.js or nav/footer.js: links ${h}. Pattern Lab is hidden and one-way: the site never links to it.`);
 }
+// A hidden lesson's Help article waits with it (AA-262). scripts/lesson-switch.mjs opens or hides all its parts in one step.
+for (const p of require('./lib/lesson-switch').disagreements(root, REGISTRY)) fail(p);
+for (const m of REGISTRY.filter((x) => x.levels && x.assignByLevel)) for (const l of m.levels) {
+  if (!(Number(l.minutes) > 0) || !l.blurb) fail(`registry '${m.id}': level ${l.key} needs \`minutes\` and a \`blurb\`: it has a tile of its own`);
+  checkThumb({ ...m, id: `${m.id}-${l.slug}`, name: l.name, thumb: l.thumb });
+}
+for (const m of REGISTRY.filter((x) => x.assignByLevel !== undefined)) if (m.assignByLevel !== true || m.type !== 'sim' || !Array.isArray(m.levels)) fail(`registry: "${m.id}" assignByLevel must be true, on a sim with \`levels\`, or absent`);
 for (const h of HIDDEN) {
   if (!h.url) continue;
   for (const [file, what] of HIDDEN_SURFACES) {
@@ -701,8 +709,8 @@ for (const h of HIDDEN) {
   }
   // A hidden module has no Insider course, so nothing above checks its Telemetry stream.
   // Say out loud that it writes to a separate reporting population, and that Insider knows.
-  const own = path.join('public', h.url, 'shell.js');   // a sim may hold the call there (AA-255)
-  const page = read(path.join('public', h.url, 'index.html')) + (fs.existsSync(path.join(root, own)) ? read(own) : '');
+  const own = ['site.js', 'shell.js'].map((f) => path.join('public', h.url, f)).find((f) => fs.existsSync(path.join(root, f))) || '';   // a sim may hold the call in its own script (AA-255, AA-262)
+  const page = read(path.join('public', h.url, 'index.html')) + (own ? read(own) : '');
   const streamed = page.match(/Telemetry\.init\(\{[^)]*stream:\s*'([^']+)'/);
   if (!streamed) {
     fail(`public${h.url}index.html: hidden module "${h.id}" calls Telemetry.init without a \`stream\`, so its sessions land in the 'core' funnel population alongside the four games — the one thing hiding it is meant to prevent. Pass a stream (see the STREAMS note in public/js/telemetry.js).`);
@@ -845,8 +853,11 @@ for (const m of REGISTRY.filter((x) => x.type === 'sim' && !x.retired)) {
 // --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
 // report's columns, so they must be the page's own SLUG table, and their keys must hold every item.
 for (const m of REGISTRY.filter((x) => x.levels)) {
-  const src = read(`public${m.url}shell.js`);
-  const page = [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d)/g)].map((x) => `${x[2]}|${x[1]}`).sort();
+  // The Whole Computer keeps its table in shell.js; Your Move (AA-262) lists its slugs in order in site.js.
+  const has = (f) => fs.existsSync(path.join(root, 'public', m.url, f));
+  const src = has('shell.js') ? read(`public${m.url}shell.js`) : read(`public${m.url}site.js`);
+  const list = (src.match(/const SLUGS = \[([^\]]*)\]/) || [])[1];
+  const page = (list ? [...list.matchAll(/'([a-z-]+)'/g)].map((x, i) => `${i + 1}|${x[1]}`) : [...((src.match(/const SLUG=\{([^}]*)\}/) || [])[1] || '').matchAll(/'?([a-z-]+)'?:(\d)/g)].map((x) => `${x[2]}|${x[1]}`)).sort();
   const reg = m.levels.map((l) => `${l.key}|${l.slug}`).sort();
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': levels [${reg}] are not the page's SLUG [${page}]`);
   for (const l of m.levels) if (!l.name) fail(`registry '${m.id}': level ${l.key} needs a name`);
@@ -1009,9 +1020,9 @@ try {
   }
   // `shelf` (AA-166): a sim that shows on a shelf of its own instead of the Simulations surfaces.
   for (const m of REGISTRY.filter((x) => x.shelf !== undefined)) {
-    if (m.shelf !== 'skills-labs') fail(`registry: "${m.id}" shelf ${JSON.stringify(m.shelf)} is not a shelf (only "skills-labs")`);
+    if (!['skills-labs', 'your-move'].includes(m.shelf)) fail(`registry: "${m.id}" shelf ${JSON.stringify(m.shelf)} is not a shelf ("skills-labs" or "your-move")`);
     if (m.type !== 'sim') fail(`registry: "${m.id}" has a \`shelf\` but is type "${m.type}"; only a sim may carry one`);
-    if (m.url && !m.retired && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: the Skills Labs section has no card for "${m.id}" (${m.url})`);
+    if (m.shelf === 'skills-labs' && m.url && !m.retired && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: the Skills Labs section has no card for "${m.id}" (${m.url})`);
   }
   // Every simulation the site lists must be assignable.
   for (const row of simsList) {
@@ -1262,6 +1273,18 @@ const STANDARD_CODE = [
     try { page = read(path.join('public', m.url || '', 'index.html')); } catch (e) { fail(`${where}: no page at ${m.url}`); }
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: a sim's \`items\` must map an item id to { skill, level }`); continue; }
     for (const [key, it] of Object.entries(m.items)) {
+      // Your Move (AA-262): l<level>-<item>, each with the words a teacher's report uses. Its page sends every one.
+      if (m.shelf === 'your-move') {
+        const where2 = `${where}: Your Move item "${key}"`;
+        if (!/^l[1-5]-[a-z]+$/.test(key)) fail(`${where2} must be l<level>-<item>`);
+        if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where2} names no skills`); continue; }
+        for (const k of it.skills) if (!SK[k]) fail(`${where2} names skill "${k}", which is not in ${FILE}`);
+        if (it.level !== Number(key[1])) fail(`${where2} needs level ${key[1]} (got ${JSON.stringify(it.level)})`);
+        if (!it.label) fail(`${where2} needs a \`label\``);
+        if (it.teach !== undefined && !/^Level [1-5], Round [1-4]$/.test(it.teach)) fail(`${where2} \`teach\` must read "Level n, Round n"`);
+        if (!read(path.join('public', m.url, 'game.js')).includes(`'${key}'`)) fail(`${where2} is not one the page sends`);
+        continue;
+      }
       if (m.shelf) {
         if (!LAB_ITEM.test(key)) fail(`${where}: Skills Lab item "${key}" must be l<level>- and a move the page teaches (start, plan, finish; know, call, change)`);
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: Skills Lab item "${key}" names no skills`); continue; }
