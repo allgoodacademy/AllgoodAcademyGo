@@ -60,12 +60,12 @@ export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 // is set up. Until then the Pro panel keeps the honest "by hand" line; flip it the same day.
 export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
 
-/* THE TEACHER GUIDES TAB. One line per guide.
+/* THE TEACHER GUIDES. One line per guide; /for-teachers/hub-data.js puts each on its lesson's row (AA-261).
  *   kind         'Lab Pack' | 'Simulation' | 'Historia' | 'Sub plan' | 'Escape room' — the small label above the title
  *   tpt          'FREE', a price like '$4.95', or null when the guide is not on TPT yet
  *   tptUrl       its Teachers Pay Teachers listing (opens in a new tab)
  *   storagePath  for a PAID guide: the PDF in Firebase Storage. storage.rules lets only an
- *                active Pro teacher read it; Mission Control asks Storage for a download link
+ *                active Pro teacher read it; /js/guide-actions.js asks Storage for a download link
  *                when a Pro teacher clicks Download. On the free plan the tile shows
  *                "Included with Pro" and the TPT price instead. The PDFs are NOT in public/
  *                or anywhere in this (public) repo: upload them in the Firebase console

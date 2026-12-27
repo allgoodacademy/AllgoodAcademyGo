@@ -12,6 +12,19 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <!-- AA-182: keeps a rescue note's class for Mission Control and takes it out of the address, before GA. -->
 <script src="/js/code-link.js"></script>
+<!-- AA-261: the teacher guides moved to /for-teachers/. An old #guides link (emails, bookmarks) goes
+     there from here, before anything paints. A student's never did anything but show Home. -->
+<script>
+(function(){
+  function go(){
+    var student = false;
+    try { student = localStorage.getItem('ag_role') === 'student' && localStorage.getItem('ag_account') !== '1'; } catch (e) { /* storage blocked */ }
+    if (location.hash === '#guides' && !student) location.replace('/for-teachers/');
+  }
+  go();
+  addEventListener('hashchange', go);
+})();
+</script>
 <!-- THE WELCOME SCREEN (AA-45): decided here, before first paint, so the dashboard never
      flashes up first. It shows only on a device with no remembered role (ag_role) and no
      teacher account (ag_account), and only on a

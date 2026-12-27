@@ -16,7 +16,7 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 ## Steps
 
 - Student dashboard (/, the site root; old /dashboard/ links redirect there): Home's first row, **From your teacher**, is assigned work. The student's initial at the top right opens their menu: **My profile**, **My badges** (skill badges and milestone badges, one page), **Save my progress**, **Join a class**, **Help** and **Sign out on this device**.
-- Teacher dashboard: the same tabs, plus **Class**, which is Mission Control: **Overview** (with **Assign several**), **Students**, **Reports** and **Teacher guides**. The class pill at the top right switches classes and holds the code (**Copy**, **Show the code on screen**, **New class**, **Rename this class**, **Delete this class**). The teacher's avatar menu has **Teacher guides**, **Plan & billing** and **Sign out on this device**. Assigning starts from any item's page: **Assign…**.
+- Teacher dashboard: the same tabs, plus **Class**, which is Mission Control: **Overview** (with **Assign several**), **Students** and **Reports**. **For teachers** has every guide, playbook and lesson plan, the standards, and what's new. The class pill at the top right switches classes and holds the code (**Copy**, **Show the code on screen**, **New class**, **Rename this class**, **Delete this class**). The teacher's avatar menu has **Teaching guides** (the same page), **Plan & billing** and **Sign out on this device**. Assigning starts from any item's page: **Assign…**.
 - Top bar, everyone: the **?** button opens "Help on this page" (articles for the tab you're on, search, Show me tours). Teachers also get the speech-bubble button, Comms: messages from us, and **Write to the team**. Students don't have it.
 - Tours pause when you step away and resume when you come back. A teacher who taps **See it as a student** during the welcome tour is told to tap **Back to teacher view** to finish it, and the tour carries on from the same step. In the Assign sheet, the tour's card sits inside the sheet.
 - /mission-control/: teacher sign-in and first-class setup, then it sends the teacher to the dashboard's Class tab.
@@ -37,7 +37,7 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 Here's a quick map:
 - Students: allgoodacademy.com (join a class, find assignments, save progress). Their menu is under their initial at the top right.
 - Joining a class: allgoodacademy.com/join
-- Teachers: sign in with "Teacher sign in" at the top of the site. Mission Control, your teacher dashboard, is the Class tab (Overview, Students, Reports, Teacher guides) and your class pill at the top right, where your class code is.
+- Teachers: sign in with "Teacher sign in" at the top of the site. Mission Control, your teacher dashboard, is the Class tab (Overview, Students, Reports) and your class pill at the top right, where your class code is. Lesson plans and guides are under For teachers, in the bar at the top.
 - Lessons: Labs, Games, Simulations and Español, the tabs across the top of the dashboard (Lab Packs are also at allgoodacademy.com/jsh, and our Spanish stories at allgoodacademy.com/espanol)
 - Help: the ? at the top of the dashboard, or allgoodacademy.com/help
 

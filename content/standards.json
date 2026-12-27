@@ -1,0 +1,35 @@
+{
+  "_": "What /for-teachers/standards/ needs that no other file holds (AA-261). The codes themselves come from public/data/skills.json, through each module's items in modules-registry.json, and from public/data/simulations.json; scripts/build-for-teachers.js puts them together. Every module must land in exactly one place: a row, `casel`, `noneYet` or `held` (tests/for-teachers.test.mjs).",
+  "casel": {
+    "_": "The Room to Think labs have no item tags, so their CASEL competencies are named here. Moved from the table the For teachers page carried until AA-261.",
+    "ten-voices-one-source": ["CASEL Responsible Decision-Making", "CASEL Social Awareness"],
+    "the-question-decides-the-answer": ["CASEL Responsible Decision-Making"],
+    "where-you-say-it": ["CASEL Relationship Skills", "CASEL Social Awareness"],
+    "the-cost-of-later": ["CASEL Self-Management", "CASEL Responsible Decision-Making"]
+  },
+  "noneYet": ["pattern-lab"],
+  "held": {
+    "_": "Two of our own files name different standards, so the page shows no codes for these until one file is fixed. Delete the line once they agree: the test fails if a line here is no longer true.",
+    "start-it": "simulations.json says CASEL Self-Management; its items' skills add CASEL Responsible Decision-Making",
+    "make-the-call": "simulations.json says CASEL Responsible Decision-Making; its items' skills add CASEL Self-Management",
+    "privacy-security": "its registry skillTags name ISTE 2b; none of its items' skills carry ISTE 1.2.b",
+    "professional-brand": "its registry skillTags name ISTE 2c; none of its items' skills carry ISTE 1.2.c"
+  },
+  "practice": {
+    "_": "\"What students practice\", for a lesson with no skill tags or with too many to list. Otherwise the page lists the lesson's skills by name.",
+    "read-the-signal": "Telling a safe message, permission or follow request from a risky one",
+    "ddc": "The skills from the Digital Decisions labs, in new situations",
+    "rwr-challenge": "The skills from the Real World Ready labs, in new situations",
+    "rtt-challenge": "The skills from the Room to Think labs, in new situations",
+    "aic": "The skills from the AI Decisions labs, in new situations",
+    "jolenes-lemonade": "Running a lemonade stand: prices, costs and profit",
+    "water-cycle": "The water cycle and why one side of a mountain gets the rain",
+    "reasons-for-the-seasons": "How Earth's tilt makes the seasons",
+    "wolves-and-deer": "How predators and prey change each other's numbers",
+    "snowball": "How saving early and compound interest add up",
+    "the-dig": "Reading rock layers and fossils to work out what happened when",
+    "the-whole-computer": "Tabs, files, copy and paste, on a practice laptop",
+    "estampas-heredia-n2": "Where things are (está en) and farm animal words",
+    "estampas-heredia-n3": "Colors and size (grande, pequeño)"
+  }
+}

@@ -12,8 +12,8 @@
    hiding things is a convenience, never the protection.
 
    What it adds to the dashboard (the Showcase, since SC4 / AA-61 its only face):
-     - the four Mission Control panes inside the Showcase's Class tab: Overview (with "Assign
-       several"), Students, Reports (the drill-downs, unchanged) and Teacher guides;
+     - the Mission Control panes inside the Showcase's Class tab: Overview (with "Assign
+       several"), Students, and Reports (the drill-downs, unchanged). Teacher guides are at /for-teachers/ (AA-261);
      - window.agTeacher, the API the Showcase's teacher face draws the class pill, Home, the
        product pages and the Assign sheet from;
      - the student panel, the Pro panel, the class dialogs, Show on screen and the poster.
@@ -42,9 +42,9 @@ import {
     skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
 } from './derive.js';
 import {
-    FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
+    FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
     PRO_PLANS, PRO_DEFAULT_PLAN, PRO_PROMISE, PRO_REFUND_POLICY_URL, STRIPE_PORTAL_LOGIN_URL,
-    GUIDES, GUIDE_BUNDLE, GUIDE_FOR_ITEM, hasGuide,
+    GUIDES, GUIDE_FOR_ITEM, hasGuide,
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
@@ -56,6 +56,7 @@ import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowt
 // counts no page view; it only defines the API (see THE TEACHER CHANNEL in telemetry.js).
 import '/js/telemetry.js';
 import { recordAction, gaParams } from './track.js';
+import { wireGuides } from '/js/guide-actions.js';
 // The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
 import * as CK from './checkin.js';
 // Start a new semester (AA-185, RK1): the results file.
@@ -80,14 +81,14 @@ const { db, appId, auth, waitForAuthReady } = window.AuthCore;
 /* THE SHOWCASE FACE (AA-58; the only face since SC4, AA-61). The dashboard's Showcase
    (/dashboard/showcase-teacher.js) draws the class pill, Home, the product pages and the Assign
    sheet from this module's API (window.agTeacher, below), and gives this module one host,
-   #sc-class-host, for the Class tab: Mission Control's four panes (Overview, Students, Reports,
-   Teacher guides). The overlays (student panel, Pro panel, class dialogs, poster, Show on
+   #sc-class-host, for the Class tab: Mission Control's panes (Overview, Students and Reports).
+   The overlays (student panel, Pro panel, class dialogs, poster, Show on
    screen) sit outside the Showcase, over the whole window. */
 const MAIN = () => document.getElementById('sc-main');
 function mountShowcase() {
     const host = document.getElementById('sc-class-host');
     if (!host) throw new Error('The Showcase has no class host');
-    const sub = [['class', 'Overview'], ['students', 'Students'], ['reports', 'Reports'], ['guides', 'Teacher guides']];
+    const sub = [['class', 'Overview'], ['students', 'Students'], ['reports', 'Reports']];
     host.innerHTML = `<div class="mcx sc-mcx" data-teacher>
         <div id="class-banner"></div>
         <div id="confirm-email" hidden></div>
@@ -112,11 +113,6 @@ function mountShowcase() {
           <h2 class="sr" id="rep-title" tabindex="-1">Reports</h2>
           <p class="sub">What to reteach first, then the evidence, then each student. Practice, not grades.</p>
           <div id="pane-reports"></div>
-        </section>
-        <section class="sc-cpane" data-pane="guides" aria-labelledby="gd-title" hidden>
-          <h2 class="sr" id="gd-title" tabindex="-1">Teacher guides</h2>
-          <p class="sub">Facilitator guides for the Lab Packs, simulations and historias.</p>
-          <div id="pane-guides"></div>
         </section>
         <section class="sc-cpane" data-pane="live" aria-labelledby="lv-title" hidden>
           <h2 class="sr" id="lv-title" tabindex="-1">Live now</h2>
@@ -423,7 +419,7 @@ document.addEventListener('visibilitychange', () => {
    /js/event-meta.js allowlist; the rest of a GA call's params stay with GA. */
 // The view a teacher is looking at (one t_view, and a t_view_end with its visible time when
 // they leave it). Names: dashboard, dashboard:<tab>, settings, mc:class:<code> (Class
-// overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
+// overview), mc:assign, mc:students, mc:reports, mc:guides (sent by /for-teachers/hub.js), mc:student (the student panel),
 // mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
 // screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js), mc:restart (Start
 // a new semester, AA-185; /dashboard/restart.js), mc:live (the private view of a live lesson, AA-217).
@@ -431,7 +427,7 @@ let tabView = null;          // the Class tab's own view, to go back to when an 
 function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
 }
-const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', guides: 'mc:guides', live: 'mc:live' };
+const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', live: 'mc:live' };
 function viewOfTab(tab) {
     // The Reports list with the Skills card at its top is its own view (AA-130), so Insider can
     // count Skills views; a drill-down keeps the view it was opened from.
@@ -1371,14 +1367,14 @@ async function openLinkedCode() {
 
 /* ═════════════════════════════════════════════════════════════════════════════
    VIEWS. Mission Control's tabs are dashboard views now, reached from the rail and kept in
-   the URL hash: Overview -> #class, Students -> #students, the drill-downs -> #reports,
-   Teacher guides -> #guides. "Assign" is no longer a tab: it is Class overview's "Assign
+   the URL hash: Overview -> #class, Students -> #students, the drill-downs -> #reports.
+   (Teacher guides are at /for-teachers/, AA-261; #guides goes there.) "Assign" is no longer a tab: it is Class overview's "Assign
    several" mode, and assigning to one student or a group (from Students) opens the same
    catalog there, exactly as the Assign tab did. setTab() keeps its old names so the moved
    code below still says what it means.
    ═════════════════════════════════════════════════════════════════════════════ */
-const VIEW_OF_TAB = { overview: 'class', assign: 'class', students: 'students', reports: 'reports', guides: 'guides', live: 'live' };
-const DEFAULT_TAB = { class: 'overview', students: 'students', reports: 'reports', guides: 'guides', live: 'live' };
+const VIEW_OF_TAB = { overview: 'class', assign: 'class', students: 'students', reports: 'reports', live: 'live' };
+const DEFAULT_TAB = { class: 'overview', students: 'students', reports: 'reports', live: 'live' };
 let api = null;          // the dashboard's hooks (showView, renderCatalog), set by start()
 let navigatingTo = null; // the tab setTab() asked for, while the dashboard switches view
 function setTab(tab, { focus = false } = {}) {
@@ -1463,7 +1459,6 @@ function renderTab(tab) {
     else if (assigning) renderAssign();
     else if (tab === 'students') renderStudents();
     else if (tab === 'reports') renderReports();
-    else if (tab === 'guides') renderGuides();
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -3237,92 +3232,9 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
     if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });
 }
 
-/* ═════════════════════════════════════════════════════════════════════════════
-   TEACHER GUIDES (plan-config.js). Every tile is the same: a title and ONE button,
-   "Download facilitator guide". Founder rule (2026-11-25): keep it that simple.
-   - The button is a <button>, not a visible <a href="….pdf">, on purpose: PDF-helper
-     browser extensions attach their own "Open" chips to visible PDF links. Clicking makes
-     a temporary download link and removes it.
-   - Paid guide, free plan: the same button goes to the guide's TPT listing instead.
-   - A guide with no file yet (Room to Think) isn't shown at all.
-   ═════════════════════════════════════════════════════════════════════════════ */
-// Each tile shows its item's thumbnail (TH1): a simulation's or story's own, a Lab Pack's
-// Challenge (the pack's summit), and a sub plan or escape room the game it pairs with. Decorative: alt="".
-const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait', 'la-maleta-unplugged': 'el-viaje', 'escape-the-scam-unplugged': 'take-the-bait' };
-function guideThumb(g) {
-    const reg = state.registryById;
-    const id = GUIDE_ART_ITEM[g.id]
-        || Object.keys(GUIDE_FOR_ITEM).find((k) => GUIDE_FOR_ITEM[k] === g.id)
-        || (reg.has(g.id) ? g.id : ([...reg.values()].find((m) => m.type === 'challenge' && m.pack === g.id && !m.retired) || {}).id);
-    const m = id && reg.get(id);
-    return m && m.thumb ? `<span class="gth" aria-hidden="true"><img src="${esc(m.thumb)}" alt="" decoding="async" width="320" height="180"></span>` : '';
-}
-function renderGuides() {
-    const pro = state.plan.pro;
-    const visible = GUIDES.filter(hasGuide);
-    const cards = visible.map((g) => {
-        const paid = g.tpt && g.tpt !== 'FREE';
-        const head = `${guideThumb(g)}<div class="eyebrow">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><div class="meta">${esc(g.sub)}</div>`;
-        let row;
-        if (g.pdfUrl) {
-            row = `<button class="btn sm" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the lesson plan (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
-        } else if (!paid) {
-            row = `<a class="btn sm" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it free on TPT</a>`;
-        } else if (pro && g.storagePath) {
-            row = `<button class="btn sm" type="button" data-guide-path="${esc(g.storagePath)}" data-guide-id="${esc(g.id)}" data-guide-name="${esc(`Allgood Academy - ${g.title} facilitator guide.pdf`)}">Download facilitator guide</button>`;
-        } else {
-            row = `<span class="incl">Included with Pro</span><button class="btn sm" type="button" data-pro="guides">Get Pro</button>`
-                + (g.tptUrl ? `<a class="text-btn" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">or ${esc(g.tpt)} on TPT</a>` : '');
-        }
-        // AA-204: a pack with a paper version for students links to it, free on every plan.
-        const paper = g.paper ? `<div class="row"><a class="text-btn" href="${esc(g.paper)}" target="_blank" rel="noopener">Paper version, no devices needed</a></div>` : '';
-        return `<div class="gc">${head}<div class="row">${row}</div>${paper}</div>`;
-    }).join('');
-    const banner = pro ? '' : `<div class="gbanner"><div><b>Every paid facilitator guide is included with Pro.</b> Free guides stay free for everyone.</div><button class="btn sm" type="button" data-pro="guides">Get Pro · ${esc(PRO_PRICE_LABEL)}</button></div>`;
-    const bundle = (!pro && GUIDE_BUNDLE && GUIDE_BUNDLE.tptUrl)
-        ? `<p class="gbundle">Just the guides? <a href="${esc(GUIDE_BUNDLE.tptUrl)}" target="_blank" rel="noopener">${esc(GUIDE_BUNDLE.title)} — ${esc(GUIDE_BUNDLE.tpt)} on TPT</a></p>` : '';
-    $('pane-guides').innerHTML = `${banner}<div class="gl">${cards}</div>${bundle}`;
-}
-// A Pro download: Storage hands back a short-lived link only if storage.rules says this
-// teacher is Pro. The Storage SDK loads on the first click, not with the page.
-let storageApi = null;
-async function guideLink(path) {
-    if (!storageApi) {
-        const [{ getApp }, st] = await Promise.all([
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js'),
-        ]);
-        storageApi = { st, storage: st.getStorage(getApp()) };
-    }
-    return storageApi.st.getDownloadURL(storageApi.st.ref(storageApi.storage, path));
-}
-document.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-guide-track]');
-    if (t) { track('guide_download', { guide: t.dataset.guideTrack, via: 'tpt' }); return; }
-    // A free guide the site hosts (pdfUrl, AA-218): the file itself, in a new tab, on every plan.
-    const f = e.target.closest('[data-guide-pdf]');
-    if (f) { track('guide_download', { guide: f.dataset.guideId, via: 'site' }); window.open(f.dataset.guidePdf, '_blank', 'noopener'); return; }
-    const b = e.target.closest('[data-guide-path]');
-    if (!b) return;
-    e.preventDefault();
-    track('guide_download', { guide: b.dataset.guideId, via: 'pro' });
-    recordProUse(['lastGuideAt']);
-    const label = b.textContent;
-    b.disabled = true; b.textContent = 'Preparing…';
-    try {
-        const url = await guideLink(b.dataset.guidePath);
-        // A cross-origin link ignores the download attribute, so it opens in a new tab,
-        // where the PDF viewer has its own download button.
-        window.open(url, '_blank', 'noopener');
-    } catch (err) {
-        console.warn('[Mission Control] guide download failed', err && err.code);
-        toast(err && err.code === 'storage/unauthorized'
-            ? 'That guide is part of Pro. If you just upgraded, reload the page.'
-            : "Couldn't get that guide just now. Try again in a moment.", true);
-    } finally {
-        b.disabled = false; b.textContent = label;
-    }
-});
+/* TEACHER GUIDES moved to /for-teachers/ (AA-261, OA2). The guide line on a lesson's page
+   (showcase-teacher.js detailAfter) is still here: its clicks are the shared ones. */
+wireGuides({ track, proUsed: () => recordProUse(['lastGuideAt']), fail: (msg) => toast(msg, true) });
 
 /* ═════════════════════════════════════════════════════════════════════════════
    CSV. The roster export, the same for everyone: name, last active, then one column per
@@ -3435,6 +3347,19 @@ function proNotice(html, tone) {
     }
     el.innerHTML = html;
     el.dataset.tone = tone || '';
+}
+// Links from the For teachers pages (AA-261): /?pro=guides opens the Pro panel, and /?assign=<lesson>
+// opens that lesson's page with its Assign sheet, as pressing Assign there does.
+function openAsked() {
+    const params = new URLSearchParams(window.location.search);
+    const pro = params.get('pro') === 'guides', lesson = params.get('assign') || '';
+    if (!pro && !lesson) return;
+    params.delete('assign'); if (pro) params.delete('pro');
+    const qs = params.toString();
+    history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+    if (!state.user) return;
+    if (pro) openPro('guides');
+    else if (itemOf(lesson)) api.openAssign(lesson);
 }
 async function welcomePro() {
     const params = new URLSearchParams(window.location.search);
@@ -3662,5 +3587,6 @@ export async function start(dashboard) {
         return;
     }
     welcomePro().catch((e) => console.warn('[Mission Control] Pro welcome', e));
+    openAsked();
     openLinkedCode().catch((e) => console.warn('[Mission Control] the code link', e));
 }

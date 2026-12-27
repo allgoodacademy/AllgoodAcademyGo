@@ -1,0 +1,21 @@
+{
+  "module": "what-did-you-just-tell-it",
+  "guide": "what-did-you-just-tell-it",
+  "topic": "AI and privacy",
+  "lede": "Students message a made-up chatbot, then see what it kept.",
+  "description": "A playbook for What Did You Just Tell It?, a free simulation about what a chatbot keeps: what students practice, three ways to teach it, and a free lesson plan.",
+  "whyIBuiltThis": null,
+  "whatWeKnow": [
+    { "lead": "Some teens do share.", "text": "In a 2025 Common Sense Media survey, 24% of teens who use AI companions had shared something personal, like a real name, a location or a secret.", "source": "Common Sense Media", "url": "https://about.commonsensemedia.org/sites/default/files/research-reports/talk-trust-and-trade-offs_2025_web.pdf" },
+    { "lead": "People read some chats.", "text": "Google’s Gemini Apps Privacy Notice says human reviewers read some of them. School accounts can have different rules.", "source": "Google", "url": "https://support.google.com/gemini/answer/13594961" },
+    { "lead": "Apps can leak.", "text": "In January 2026, 404 Media reported that a researcher could reach about 300 million messages from one chatbot app.", "source": "404 Media", "url": "https://www.404media.co/massive-ai-chat-app-leaked-millions-of-users-private-conversations/" }
+  ],
+  "waysToUse": [
+    { "name": "Teach it live", "what": "The class votes on what Jordan should send. If the room splits, they talk and vote again.", "time": "30 minutes" },
+    { "name": "On their own", "what": "Each student plays it alone. Good for early finishers or homework.", "time": "15 minutes" },
+    { "name": "On paper", "what": "Two worksheets, no devices.", "time": "40 minutes" }
+  ],
+  "askAtTheEnd": { "question": "When has an app asked you for something it didn’t need?", "tip": "Have students name what the app asked for, not their own details." },
+  "plan": "Scripted, minute by minute, with both worksheets, an answer key and the paper version.",
+  "goesWith": ["ai-companions"]
+}

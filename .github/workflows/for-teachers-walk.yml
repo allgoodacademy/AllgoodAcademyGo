@@ -1,0 +1,50 @@
+# For teachers walk (AA-261, OA2): the public page, the hub on Free and on Pro, the standards page, the first
+# playbook and the old addresses, at 1366 and 390 px, by keyboard, at 200% zoom, with axe (WCAG 2.2 AA). Headless
+# Chromium against the LOCAL auth + Firestore emulators.
+name: For teachers walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/for-teachers/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/js/auth-core.js'
+      - 'public/js/contact-form.js'
+      - 'public/js/guide-actions.js'
+      - 'public/simulations/what-did-you-just-tell-it/model.js'
+      - 'nav/**'
+      - 'firestore.rules'
+      - 'tests/for-teachers-walk.test.mjs'
+      - '.github/workflows/for-teachers-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:for-teachers-walk
+        env:
+          FT_SHOTS: ${{ runner.temp }}/for-teachers-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: for-teachers-shots
+          path: ${{ runner.temp }}/for-teachers-shots
+          if-no-files-found: ignore

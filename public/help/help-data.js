@@ -322,12 +322,13 @@ export const ARTICLES = [
         id: 'guides', who: 'teacher', group: 'Pro and guides', read: '20-second read',
         title: 'Download the facilitator guides',
         steps: [
-            'Open your avatar menu and press **Teacher guides**, or go to **Class** → **Teacher guides**.',
-            'With Pro, press **Download facilitator guide**. Free guides open on Teachers Pay Teachers, or as a PDF.',
+            'Open **For teachers** at the top of the page. **Teaching guides** has a row for each lesson with a guide.',
+            'With Pro, press **Download**. Free guides open on Teachers Pay Teachers, or as a PDF.',
+            'You can also open any lesson: its guide is on its page.',
         ],
         tip: 'only guides that exist are listed. New ones appear there when they\'re ready.',
-        shortcuts: ['open-guides'], success: 'guide',
-        words: 'facilitator guide lesson plan pdf download teachers pay teachers tpt answer key',
+        links: [{ label: 'Open For teachers', href: '/for-teachers/' }], success: 'guide',
+        words: 'playbook for teachers standards sub plan facilitator guide lesson plan pdf download teachers pay teachers tpt answer key',
     },
     {
         id: 'lost-progress', who: 'teacher', group: 'Students and privacy', read: '30-second read',
@@ -546,14 +547,13 @@ export const ARTICLES = [
 
 /* "On this page": which articles the ? panel ("Help on this page") shows first, by Showcase
    tab. For a teacher, the Class tab's sections count as their own pages: class (Overview),
-   students, reports and guides. */
+   students and reports. */
 export const ON_VIEW = {
     teacher: {
         home: ['first-5-minutes', 'assign-whole-class', 'see-where-stuck'],
         class: ['see-where-stuck', 'assign-group', 'more-classes', 'new-semester'],
         students: ['assign-group', 'remove-student', 'lost-progress', 'privacy'],
         reports: ['see-where-stuck', 'assign-group', 'privacy'],
-        guides: ['guides', 'pro'],
         labs: ['assign-whole-class', 'assign-group'],
         games: ['assign-whole-class', 'assign-group'],
         sims: ['teach-live', 'present-mode', 'assign-whole-class', 'assign-group'],
@@ -576,7 +576,6 @@ export const SHORTCUTS = {
     'open-assign-several': { label: 'Open Assign several', who: 'teacher', view: 'class', click: '#btn-assign-several', check: ['id="btn-assign-several"'] },
     'open-students': { label: 'Open Students', who: 'teacher', view: 'students', check: ['data-pane="students"'] },
     'open-reports': { label: 'Open Reports', who: 'teacher', view: 'reports', check: ['data-pane="reports"'] },
-    'open-guides': { label: 'Open Teacher guides', who: 'teacher', view: 'guides', check: ['data-pane="guides"'] },
     'open-comms': { label: 'Open the message box', who: 'teacher', call: 'openMessageModal', check: ['window.openMessageModal', 'id="sc-comms"'] },
 };
 

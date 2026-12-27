@@ -681,6 +681,16 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
   .sc-page-h,.sc-prof-h{padding-top:150px}
 }
+/* AA-261: a teacher's bar has eight tabs, so theirs take the second row up to 980px. */
+@media (min-width:901px) and (max-width:980px){
+  html.ag-sc-teacher .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
+  html.ag-sc-teacher .sc-brand{grid-area:brand}
+  html.ag-sc-teacher .sc-me{grid-area:me}
+  html.ag-sc-teacher .sc-tabs,html.ag-sc-teacher .sc-top:has(#sc-asstu:not([hidden])) .sc-tabs{grid-area:tabs;justify-self:center;margin-top:0}
+  html.ag-sc-teacher:not(.wl-strip-on) .sc-hero-in{padding-top:178px}
+  html.ag-sc-teacher:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
+  html.ag-sc-teacher .sc-page-h,html.ag-sc-teacher .sc-prof-h{padding-top:150px}
+}
 /* AA-140 follow-up: on a narrow phone the bar has no room for the wordmark beside Help, Comms
    and the avatar, whichever buttons show. The :has() rules above hide it only once Chromium
    re-checks them after a button's hidden attribute changes, which TR1 caught at 320px a few
