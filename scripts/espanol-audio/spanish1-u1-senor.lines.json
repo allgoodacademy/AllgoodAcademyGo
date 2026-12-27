@@ -1,0 +1,19 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "senor": "UCYWXda6xYF14YdLySRX"
+ },
+ "lines": [
+  {
+   "speaker": "senor",
+   "text": "¡Buenos días! ¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "senor",
+   "text": "Buenas noches.",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}

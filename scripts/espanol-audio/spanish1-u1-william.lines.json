@@ -1,0 +1,163 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "william": "lH5GVgkvQMMIfryS0B6y"
+ },
+ "lines": [
+  {
+   "speaker": "william",
+   "text": "Buenos días, Heredia.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Hola! Me llamo William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Me llamo William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Mucho gusto.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Me llamo William. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "La profesora se llama Daniela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Mi amiga se llama Ana.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Don Carlos abre la puerta.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Bien, gracias. ¿Y usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Estoy cansado. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Buenas noches, profesora.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Daniela está cansada.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Hasta mañana!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo se escribe William?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Buenos días!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Estoy cansado.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Bien, gracias.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Buenas noches.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Bien, gracias. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Hola!",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo se llama usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¡Estoy feliz!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo estás?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo está usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "¿Cómo estás tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Me llamo William. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed -1.0 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "william",
+   "text": "Estoy cansado. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +3.0 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  }
+ ]
+}

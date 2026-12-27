@@ -1,0 +1,111 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "ana": "lP1VZ61RLnDtOoz41b3D"
+ },
+ "lines": [
+  {
+   "speaker": "ana",
+   "text": "¡Hola! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Me llamo Ana. ¡Mucho gusto!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Hola, perro! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenas tardes! ¿Cómo estás?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Muy bien! Estoy feliz.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Adiós! Hasta mañana.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo se escribe Ana? A, ene, A.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "¿Cómo se escribe Ana? a, ene, a."
+  },
+  {
+   "speaker": "ana",
+   "text": "Doble u… i… ele, ele… ¡uy!",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "doble u… i… ele… ele… ¡uy!",
+   "note": "spliced by hand: the first \"ele\" of the say recording is used twice; redo that if this file is ever re-rendered"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "A, ene, A.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "¿Cómo se escribe Ana? a, ene, a.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Hola!",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Me llamo Ana. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo estás?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenos días!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Estoy feliz. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenos días! Me llamo Ana.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "ana",
+   "text": "Mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "Me llamo Ana. ¡Mucho gusto!",
+   "note": "cut by hand from the existing \"Me llamo Ana. ¡Mucho gusto!\" clip, because new takes ended in \"gusta\"; cut it again if this file is ever re-rendered; volume changed -0.6 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  }
+ ]
+}

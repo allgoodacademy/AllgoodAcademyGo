@@ -1,0 +1,42 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "marisol": "rDUarjldKdij6COlETSO"
+ },
+ "lines": [
+  {
+   "speaker": "marisol",
+   "text": "¡Hola! Me llamo Marisol.",
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "marisol",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "marisol",
+   "text": "Estoy cansada.",
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "marisol",
+   "text": "I.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… i.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "marisol",
+   "text": "¡Hola! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +4.9 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  }
+ ]
+}

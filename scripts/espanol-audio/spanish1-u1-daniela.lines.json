@@ -1,0 +1,431 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "daniela": "CRUQ4Y1bKyD8VqRkNh6V"
+ },
+ "lines": [
+  {
+   "speaker": "daniela",
+   "text": "¡Buenos días! Me llamo Daniela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¿Cómo se llama usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto, William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¡Hola, perro! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches, William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A, E, I, O, U.",
+   "tag": "[clearly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A, Ana. E, escuela.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I, isla. O, oso perezoso. U, uva.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva."
+  },
+  {
+   "speaker": "daniela",
+   "text": "La hache no habla. ¡Shhh!",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "La hache… no habla. ¡Shhh!"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hola.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ñ. Mañana. Español.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "eñe. Mañana. Español."
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "E.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… e.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "E, escuela.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "A, Ana. E, escuela.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… i.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I, isla.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "U.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… u.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "U, uva.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… a.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "O.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ana.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Carlos.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Daniela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mañana.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hache.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… hache.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ele.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ele.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ene.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ene.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ce.",
+   "tag": "[clearly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Erre.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… erre.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ese.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ese.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "De.",
+   "tag": "[clearly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Eme.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… eme.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Eñe.",
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… eñe.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenos días",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Me llamo",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo se llama usted",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo te llamas",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Y tú",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "La profesora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "amiga",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "perro",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "puerta",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo está",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Bien",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "gracias",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Y usted",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Pura vida",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas tardes",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo estás",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "cansado",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "bien",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "feliz",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "profesora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "cansada",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Adiós",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hasta mañana",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "escuela",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "isla",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "oso perezoso",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "uva",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "no habla",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mañana",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Español",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo se escribe",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto, Ana. Me llamo Daniela.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Estoy cansada. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +3.7 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "daniela",
+   "text": "dice",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +2.3 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "daniela",
+   "text": "duerme",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.8 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  }
+ ]
+}
