@@ -33,7 +33,7 @@ function ribbonWon(id) { const n = Object.keys(S.won).length; track('sim_finish'
 (function up(n) {
   if (window.Telemetry && window.AuthCore) {
     TEL.ready = true; try { window.Telemetry.init({ module: 'the-figure-it-out-fair', gameName: 'The Figure-It-Out Fair', stepsTotal: 9, stream: 'fair' }); } catch (e) { /* it plays on */ }
-    TEL.q.splice(0).forEach(dispatch); const C = window.AuthCore; C.anonymousSessionOnly().then(() => { const u = C.auth.currentUser; whose(u && u.uid); }).catch(() => { /* no session: this device's copy stands */ });
+    TEL.q.splice(0).forEach(dispatch); window.AuthCore.auth.onAuthStateChanged((u) => whose(u && u.uid));   // whoever the site signs in, now or later; it never makes an account itself
   } else if (n < 300) setTimeout(() => up(n + 1), 50);
 })(0);
 
