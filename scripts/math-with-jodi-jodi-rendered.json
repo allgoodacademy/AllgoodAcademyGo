@@ -1,0 +1,102 @@
+{
+ "place.1": {
+  "key": "dd778f091987",
+  "model": "eleven_v4",
+  "file": "place-1-55f1c704.mp3"
+ },
+ "place.5": {
+  "key": "4e128b178084",
+  "model": "eleven_v4",
+  "file": "place-5-9b6049dc.mp3"
+ },
+ "bignum.1": {
+  "key": "8044ad1012d9",
+  "model": "eleven_v4",
+  "file": "bignum-1-a47ff51d.mp3"
+ },
+ "bignum.5": {
+  "key": "50b3c466fc0b",
+  "model": "eleven_v4",
+  "file": "bignum-5-14d37ef6.mp3"
+ },
+ "addsub.1": {
+  "key": "9f0139ff1cc9",
+  "model": "eleven_v4",
+  "file": "addsub-1-a42ea943.mp3"
+ },
+ "addsub.5": {
+  "key": "94c73963936c",
+  "model": "eleven_v4",
+  "file": "addsub-5-1370c9df.mp3"
+ },
+ "multiply.1": {
+  "key": "8279ffaab024",
+  "model": "eleven_v4",
+  "file": "multiply-1-e36646c8.mp3"
+ },
+ "multiply.5": {
+  "key": "d3a7687f6007",
+  "model": "eleven_v4",
+  "file": "multiply-5-97e99cf2.mp3"
+ },
+ "facts.1": {
+  "key": "97f4b5af35ee",
+  "model": "eleven_v4",
+  "file": "facts-1-12af58f2.mp3"
+ },
+ "facts.5": {
+  "key": "a62f1ea4ba8f",
+  "model": "eleven_v4",
+  "file": "facts-5-c3191aed.mp3"
+ },
+ "divide.1": {
+  "key": "649c1747986e",
+  "model": "eleven_v4",
+  "file": "divide-1-31e08d8b.mp3"
+ },
+ "divide.5": {
+  "key": "1431cfdab54c",
+  "model": "eleven_v4",
+  "file": "divide-5-285570ad.mp3"
+ },
+ "bigger.1": {
+  "key": "3b92854cf973",
+  "model": "eleven_v4",
+  "file": "bigger-1-99dd8679.mp3"
+ },
+ "bigger.5": {
+  "key": "025497fe915e",
+  "model": "eleven_v4",
+  "file": "bigger-5-e661c755.mp3"
+ },
+ "longer.1": {
+  "key": "78cf4981a43f",
+  "model": "eleven_v4",
+  "file": "longer-1-7282cf1a.mp3"
+ },
+ "longer.5": {
+  "key": "7c3a7dea6644",
+  "model": "eleven_v4",
+  "file": "longer-5-5f1eefd7.mp3"
+ },
+ "factors.1": {
+  "key": "0350d31bdbd3",
+  "model": "eleven_v4",
+  "file": "factors-1-33730273.mp3"
+ },
+ "factors.5": {
+  "key": "ee3ce0921381",
+  "model": "eleven_v4",
+  "file": "factors-5-7fe62947.mp3"
+ },
+ "which.1": {
+  "key": "e5e7965da0a3",
+  "model": "eleven_v4",
+  "file": "which-1-db74e107.mp3"
+ },
+ "which.5": {
+  "key": "aedf46859f49",
+  "model": "eleven_v4",
+  "file": "which-5-51bf1080.mp3"
+ }
+}

@@ -237,10 +237,11 @@ export const ARTICLES = [
             'To send that one lesson to a student, press **Copy the link to this lesson** and paste it wherever your class gets its work. No sign-in is needed.',
             'To teach the whole class, press **Teach it together**. It runs on the board with raised hands. We think it takes about 10 minutes.',
             'For paper, press **Paper sheet**, then **Download this sheet**. The answer key prints with it.',
+            'In Level 1, Jodi says her part of the lesson out loud. Press the speaker at the top to turn her voice off or on. Her words are always on the screen.',
             'See something wrong? Press the flag at the top of any question and pick what looks off. It sends us that exact question, with no name and nothing typed.',
         ],
         tip: '**Assign…** gives the class all of Math with Jodi. In **Class**, then **Reports**, then **Skills Labs**, you see how many lessons each student practiced in each level.',
-        words: 'math practice skill fractions decimals percent ratios equations slope factors multiply divide integers geometry worksheet printable paper answer key one student stuck wrong question report flag link board whole class grade 3 4 5 6 7 8',
+        words: 'math jodi voice speaker sound listen read aloud practice skill fractions decimals percent ratios equations slope factors multiply divide integers geometry worksheet printable paper answer key one student stuck wrong question report flag link board whole class grade 3 4 5 6 7 8',
     },
     {
         id: 'whole-computer', who: 'teacher', group: 'Your class', read: '30-second read',

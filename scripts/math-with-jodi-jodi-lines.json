@@ -1,0 +1,28 @@
+{
+ "note": "AA-271 (MJ2): Jodi's lines in Level 1 of Math with Jodi. id is <lesson>.<part>. `tag` is a delivery tag sent to ElevenLabs, never shown. The words must match the page (tests/math-with-jodi-audio.test.mjs). See docs/math-with-jodi-audio.md.",
+ "voice_name": "Jodi v1.0",
+ "voice_id": "aB4U67FJfwoHDsRCcI1A",
+ "model_id": "eleven_v4",
+ "lines": [
+  {"id":"place.1","text":"Well hey there. Hay's in, and we've got to count it. Take a guess first. We'll work it out together after.","tag":"[warmly]"},
+  {"id":"place.5","text":"Talk about this one before you pick.","tag":"[curious]"},
+  {"id":"bignum.1","text":"Two piles. Which one's bigger? Quick guess.","tag":""},
+  {"id":"bignum.5","text":"This one gets people talking.","tag":""},
+  {"id":"addsub.1","text":"This next one trips up plenty of grown folks. Give it your best guess.","tag":"[playfully]"},
+  {"id":"addsub.5","text":"Don't work it out. Just get close.","tag":""},
+  {"id":"multiply.1","text":"Let's stack the barn. What do you see here?","tag":"[cheerfully]"},
+  {"id":"multiply.5","text":"Use the first fact to get the second.","tag":""},
+  {"id":"facts.1","text":"Nobody's born knowing these. Let's get smart about them.","tag":"[warmly]"},
+  {"id":"facts.5","text":"Tell a neighbor how you know.","tag":""},
+  {"id":"divide.1","text":"Folks are here to buy hay. What's your first thought?","tag":"[cheerfully]"},
+  {"id":"divide.5","text":"Read this one twice. Then argue about it.","tag":""},
+  {"id":"bigger.1","text":"This field is too big to count. Let's be clever about it.","tag":""},
+  {"id":"bigger.5","text":"Get close. No pencil.","tag":""},
+  {"id":"longer.1","text":"Watch that zero.","tag":"[playfully]"},
+  {"id":"longer.5","text":"Estimate before you pick.","tag":""},
+  {"id":"factors.1","text":"I like a stack that comes out even. Let's see what works.","tag":"[warmly]"},
+  {"id":"factors.5","text":"Three of these can be stacked in even rows. One is stubborn.","tag":""},
+  {"id":"which.1","text":"Careful now. This one's a little sneaky.","tag":"[playfully]"},
+  {"id":"which.5","text":"Don't solve it. Just tell me what's happening.","tag":""}
+ ]
+}
