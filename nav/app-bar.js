@@ -96,8 +96,8 @@ const HEIGHT_SCRIPT = `<script>
 
 const HIDE = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
 // The look both shapes share. .ab-bar.ab-bar starts from nothing (all:initial) and its parts from the browser's own
-// look (all:revert), so what a page sets on body, a, button or nav stops here. It never animates: the site's
-// reduced-motion rule gives everything a 0.01ms transition, which left the bar half in its old colors for a frame.
+// look (all:revert), so what a page sets on body, a, button or nav stops here. It never animates,
+// whatever a page's own reduced-motion rule says: a 0.01ms transition left it half in its old colors for a frame.
 const BASE = `.ab-bar.ab-bar{all:initial;--ab-line:rgba(255,255,255,.12);box-sizing:border-box;position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px 16px;padding:14px 32px;background:var(--color-dark);border-bottom:1px solid var(--ab-line);color:#F4F1EA;font-family:var(--font-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .ab-bar.ab-bar *:not(svg *){all:revert;box-sizing:border-box}
 .ab-bar.ab-bar,.ab-bar.ab-bar *{transition:none!important}

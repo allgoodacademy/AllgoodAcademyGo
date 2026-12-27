@@ -78,8 +78,7 @@ body.l3{background:radial-gradient(circle,#FBF7EF5e 0 13px,transparent 14px) 0 0
 @media(max-height:480px) and (min-width:560px){#home h1{font-size:40px}#home .ld{margin:4px 0 8px;font-size:16px}#home .go{min-height:46px;padding:6px 30px;font-size:18px}#lv{grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.lv{display:flex;text-align:center;font-size:14px;padding:8px}.lv .fa{height:64px;min-height:0;width:100%}.lv b{font-size:19px}}
 #cover{z-index:64!important}#home h1{white-space:nowrap;font-size:min(92px,max(40px,9.4vh),15vw)}.lv .fa{position:relative}.lv .fa svg{position:absolute;inset:0}
 @media(min-aspect-ratio:1/1) and (max-height:700px) and (min-width:821px){#home .ld{max-width:none}#lv{margin-top:12px}.lv .fa{height:18vh}}
-/* no transition: the reduced-motion rule gives everything a 0.01ms one, which held the cover over the site menu while the page loaded */
-#cover{clip-path:inset(0);transition:none!important}
+#cover{clip-path:inset(0)}
 [data-n="1"] .fa{background:#BFDCE0}[data-n="2"] .fa{background:#F0A878}[data-n="3"] .fa{background:#F3C969}
 body.l4{background:radial-gradient(ellipse 420px 250px at 18% 30%,transparent 97%,#C9A77C66 97.5% 98.6%,transparent 99%),radial-gradient(ellipse 620px 390px at 18% 30%,transparent 97.6%,#C9A77C66 98% 98.8%,transparent 99%),radial-gradient(ellipse 380px 260px at 84% 78%,transparent 97%,#C9A77C66 97.5% 98.6%,transparent 99%),radial-gradient(ellipse 600px 420px at 84% 78%,transparent 97.6%,#C9A77C66 98% 98.8%,transparent 99%),#EBDCBD!important}
 .gc.pawn{width:96px;height:96px;margin:-48px 0 0 -48px}.pq{position:absolute;inset:0;border-radius:50%;background:#CF4616;border:7px solid #fff;box-shadow:0 8px 14px #0005;display:grid;place-items:center;box-sizing:border-box}.pq svg{width:40px;height:58px}
