@@ -1,0 +1,49 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "carlos": "PHNjiQZ95SnMQ7rDQsXz"
+ },
+ "lines": [
+  {
+   "speaker": "carlos",
+   "text": "¡Buenos días! ¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¡Pura vida!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¡Buenos días!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¿Cómo se llama usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "Mucho gusto, William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "Me llamo Carlos.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}

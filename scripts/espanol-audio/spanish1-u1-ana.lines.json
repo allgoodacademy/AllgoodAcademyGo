@@ -1,0 +1,89 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "ana": "lP1VZ61RLnDtOoz41b3D"
+ },
+ "lines": [
+  {
+   "speaker": "ana",
+   "text": "¡Hola! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Me llamo Ana. ¡Mucho gusto!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Hola, perro! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenas tardes! ¿Cómo estás?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Muy bien! Estoy feliz.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Adiós! Hasta mañana.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo se escribe Ana? A, ene, A.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Doble u… i… ele, ele… ¡uy!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "A, ene, A.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Hola!",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Me llamo Ana. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo estás?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenos días!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "Estoy feliz. ¿Y tú?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}

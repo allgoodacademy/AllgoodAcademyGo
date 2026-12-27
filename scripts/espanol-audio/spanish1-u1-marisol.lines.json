@@ -1,0 +1,29 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "marisol": "rDUarjldKdij6COlETSO"
+ },
+ "lines": [
+  {
+   "speaker": "marisol",
+   "text": "¡Hola! Me llamo Marisol.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "marisol",
+   "text": "¡Buenas tardes!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "marisol",
+   "text": "Estoy cansada.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "marisol",
+   "text": "I.",
+   "tag": "[clearly]"
+  }
+ ]
+}

@@ -1,0 +1,349 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "daniela": "CRUQ4Y1bKyD8VqRkNh6V"
+ },
+ "lines": [
+  {
+   "speaker": "daniela",
+   "text": "¡Buenos días! Me llamo Daniela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¿Cómo se llama usted?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto, William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¡Hola, perro! ¿Cómo te llamas?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches, William.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A, E, I, O, U.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A, Ana. E, escuela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I, isla. O, oso perezoso. U, uva.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "La hache no habla. ¡Shhh!",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hola.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ñ. Mañana. Español.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "E.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "E, escuela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "I, isla.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "U.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "U, uva.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "¿Cómo está?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "A.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "O.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ana.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Carlos.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Daniela.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mañana.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hache.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ele.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ene.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ce.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Erre.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Ese.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "De.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Eme.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Eñe.",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenos días",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Me llamo",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo se llama usted",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo te llamas",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Y tú",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "La profesora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "amiga",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "perro",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "puerta",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo está",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Bien",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "gracias",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Y usted",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Pura vida",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas tardes",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo estás",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "cansado",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "bien",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "feliz",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Buenas noches",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "profesora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "cansada",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Adiós",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Hasta mañana",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "escuela",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "isla",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "oso perezoso",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "uva",
+   "tag": "[clearly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "no habla",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mañana",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Español",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Cómo se escribe",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}

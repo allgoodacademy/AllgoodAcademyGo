@@ -1,0 +1,84 @@
+{
+ "model_id": "eleven_v4",
+ "prefix": "s1u1",
+ "cast": {
+  "voz": "KUvfKweuqSul0lbDIZUB"
+ },
+ "lines": [
+  {
+   "speaker": "voz",
+   "text": "¿Con quién va el perro?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Cómo está el gato?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "El gato está feliz.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "El gato está cansado.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Quién se llama Ana?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Quién habla?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Cómo se llama la profesora?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Quién está feliz?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿Qué letra no habla?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "Ana es de México. Ana dice «tú».",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "En Costa Rica, muchas personas dicen «usted».",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "Con amigos, muchas personas dicen «vos».",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "¿No sabes? «Usted» está bien.",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "Llegas a Costa Rica. ¿Qué dices?",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "En Costa Rica, «usted» es muy común.",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}
