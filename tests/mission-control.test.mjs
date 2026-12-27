@@ -1591,7 +1591,7 @@ test('assignmentSummary names Español stories separately from simulations', () 
 const { storyReport, studentStory, worthFiveStory, playedStoryIds, MIN_FOR_PERCENT, endSentence } = await import('../public/mission-control/espanol-report.js');
 const MUNDIAL = { id: 'el-mundial', name: 'El Mundial', gameNames: ['El Mundial'], stepsTotal: 10 };
 const MUNDIAL_CFG = JSON.parse(readFileSync(new URL('../public/espanol/el-mundial/report.json', import.meta.url), 'utf8')).older;   // its first version (AA-287): five Puertas, some with several blanks
-const VIAJE_CFG = JSON.parse(readFileSync(new URL('../public/espanol/el-viaje/report.json', import.meta.url), 'utf8'));
+const VIAJE_CFG = JSON.parse(readFileSync(new URL('../public/espanol/el-viaje/report.json', import.meta.url), 'utf8')).older;   // its first version (AA-288)
 const gateEv = (n, score, extra, at = 1000 + n) => ({ module: 'el-mundial', event: 'choice', clientTs: at, meta: { scenarioIndex: n, score, category: 'gate', ...extra } });
 const esStudent = (uid, events, { completed = false, state = null } = {}) => ({
     uid, name: uid, events,
@@ -1847,6 +1847,27 @@ test('El Mundial, two versions: old answers, fork and postcard read as they were
     assert.equal(chk.postcard, undefined, 'the new story has no postcard to score'); assert.ok(chk.older.postcard && chk.older.rubric.length === 4);
 });
 
+// AA-288: El Viaje V2. Five Puertas, two forks and a postcard became four stops (6 to 9), and the check went from five questions to four.
+test('El Viaje, two versions: old answers, forks and postcard read as they were; new ones are the four new stops', () => {
+    const json = (f) => JSON.parse(readFileSync(new URL(`../public/espanol/el-viaje/${f}`, import.meta.url), 'utf8'));
+    const rep = json('report.json'), chk = json('checks.json');
+    const V2 = { id: 'el-viaje', name: 'El Viaje', gameNames: ['El Viaje'], stepsTotal: 6, storyVersion: 2 };
+    const ev = (n, score, extra) => ({ ...gateEv(n, score, extra), module: 'el-viaje' });
+    const kid = (uid, events, v, checks) => ({ uid, name: uid, events, raw: { sessions: [{ module: 'el-viaje', startedAt: 500, lastSeenAt: 5000, completed: true, ...(v ? { summary: { v } } : {}) }], scores: [{ gameName: 'El Viaje', completed: true, ...(v ? { v } : {}) }], progress: { 'el-viaje': { v: v ? '2.0' : '1.9', finished: true, checks } } } });
+    const fork = (id, i) => ({ module: 'el-viaje', event: 'choice', clientTs: 900, meta: { scenarioIndex: id, choiceIndex: i, category: 'fork' } });
+    const old = kid('old', [ev(1, 1, { choiceIndex: 1 }), ev(2, 1, { choiceIndex: 2 }), ev(3, 0, { choiceIndex: 1 }), fork('f1', 1), fork('f2', 2)], 0, { v: 1, form: 'B', emb: [1, 0, 0, 0, 1], adu: [1, 1, 1, 0, 1], embDone: true, aduDone: true });
+    const now = kid('new', [[6, 1, 1], [7, 1, 0], [8, 1, 1], [9, 0, 1]].map(([n, choiceIndex, score]) => ev(n, score, { v: 2, choiceIndex, choice: `p${n}:x` })), 2, { v: 2, form: 'A', emb: [1, 0, 1, 0], adu: [1, 1, 1, 0], tr: [0, 1], embDone: true, aduDone: true, trDone: true });
+    const a = studentStory(V2, rep, old), b = studentStory(V2, rep, now);
+    assert.deepEqual([a.v, b.v, a.finished, b.finished], [1, 2, true, true]);
+    assert.deepEqual(a.puertas.filter((p) => p.answered).map((p) => [p.n, p.right]), [[1, true], [2, true], [3, false]]);
+    assert.deepEqual(a.forks.map((f) => f.text), ['Recepción', 'Qué conocer en Monterrey']); assert.equal(b.forks.length, 0, 'the new story has no fork');
+    assert.deepEqual(b.puertas.map((p) => [p.n, p.name, p.right, p.picks[null] ?? p.picks.null]), [[6, 'La maleta', true, 'imp'], [7, 'La camisa', false, 'imp'], [8, 'El elote', true, 'imp'], [9, 'El correo', true, 'pret']]);
+    const g = growthReport(chk, 'el-viaje', [old, now]);
+    assert.deepEqual([g.n, g.older.n, g.slots.length, g.older.slots.length], [1, 1, 4, 5], 'each version counts only its own');
+    assert.deepEqual(g.transfer.items.map((x) => x.right), [0, 1]);
+    assert.equal(chk.postcard, undefined, 'the new story has no postcard to score'); assert.ok(chk.older.postcard && chk.older.rubric.length === 4);
+});
+
 /* ── Presented sessions: no invented percentages (2026-11-27, AA-17) ──────────── */
 const { presentedVote } = await import('../public/mission-control/espanol-report.js');
 
@@ -1876,7 +1897,7 @@ test('item banks: five slots, five items per form, the right option first, a rul
     for (const story of ['el-mundial', 'el-viaje']) {
         const file = JSON.parse(readFileSync(new URL(`../public/espanol/${story}/checks.json`, import.meta.url), 'utf8'));
         assert.equal(file.story, story);
-        const bank = file.older || file;   // El Mundial's first version (AA-287)
+        const bank = file.older || file;   // the first versions (AA-287, AA-288)
         assert.equal(bank.slots.length, 5);
         assert.equal(bank.rubric.length, 4);
         assert.ok(bank.postcard.length > 20);

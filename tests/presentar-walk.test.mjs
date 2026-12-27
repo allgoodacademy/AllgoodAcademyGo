@@ -1,24 +1,14 @@
-// PRESENTAR WALK (2026-11-27, AA-16): run El Viaje start to finish in Presentar en
-// clase the way a teacher does on a projector. Press only Siguiente, plus the taps the bar
-// asks for (a vote, Revelar, a fork's path or scene). Asserts that:
-//   - the recap ("Resumen de la clase") opens at the end, and
-//   - no Siguiente press ever moves the page UP by more than one screen (the "it sends me
-//     back to the top" bug). Atrás is never pressed here.
-//   - NO INVENTED NUMBERS (AA-17): a quick vote shows no "%" anywhere, in the reveal panel or
-//     in the recap. The `exact` walks count hands at the first Puerta (3 for the first
-//     option, 1 for the second) and the reveal and recap show "3 de 4 · 75%".
-// Projector sizes: 1440×660 and 1280×720.
-//
-// ONE PRESENT MODE, TEACHER ACCOUNTS ONLY (AA-60 VS2, 2026-12-19): the second half of this file
+// ONE PRESENT MODE, TEACHER ACCOUNTS ONLY (AA-60 VS2, 2026-12-19): this file
 // opens the four stories and ¿Ser o estar? as a teacher, a student and a signed-out visitor,
 // from a plain link (the hub, a direct link), the dashboard's "Show on screen" link and
 // Mission Control's, and checks the "Present mode" button: nobody but a teacher account sees
 // it or gets the mode, nothing turns it on by itself, the link can ask for it, and the button
-// switches, reloads and remembers. AuthCore and Telemetry are small fakes there.
+// switches and remembers. (The scroll stories' Presentar en clase, with its Siguiente and class votes, was walked here until
+// El Viaje, the last of them, became a film: AA-288.) AuthCore and Telemetry are small fakes there.
 //
 // Needs Playwright with Chromium (pre-installed in Claude Code cloud sessions; elsewhere
 // `npx playwright install chromium`). Run: npm run test:presentar
-// StoryTrack.presentar is stubbed to resolve true (a signed-in teacher). Firebase and other
+// Firebase and other
 // outside hosts are blocked, so nothing is read or written anywhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,162 +41,6 @@ function serve() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function walk(browser, base, slug, viewport, exact = false) {
-    const ctx = await browser.newContext({ viewport });
-    const page = await ctx.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e)));
-    await page.route('**/*', (route) => {
-        const u = new URL(route.request().url());
-        if (u.host !== new URL(base).host) return route.abort();
-        if (u.pathname === '/js/auth-core.js' || u.pathname === '/js/telemetry.js') return route.abort();
-        return route.continue();
-    });
-    // A signed-in teacher: StoryTrack.presentar resolves true.
-    await page.route('**/js/story-tracking.js', async (route) => {
-        const src = await readFile(join(ROOT, 'js/story-tracking.js'), 'utf8');
-        route.fulfill({ contentType: 'text/javascript', body: src + '\nwindow.StoryTrack.presentar = Promise.resolve(true);\n' });
-    });
-    await page.goto(`${base}/espanol/${slug}/?mode=presentar&class=TEST01`);
-    await page.waitForSelector('.pm-bar');
-    await sleep(400);
-
-    const vh = viewport.height;
-    const log = [];
-    const msg = () => page.$eval('#pm-msg', (m) => m.textContent.trim());
-    const recapOpen = () => page.$('.pm-recap').then(Boolean);
-    const y = () => page.evaluate(() => window.scrollY);
-    const click = (sel) => page.evaluate((s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }, sel);
-    // The first matching element that is on the page (laid out).
-    const clickShown = (sel) => page.evaluate((s) => {
-        const el = Array.from(document.querySelectorAll(s)).find((x) => x.getClientRects().length && !x.disabled);
-        if (el) el.click(); return !!el;
-    }, sel);
-
-    let presses = 0, waits = 0, reveals = 0, counted = false;
-    // After a Revelar: the newest result panel. A quick vote's has no "%" at all.
-    const checkReveal = async () => {
-        await sleep(150);
-        const res = await page.evaluate(() => Array.from(document.querySelectorAll('.pm-vote .pm-res')).map((r) => ({ text: r.textContent, quick: !!r.querySelector('.pm-qres'), bars: !!r.querySelector('.pm-bars') })));
-        assert.ok(res.length, `${slug}: no result panel after Revelar`);
-        for (const r of res) {
-            if (r.quick && !r.bars) assert.doesNotMatch(r.text, /%/, `${slug}: a quick vote showed a percentage: ${r.text}`);
-            assert.doesNotMatch(r.text, /aprox/, `${slug}: "aprox." is back`);
-        }
-        reveals++;
-        return res;
-    };
-    // PRESENTAR_SHOTS=<dir>: a screenshot the first time each bar message shows (for a PR).
-    const SHOTS = process.env.PRESENTAR_SHOTS, shot = new Set();
-    for (let step = 0; step < 400; step++) {
-        if (await recapOpen()) break;
-        const before = await y();
-        await page.click('[data-pm="next"]');
-        presses++;
-        await sleep(350);
-        const after = await y();
-        const m = await msg();
-        log.push(`${presses}: ${before}→${after} ${m}`);
-        if (process.env.PRESENTAR_LOG) console.log(`# ${slug} ${viewport.width}: ${log[log.length - 1]}`);
-        const pos = SHOTS ? await page.$eval('#pm-pos', (e) => e.textContent) : '';
-        if (SHOTS && m && !shot.has(m + pos)) {
-            shot.add(m + pos);
-            await page.screenshot({ path: join(SHOTS, `${slug}-${viewport.width}-${String(presses).padStart(3, '0')}.png`) });
-        }
-        assert.ok(after >= before - vh, `${slug} ${viewport.width}×${vh}: Siguiente press ${presses} moved the page up from ${before} to ${after} (${m})\n${log.slice(-12).join('\n')}`);
-        if (!m) continue;
-        assert.doesNotMatch(m, /Elijan la respuesta de la clase en la historia/, `${slug}: the vote could not drive the story`);
-        if (/cinco preguntas/.test(m)) { await clickShown('.ea-votes .ea-v, #ea-go'); continue; }
-        if (exact && !counted && /Primero voten|Primero el voto/.test(m)) {
-            // Count hands at the first Puerta: 3 for the first option, 1 for the second.
-            counted = true;
-            await clickShown('.pm-vote [data-mode="exact"]');
-            await sleep(100);
-            for (const [o, times] of [[0, 3], [1, 1]]) for (let t = 0; t < times; t++) await clickShown(`.pm-vote .pm-cnt button[data-d="1"][data-o="${o}"]`);
-            await sleep(100);
-            await clickShown('.pm-vote [data-reveal]');
-            const res = await checkReveal();
-            assert.ok(res.some((r) => /3 de 4 · 75%/.test(r.text) && /1 de 4 · 25%/.test(r.text)), `${slug}: the exact count did not show 3 de 4 · 75%: ${res.map((r) => r.text).join(' | ')}`);
-            continue;
-        }
-        if (/Primero voten|Falta el voto|Primero el voto/.test(m)) {
-            // Vote "Casi todos" for the first option in each row still empty, then Revelar.
-            await page.evaluate(() => {
-                document.querySelectorAll('.pm-vote .pm-row').forEach((row) => {
-                    if (!row.getClientRects().length || row.querySelector('[aria-pressed="true"]')) return;
-                    const b = row.querySelector('.pm-v[data-q]'); if (b) b.click();
-                });
-            });
-            await sleep(100);
-            await clickShown('.pm-vote [data-reveal]');
-            await checkReveal();
-            continue;
-        }
-        if (/Toquen Revelar/.test(m)) { await clickShown('.pm-vote [data-reveal]'); await checkReveal(); continue; }
-        if (/No hay mayoría/.test(m)) { await clickShown('.pm-vote [data-tie]'); await clickShown('.pm-vote [data-reveal]'); await checkReveal(); continue; }
-        if (/elijan un camino/.test(m)) {
-            if (!(await clickShown('section.fork:not(.locked) .path'))) {
-                if (!(await clickShown('section.fork:not(.locked) .opts .opt'))) await clickShown('section.fork:not(.locked) .mi');
-            }
-            continue;
-        }
-        if (/toquen una prenda/.test(m)) { await clickShown('.rack .shirt'); continue; }
-        if (/campana/.test(m)) { await clickShown('.bell'); continue; }
-        if (/respondan/.test(m)) {
-            await page.evaluate(() => {
-                const o = Array.from(document.querySelectorAll('section:not(.locked) .opts')).find((x) => x.getClientRects().length && !x.closest('.cv') && !x.querySelector('.opt.sel'));
-                const b = o && o.querySelector('.opt:not(:disabled)'); if (b) b.click();
-            });
-            continue;
-        }
-        if (/pidan/.test(m)) { await clickShown('section.fork:not(.locked) .go'); continue; }
-        if (/Un momento/.test(m)) {
-            // The story is talking. Presentar goes on by itself when it is ready.
-            waits++;
-            for (let t = 0; t < 120 && /Un momento/.test(await msg()); t++) await sleep(250);
-            continue;
-        }
-    }
-    assert.ok(await recapOpen(), `${slug} ${viewport.width}×${vh}: the recap never opened\n${log.slice(-15).join('\n')}`);
-    assert.ok(reveals > 0, `${slug}: no vote was revealed`);
-    // The recap: quick votes are words only; an exact count shows the real numbers.
-    const recap = await page.evaluate(() => ({
-        quick: Array.from(document.querySelectorAll('.pm-recap .pm-qres')).map((q) => q.textContent),
-        bars: Array.from(document.querySelectorAll('.pm-recap .pm-bars')).map((q) => q.textContent),
-        worth: (document.querySelector('.pm-recap .worth') || { textContent: '' }).textContent,
-        all: document.querySelector('.pm-recap').textContent,
-    }));
-    assert.ok(recap.quick.length, `${slug}: the recap shows no quick vote`);
-    for (const q of recap.quick) assert.doesNotMatch(q, /%/, `${slug}: the recap shows a percentage for a quick vote: ${q}`);
-    assert.doesNotMatch(recap.all, /aprox|about \d/, `${slug}: the recap invents a number`);
-    if (exact) assert.ok(recap.bars.some((b) => /3 de 4 · 75%/.test(b)), `${slug}: the recap lost the exact count`);
-    else {
-        assert.equal(recap.bars.length, 0, `${slug}: bars for a quick-only session`);
-        assert.doesNotMatch(recap.all, /%/, `${slug}: a quick-only recap shows a percentage`);
-    }
-    assert.deepEqual(errors, [], `${slug}: page errors`);
-    await ctx.close();
-    return { presses, waits };
-}
-
-const SIZES = [{ width: 1440, height: 660 }, { width: 1280, height: 720 }];
-for (const slug of ['el-viaje']) {   // La Habana, La selva and El Mundial are films now, with no Siguiente (AA-267, AA-286, AA-287)
-    for (const [viewport, exact] of [[SIZES[0], false], [SIZES[1], true]]) {
-        test(`Presentar walk: ${slug} at ${viewport.width}×${viewport.height}, Siguiente only, never back up the page, ${exact ? 'hands counted at Puerta 1' : 'quick votes only'}`, { skip: !chromium && 'Playwright is not installed', timeout: 600000 }, async () => {
-            const srv = await serve();
-            const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-            try {
-                const { port } = srv.address();
-                const r = await walk(browser, `http://127.0.0.1:${port}`, slug, viewport, exact);
-                assert.ok(r.presses > 10);
-            } finally {
-                await browser.close();
-                srv.close();
-            }
-        });
-    }
-}
 
 /* ── One Present mode, teacher accounts only (AA-60 VS2) ─────────────────────────────────── */
 const PERSONAS = {
@@ -255,12 +89,11 @@ async function withBrowser(fn) {
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try { await fn(browser, `http://127.0.0.1:${srv.address().port}`); } finally { await browser.close(); srv.close(); }
 }
-const STORIES = ['el-viaje'];   // La Habana V2 (AA-267), La selva V2 (AA-286) and El Mundial V2 (AA-287) are films with the lesson bar's Present: their own test is below
-const ACTIVITIES = [...STORIES, 'ser-o-estar'];
+const ACTIVITIES = ['ser-o-estar'];   // the four stories are films with the lesson bar's Present: their own test is below
 // How each entry point opens an activity: the hub and a direct link are plain; the dashboard's
 // Show on screen (showcase-teacher.js presentHref) and Mission Control's (teacher.js presentUrl)
 // ask for the mode.
-const asks = (slug) => (slug === 'ser-o-estar' ? ['#present', '?clase=1'] : ['?mode=presentar&class=TEST01', '#present']);
+const asks = () => ['#present', '?clase=1'];
 const SKIP = { skip: !chromium && 'Playwright is not installed', timeout: 300000 };
 
 test('Present mode: students and signed-out visitors see no button and never get the mode, from any link', SKIP, async () => {
@@ -281,7 +114,7 @@ test('Present mode: students and signed-out visitors see no button and never get
     });
 });
 
-for (const film of ['la-habana', 'la-selva', 'el-mundial']) test(`Present mode, ${film}: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it`, SKIP, async () => {
+for (const film of ['la-habana', 'la-selva', 'el-mundial', 'el-viaje']) test(`Present mode, ${film}: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it`, SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const url = `/espanol/${film}/`, on = (p) => p.evaluate(() => { const b = document.querySelector('.lr-present'); return { button: !!b && b.getClientRects().length > 0, pressed: b && b.getAttribute('aria-pressed'), on: document.body.classList.contains('present') }; });
         const events = (p) => p.evaluate(() => window.__ev.filter((e) => e[0] === 'present_mode').map((e) => e[1].on));
@@ -314,16 +147,6 @@ for (const film of ['la-habana', 'la-selva', 'el-mundial']) test(`Present mode, 
 test('Present mode: a student who adds the parameter plays solo, tracked', SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'student');
-        const page = await who.open('/espanol/el-viaje/?mode=presentar&class=TEST01');
-        // The cover says who the mode is for; "play as a student" is the normal story.
-        assert.match(await page.$eval('.pm-cover', (c) => c.textContent), /Present mode is for signed-in teachers/);
-        await page.click('.pm-cover button');
-        const r = await page.evaluate(async () => {
-            const ST = window.StoryTrack;
-            await ST.saveProgress('el-viaje', { state: '{}' });
-            return { presenting: await ST.presentar, teacher: await ST.teacher, saved: window.__saved };
-        });
-        assert.deepEqual(r, { presenting: false, teacher: false, saved: 1 });
         // ¿Ser o estar?: the game a student starts from a "present" link is a solo game.
         const soe = await who.open('/espanol/ser-o-estar/#present');
         await soe.click('#go');
@@ -331,6 +154,9 @@ test('Present mode: a student who adds the parameter plays solo, tracked', SKIP,
         const start = await soe.evaluate(() => window.__ev.find((e) => e[0] === 'soe_start')[1]);
         assert.equal(start.classMode, false);
         assert.equal(await soe.$('.vote'), null, 'no hands-up count for a student');
+        // A teacher's remembered choice is that teacher's: a student on the same browser plays solo, in a story too.
+        await soe.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
+        for (const path of ['/espanol/ser-o-estar/', '/espanol/el-viaje/']) { const s = await look(await who.open(path)); assert.deepEqual([s.button, s.presenting], [false, false], path); }
         await who.ctx.close();
     });
 });
@@ -366,93 +192,6 @@ test('Present mode: a teacher sees one button, off unless the link asks; nothing
     });
 });
 
-test('Present mode: the button switches, reloads in the new mode, keeps the class and remembers per teacher', SKIP, async () => {
-    await withBrowser(async (browser, base) => {
-        for (const slug of STORIES) {
-            const who = await as(browser, base, 'teacher');
-            const page = await who.open(`/espanol/${slug}/?class=TEST01&src=test`);
-            await page.waitForSelector('#present');
-            await Promise.all([page.waitForNavigation(), page.click('#present')]);
-            await page.waitForSelector('.pm-bar');
-            let s = await look(page);
-            assert.equal(s.pressed, 'true');
-            assert.match(s.url, /mode=presentar/); assert.match(s.url, /class=TEST01/); assert.match(s.url, /src=test/);
-            assert.equal(await page.evaluate(() => window.StoryPresentar.classCode), 'TEST01');
-            assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 1 });
-            // Remembered: a plain link now opens in Present mode for this teacher...
-            const again = await who.open(`/espanol/${slug}/`);
-            await again.waitForSelector('.pm-bar');
-            assert.equal((await look(again)).pressed, 'true', `${slug}: remembered on`);
-            // ...but ?mode=solo always wins, and nobody else on this device gets it.
-            const solo = await who.open(`/espanol/${slug}/?mode=solo`);
-            await solo.waitForSelector('#present');
-            assert.equal((await look(solo)).presenting, false);
-            // Off again: no question (nothing was voted), a reload, and it is remembered off.
-            await Promise.all([again.waitForNavigation(), again.click('#present')]);
-            await again.waitForSelector('#present');
-            s = await look(again);
-            assert.deepEqual([s.pressed, s.presenting], ['false', false]);
-            assert.deepEqual(await again.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 0 });
-            // #present with nothing else on the link: switching off still reloads.
-            const hash = await who.open(`/espanol/${slug}/#present`);
-            await hash.waitForSelector('.pm-bar');
-            await Promise.all([hash.waitForNavigation(), hash.click('#present')]);
-            await hash.waitForSelector('#present');
-            s = await look(hash);
-            assert.deepEqual([s.pressed, s.presenting, s.url], ['false', false, `/espanol/${slug}/`]);
-            assert.deepEqual(who.errors, []);
-            await who.ctx.close();
-        }
-        // The remembered choice is this teacher's: a student on the same browser plays solo.
-        const shared = await as(browser, base, 'student');
-        const p0 = await shared.open('/espanol/el-viaje/');
-        await p0.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
-        const p1 = await shared.open('/espanol/el-viaje/');
-        const s1 = await look(p1);
-        assert.deepEqual([s1.button, s1.presenting, await p1.$('.pm-cover')], [false, false, null]);
-        await shared.ctx.close();
-    });
-});
-
-// The flake behind test 12 on busy runners: sign-in finished before the page reached
-// /js/story-presentar.js (the last script), so the remembered choice was read before the page
-// said it has the button. Hold that script back until sign-in is long done: the choice must hold.
-test('Present mode: a remembered choice holds even when sign-in finishes before the page has loaded', SKIP, async () => {
-    await withBrowser(async (browser, base) => {
-        const who = await as(browser, base, 'teacher');
-        await who.ctx.route('**/js/story-presentar.js', async (route) => { await sleep(1500); await route.continue(); });
-        const first = await who.open('/espanol/el-viaje/');
-        await first.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
-        for (const slug of STORIES) {
-            const page = await who.open(`/espanol/${slug}/`);
-            await page.waitForSelector('.pm-bar', { timeout: 10000 });
-            assert.equal((await look(page)).pressed, 'true', `${slug}: remembered on`);
-        }
-        assert.deepEqual(who.errors, []);
-        await who.ctx.close();
-    });
-});
-
-test('Present mode: leaving asks first only when class votes have not been saved', SKIP, async () => {
-    await withBrowser(async (browser, base) => {
-        const who = await as(browser, base, 'teacher');
-        const page = await who.open('/espanol/el-viaje/?mode=presentar&class=TEST01');
-        await page.waitForSelector('.pm-bar');
-        const dialogs = [];
-        page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
-        assert.equal(await page.evaluate(() => window.StoryPresentar.unsaved()), false);
-        // A revealed vote that is not in Mission Control yet.
-        await page.evaluate(() => { window.StoryPresentar.votes[1] = { first: [{ key: 'a' }] }; });
-        assert.equal(await page.evaluate(() => window.StoryPresentar.unsaved()), true);
-        await page.click('#present');
-        await sleep(300);
-        assert.equal(dialogs.length, 1);
-        assert.match(dialogs[0], /have not been saved/);
-        assert.equal((await look(page)).presenting, true, 'Cancel stays in Present mode');
-        await who.ctx.close();
-    });
-});
-
 test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches without a reload and remembers', SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'teacher');
@@ -480,24 +219,6 @@ test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches w
         await solo.waitForSelector('#present');
         assert.equal((await look(solo)).pressed, 'false');
         assert.deepEqual(who.errors, []);
-        await who.ctx.close();
-    });
-});
-
-test('Present mode: El Viaje shows the class vote only in Present mode; switching it on tracks present_mode', SKIP, async () => {
-    await withBrowser(async (browser, base) => {
-        const who = await as(browser, base, 'teacher');
-        for (const slug of ['el-viaje']) {
-            const solo = await who.open(`/espanol/${slug}/`);
-            assert.equal(await solo.$$eval('.cv', (c) => c.length) > 0, true);
-            assert.equal((await look(solo)).classVote, false, `${slug}: the class vote shows in solo play`);
-            const on = await who.open(`/espanol/${slug}/?mode=presentar&class=TEST01`);
-            await on.waitForSelector('.pm-bar');
-            assert.equal((await look(on)).classVote, true, `${slug}: no class vote in Present mode`);
-            const ev = await on.evaluate(() => window.__ev.filter((e) => /_mode$/.test(e[0])).map((e) => [e[0], e[1].on]));
-            assert.deepEqual(ev, [['present_mode', true]], `${slug}: one present_mode event, no class_mode`);
-            assert.deepEqual(await solo.evaluate(() => window.__ev.filter((e) => /_mode$/.test(e[0]))), [], `${slug}: solo play tracks no mode event`);
-        }
         await who.ctx.close();
     });
 });

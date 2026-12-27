@@ -1,66 +1,321 @@
 {
   "_comment": [
-    "What Mission Control's Español report (Reports > Español) shows for this story. See",
-    "public/espanol/el-mundial/report.json for the format. Puerta 5 is typed in the story, but",
-    "the story only ever records one of two fixed forms (está / esté), never what was typed.",
-    "Fork 3 (the dinner order) records how many dishes were ordered, not a path, so it is not",
-    "listed. scripts/check-modules.js fails the build if a scored Puerta has no entry here."
+    "What Mission Control's Español report (Reports > Español) shows for El Viaje: each scored stop's point, the prompt, the two",
+    "sentences and the right one, in the story's order. Copied from story.js; the story never reads this file. Each option's index",
+    "is the choice event's choiceIndex (the page shuffles the order it shows, and reports this one).",
+    "VERSION 2 (AA-288). `n` is the item id a result is stored under, never renamed or reused: the suitcase is 6, the shirt 7, the",
+    "corn 8 and the email 9. `older` is the first version of this story exactly as its students saw it: its Puertas 1 to 5 are",
+    "retired (Puerta 5 was typed, but the story only ever recorded está or esté), and it had two forks that are a path. Mission",
+    "Control reads `older` for a student whose results are from the first version (public/mission-control/espanol-report.js,",
+    "versionOf). Don't delete it."
   ],
   "story": "el-viaje",
-  "focus": "Past tenses, tú vs. usted, and the subjunctive for things you haven't found yet",
+  "v": 2,
+  "unit": "stops",
+  "focus": "Two past tenses: in the middle of it, or finished",
   "puertas": [
     {
-      "n": 1,
-      "label": "facturé vs. facturaba",
+      "n": 6,
+      "name": "La maleta",
+      "live": "maleta",
+      "label": "facturaba (was checking it) vs. facturé (checked it, done)",
       "prompt": "Rubén: “¿Qué pasó con la maleta en Atlanta?”",
+      "ask": "You never finished. The gate changed, you ran, and the suitcase stayed on the scale with no tag.",
       "blanks": [
-        { "key": null, "sentence": "Yo ___ la maleta cuando anunciaron el cambio de puerta.", "options": [{ "k": "facturé" }, { "k": "facturaba" }], "right": ["facturaba"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Facturé la maleta y cambiaron la puerta.",
+              "text": "Facturé la maleta y cambiaron la puerta. (I checked it, done)"
+            },
+            {
+              "k": "imp",
+              "short": "Facturaba la maleta y cambiaron la puerta.",
+              "text": "Facturaba la maleta y cambiaron la puerta. (I was checking it)"
+            }
+          ],
+          "right": [
+            "imp"
+          ]
+        }
       ]
     },
     {
-      "n": 2,
-      "label": "usted with someone you just met",
-      "prompt": "Valeria: “Buenos días. Soy Valeria Garza, directora creativa. ¿Cómo está? ¿Qué tal el viaje?”",
+      "n": 7,
+      "name": "La camisa",
+      "live": "camisa",
+      "label": "compré (bought it, done) vs. compraba (was buying it)",
+      "prompt": "Valeria: “¡Qué bonita camisa! ¿Es nueva?”",
+      "ask": "You paid for it last night, and you have the receipt.",
       "blanks": [
-        { "key": null, "options": [
-            { "k": "A", "short": "¿Y usted?", "text": "Mucho gusto, señora Garza. Muy bien, gracias. ¿Y usted?" },
-            { "k": "B", "short": "¿y tú?", "text": "¡Hola, Valeria! Súper bien, ¿y tú?" },
-            { "k": "C", "short": "distinguida directora", "text": "Es un gran honor conocerla, distinguida directora." }
-          ], "right": ["A", "C"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Sí, anoche compré esta camisa.",
+              "text": "Sí, anoche compré esta camisa. (I bought it, done)"
+            },
+            {
+              "k": "imp",
+              "short": "Sí, anoche compraba esta camisa.",
+              "text": "Sí, anoche compraba esta camisa. (I was buying it)"
+            }
+          ],
+          "right": [
+            "pret"
+          ]
+        }
       ]
     },
     {
-      "n": 3,
-      "label": "escucharía (would) vs. escuché and escucho",
-      "prompt": "Valeria: “Una pregunta: ¿qué haría usted si un cliente no estuviera contento con su diseño?”",
+      "n": 8,
+      "name": "El elote",
+      "live": "elote",
+      "label": "comía (was already eating) vs. comí (rain first, then I ate)",
+      "prompt": "Diego: “¿Pero qué pasó?”",
+      "ask": "You were halfway through your corn when the rain started.",
       "blanks": [
-        { "key": null, "options": [
-            { "k": "A", "short": "escucharía", "text": "Escucharía sus comentarios y haría cambios." },
-            { "k": "B", "short": "escuché", "text": "Escuché sus comentarios e hice cambios." },
-            { "k": "C", "short": "escucho", "text": "Escucho sus comentarios y hago cambios." }
-          ], "right": ["A"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Cuando empezó la lluvia, comí un elote.",
+              "text": "Cuando empezó la lluvia, comí un elote. (the rain first, then I ate)"
+            },
+            {
+              "k": "imp",
+              "short": "Cuando empezó la lluvia, comía un elote.",
+              "text": "Cuando empezó la lluvia, comía un elote. (I was already eating)"
+            }
+          ],
+          "right": [
+            "imp"
+          ]
+        }
       ]
     },
     {
-      "n": 4,
-      "label": "usted, then tú after “háblame de tú”",
-      "prompt": "Valeria, en la cena: “¿Es su primera vez en México?” … “¡Háblame de tú!” … “Entonces, ¿qué te parece Monterrey?”",
+      "n": 9,
+      "name": "El correo",
+      "live": "correo",
+      "label": "leí (read it, done) vs. leía (was reading it)",
+      "prompt": "Valeria: “¡Hola! ¿Y mi correo?”",
+      "ask": "You read the whole email. It says the job is yours!",
       "blanks": [
-        { "key": "a", "sentence": "Turno 1: Sí, es mi primera vez. ¿___ de aquí?", "options": [{ "k": "u", "short": "Usted es" }, { "k": "t", "short": "Tú eres" }], "right": ["u"] },
-        { "key": "b", "sentence": "Turno 2 (después de “háblame de tú”): Me encanta. ¿Y ___ gusta vivir aquí?", "options": [{ "k": "u", "short": "a usted, le" }, { "k": "t", "short": "a ti, te" }], "right": ["t"] }
-      ]
-    },
-    {
-      "n": 5,
-      "label": "esté (still looking) vs. está",
-      "prompt": "Sofi: “Oye, si te dan la pasantía, ¿dónde vas a vivir?”",
-      "blanks": [
-        { "key": null, "sentence": "Busco un departamento que ___ cerca del estudio.", "options": [{ "k": "está" }, { "k": "esté" }], "right": ["esté"] }
+        {
+          "key": null,
+          "options": [
+            {
+              "k": "pret",
+              "short": "Leí tu correo esta mañana.",
+              "text": "Leí tu correo esta mañana. (I read it, done)"
+            },
+            {
+              "k": "imp",
+              "short": "Leía tu correo esta mañana.",
+              "text": "Leía tu correo esta mañana. (I was reading it)"
+            }
+          ],
+          "right": [
+            "pret"
+          ]
+        }
       ]
     }
   ],
-  "forks": [
-    { "key": "f1", "label": "La ropa", "options": [{ "k": "tienda", "text": "Una tienda" }, { "k": "recepcion", "text": "Recepción" }, { "k": "valeria", "text": "Valeria" }] },
-    { "key": "f2", "label": "Tu pregunta", "options": [{ "k": "dia", "text": "Un día normal" }, { "k": "proyecto", "text": "Tu proyecto" }, { "k": "ciudad", "text": "Qué conocer en Monterrey" }] }
-  ]
+  "forks": [],
+  "older": {
+    "v": 1,
+    "focus": "Past tenses, tú vs. usted, and the subjunctive for things you haven't found yet",
+    "puertas": [
+      {
+        "n": 1,
+        "label": "facturé vs. facturaba",
+        "prompt": "Rubén: “¿Qué pasó con la maleta en Atlanta?”",
+        "blanks": [
+          {
+            "key": null,
+            "sentence": "Yo ___ la maleta cuando anunciaron el cambio de puerta.",
+            "options": [
+              {
+                "k": "facturé"
+              },
+              {
+                "k": "facturaba"
+              }
+            ],
+            "right": [
+              "facturaba"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "label": "usted with someone you just met",
+        "prompt": "Valeria: “Buenos días. Soy Valeria Garza, directora creativa. ¿Cómo está? ¿Qué tal el viaje?”",
+        "blanks": [
+          {
+            "key": null,
+            "options": [
+              {
+                "k": "A",
+                "short": "¿Y usted?",
+                "text": "Mucho gusto, señora Garza. Muy bien, gracias. ¿Y usted?"
+              },
+              {
+                "k": "B",
+                "short": "¿y tú?",
+                "text": "¡Hola, Valeria! Súper bien, ¿y tú?"
+              },
+              {
+                "k": "C",
+                "short": "distinguida directora",
+                "text": "Es un gran honor conocerla, distinguida directora."
+              }
+            ],
+            "right": [
+              "A",
+              "C"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "label": "escucharía (would) vs. escuché and escucho",
+        "prompt": "Valeria: “Una pregunta: ¿qué haría usted si un cliente no estuviera contento con su diseño?”",
+        "blanks": [
+          {
+            "key": null,
+            "options": [
+              {
+                "k": "A",
+                "short": "escucharía",
+                "text": "Escucharía sus comentarios y haría cambios."
+              },
+              {
+                "k": "B",
+                "short": "escuché",
+                "text": "Escuché sus comentarios e hice cambios."
+              },
+              {
+                "k": "C",
+                "short": "escucho",
+                "text": "Escucho sus comentarios y hago cambios."
+              }
+            ],
+            "right": [
+              "A"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "label": "usted, then tú after “háblame de tú”",
+        "prompt": "Valeria, en la cena: “¿Es su primera vez en México?” … “¡Háblame de tú!” … “Entonces, ¿qué te parece Monterrey?”",
+        "blanks": [
+          {
+            "key": "a",
+            "sentence": "Turno 1: Sí, es mi primera vez. ¿___ de aquí?",
+            "options": [
+              {
+                "k": "u",
+                "short": "Usted es"
+              },
+              {
+                "k": "t",
+                "short": "Tú eres"
+              }
+            ],
+            "right": [
+              "u"
+            ]
+          },
+          {
+            "key": "b",
+            "sentence": "Turno 2 (después de “háblame de tú”): Me encanta. ¿Y ___ gusta vivir aquí?",
+            "options": [
+              {
+                "k": "u",
+                "short": "a usted, le"
+              },
+              {
+                "k": "t",
+                "short": "a ti, te"
+              }
+            ],
+            "right": [
+              "t"
+            ]
+          }
+        ]
+      },
+      {
+        "n": 5,
+        "label": "esté (still looking) vs. está",
+        "prompt": "Sofi: “Oye, si te dan la pasantía, ¿dónde vas a vivir?”",
+        "blanks": [
+          {
+            "key": null,
+            "sentence": "Busco un departamento que ___ cerca del estudio.",
+            "options": [
+              {
+                "k": "está"
+              },
+              {
+                "k": "esté"
+              }
+            ],
+            "right": [
+              "esté"
+            ]
+          }
+        ]
+      }
+    ],
+    "forks": [
+      {
+        "key": "f1",
+        "label": "La ropa",
+        "options": [
+          {
+            "k": "tienda",
+            "text": "Una tienda"
+          },
+          {
+            "k": "recepcion",
+            "text": "Recepción"
+          },
+          {
+            "k": "valeria",
+            "text": "Valeria"
+          }
+        ]
+      },
+      {
+        "key": "f2",
+        "label": "Tu pregunta",
+        "options": [
+          {
+            "k": "dia",
+            "text": "Un día normal"
+          },
+          {
+            "k": "proyecto",
+            "text": "Tu proyecto"
+          },
+          {
+            "k": "ciudad",
+            "text": "Qué conocer en Monterrey"
+          }
+        ]
+      }
+    ]
+  }
 }

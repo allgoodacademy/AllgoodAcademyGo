@@ -1,10 +1,10 @@
 // ESPAÑOL AUDIO IN A BROWSER (AA-60, VS-1: no robot voice). Opens each recorded-voice story in
 // headless Chromium at Chromebook size and asserts that:
-//   - El Viaje asks for its manifest as the page opens, before any tap;
+//   - a story asks for its manifest as the page opens, before any tap;
 //   - a tapped line plays its MP3, and the browser voice (speechSynthesis) is never used;
 //   - when play() is refused (as Safari does once a clip starts outside a tap) or a line has no
-//     clip, the line's text shows instead (body.showtext on El Viaje; the blurred
-//     line clears on La selva and La Habana; on El amanecer a listening line shows its words), and
+//     clip, the line's text shows instead (on El amanecer a listening line shows its
+//     words; the four films keep each line up long enough to read), and
 //     say() still resolves so the story carries on.
 // El amanecer is a film, not a page of lines: its "lines" are the first three captions, said by
 // the story clock as each one starts (the test moves the clock to each with the page's seek()).
@@ -26,8 +26,8 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const STORIES = ['el-viaje', 'el-amanecer'];   // La Habana V2, La selva V2 and El Mundial V2 have their own test below
-const FILMS = { 'la-habana': ['la-habana-v2', 'lh2'], 'la-selva': ['la-selva-v2', 'ls2'], 'el-mundial': ['el-mundial-v2', 'em2'] };   // their voices' folder and file prefix
+const STORIES = ['el-amanecer'];   // La Habana V2, La selva V2, El Mundial V2 and El Viaje V2 have their own test below
+const FILMS = { 'la-habana': ['la-habana-v2', 'lh2'], 'la-selva': ['la-selva-v2', 'ls2'], 'el-mundial': ['el-mundial-v2', 'em2'], 'el-viaje': ['el-viaje-v2', 'ev2'] };   // their voices' folder and file prefix
 const CHROMEBOOK = { width: 1366, height: 768 };
 
 function serve() {
@@ -75,7 +75,7 @@ async function open(browser, base, slug, { refuse }) {
     page.on('request', (r) => requests.push(new URL(r.url()).pathname));
     await page.route('**/*', (route) => (new URL(route.request().url()).host === new URL(base).host ? route.continue() : route.abort()));
     await page.addInitScript(SPY, refuse);
-    // Each story fetches its manifest as it opens (the El Viaje check below relies on that too).
+    // Each story fetches its manifest as it opens (it must, before any tap).
     const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${FILMS[slug] ? FILMS[slug][0] : slug}/manifest.json`, { timeout: 10000 });
     await page.goto(`${base}/espanol/${slug}/`);
     await manifest;
@@ -83,11 +83,9 @@ async function open(browser, base, slug, { refuse }) {
     return { ctx, page, errors, requests };
 }
 
-// The first three lines a student can tap at the start of each story (El Viaje: two questions and
-// a phone message). Clicked in page so hidden scenes don't matter; a real mouse press goes first,
+// The first three lines a student can tap at the start of a story. A real mouse press goes first,
 // as a student's tap does (it is what unlocks the Audio element).
 const LINES = {
-    'el-viaje': [['.prompt .say', 0], ['.phone .b', 0], ['.phone .b', 1]],
     // story times (seconds) of the first three spoken captions
     'el-amanecer': [[9.01], [15.01], [21.01]],
 };
@@ -101,13 +99,6 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
     const base = `http://127.0.0.1:${srv.address().port}`;
     const browser = await chromium.launch();
     try {
-        await t.test('El Viaje asks for its manifest as the page opens, before any tap', async () => {
-            const { ctx, requests, page } = await open(browser, base, 'el-viaje', { refuse: false });
-            assert.ok(requests.includes('/assets/audio/espanol/el-viaje/manifest.json'), 'no manifest request on load');
-            assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
-            await ctx.close();
-        });
-
         for (const slug of STORIES) {
             await t.test(`${slug}: the first three lines play MP3s, never the browser voice`, async () => {
                 const { ctx, page, errors } = await open(browser, base, slug, { refuse: false });
@@ -130,16 +121,7 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
             await t.test(`${slug}: play() refused or no clip: the text shows, no browser voice, the story carries on`, async () => {
                 const { ctx, page, errors } = await open(browser, base, slug, { refuse: true });
                 await page.mouse.click(5, 5);
-                if (slug === 'el-viaje') {
-                    assert.equal(await page.evaluate(() => document.body.classList.contains('showtext')), false);
-                    await tap(page, '.prompt .say', 0);
-                    await page.waitForTimeout(300);
-                    const r = await page.evaluate(() => ({ on: document.body.classList.contains('showtext'), filter: getComputedStyle(document.querySelector('.prompt .ptxt')).filter, box: document.getElementById('setText').checked }));
-                    assert.ok(r.on, 'body.showtext was not turned on');
-                    assert.equal(r.filter, 'none', 'the line is still blurred');
-                    assert.ok(r.box, '"Always show the Spanish text" does not show that it is on');
-                    await tap(page, '.phone .b', 0); await page.waitForTimeout(300);
-                } else if (slug === 'el-amanecer') {
+                if (slug === 'el-amanecer') {
                     // Katy's listening line shows "Escucha…" while the story is voiced; when its clip
                     // won't play, its words show instead, and the pick prompt goes back to its text.
                     await startFilm(page);
@@ -160,7 +142,7 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
             });
         }
 
-        // La Habana V2 (AA-267) La selva V2 (AA-286) and El Mundial V2 (AA-287) are films in parts: their lines are said by the story, one after another.
+        // La Habana V2 (AA-267), La selva V2 (AA-286), El Mundial V2 (AA-287) and El Viaje V2 (AA-288) are films in parts: their lines are said by the story, one after another.
         for (const slug of Object.keys(FILMS)) for (const refuse of [false, true]) {
             await t.test(`${slug}: ${refuse ? 'play() refused: each line stays up to be read, then the story goes on' : 'the first three lines play MP3s'}, never the browser voice`, async () => {
                 const { ctx, page, errors } = await open(browser, base, slug, { refuse });

@@ -25,7 +25,7 @@ export const ROWS = [
     { item: 'water-cycle', img: art('water-cycle-v1'), name: 'Where Rain Comes From', topic: 'Water cycle and rain shadow', g: 'sci', what: 'Lesson plan', guide: 'water-cycle' },
     { item: 'reasons-for-the-seasons', img: art('reasons-for-the-seasons-v1'), name: 'Reasons for the Seasons', topic: "Earth's tilt", g: 'sci', what: 'Lesson plan', guide: 'seasons' },
     { item: 'wolves-and-deer', img: art('wolves-and-deer-v1'), name: 'Wolves & Deer', topic: 'Predator and prey', g: 'sci', what: 'Lesson plan', guide: 'wolves-and-deer' },
-    { item: 'el-viaje', img: art('el-viaje-v1'), name: 'El Viaje', topic: 'Preterite and imperfect', g: 'es', what: 'Sub plan: La maleta perdida', guide: 'la-maleta-unplugged' },
+    { item: 'el-viaje', img: art('el-viaje-v1'), name: 'El Viaje', topic: 'In the middle of it, or finished: two past tenses', g: 'es', what: 'Teaching guide', guide: 'el-viaje', more: [{ guide: 'la-maleta-unplugged' }] },
     { item: 'el-mundial', img: art('el-mundial-v1'), name: 'El Mundial', topic: 'Verbs that change meaning in the past', g: 'es', what: 'Teaching guide', guide: 'el-mundial' },
     { item: 'la-selva', img: art('la-selva-v1'), name: 'La selva', topic: 'One and more than one', g: 'es', what: 'Teaching guide', guide: 'la-selva' },
     { item: 'la-habana', img: art('la-habana-v1'), name: 'La Habana', topic: 'Ser and estar', g: 'es', what: 'Teaching guide', guide: 'la-habana' },

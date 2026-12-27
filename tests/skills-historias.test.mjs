@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    skillSplits, firstRounds, storyCheckRounds, skillItemsFor, questionSlug, reteachFirst,
+    skillSplits, firstRounds, storyCheckRounds, skillItemsFor, questionSlug, reteachFirst, nextForSkill,
 } from '../public/mission-control/derive.js';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 import { itemSkills, modulesBySkill } from '../public/js/skill-badges-core.js';
@@ -132,6 +132,19 @@ test('El Mundial V2: four stops, one skill; the first version\'s items are retir
     assert.deepEqual(storyCheckRounds(half, 'el-mundial').map((r) => r.key), ['emb:s1', 'emb:s2', 'emb:s3', 'emb:s4', 'emb:s5'], 'a first version kept under v1 still counts');
     const k = skillOf(skillSplits(MODULE_DATA, { 'el-mundial': items }, [stu('c', [gate('el-mundial', 2, 1), gate('el-mundial', 6, 0, { v: 2 })])]), MC);
     assert.deepEqual([k.right, k.checks], [1, 2]);
+});
+
+test('El Viaje V2: four stops, one skill; what left the story keeps its history but is never offered again (AA-288)', () => {
+    const items = ROW['el-viaje'].items, live = Object.keys(items).filter((k) => !items[k].retired);
+    assert.deepEqual(live.sort(), ['puerta:6', 'puerta:7', 'puerta:8', 'puerta:9']);
+    for (const k of live) assert.deepEqual(items[k].skills, [BE]);
+    for (const id of ['es.register.tu-usted', 'es.verb.conditional', 'es.verb.subjunctive.unknown']) {
+        assert.equal(nextForSkill(id, { registry: REG, skills: CAT }), null, `${id}: no lesson to send anyone to`);
+        const at = CAT[id].reteach.step, k = skillOf(skillSplits(MODULE_DATA, { 'el-viaje': items }, five.map((u) => stu(u, [gate('el-viaje', Number(at.split(':')[1]), 1)]))), id);
+        assert.deepEqual([k.right, k.checks], [5, 5], `${id}: old answers still count`);
+    }
+    const n = nextForSkill(BE, { registry: REG, skills: CAT });
+    assert.deepEqual([n.module, n.key], ['el-viaje', 'puerta:6']);
 });
 
 test('El amanecer: each pause question counts by chapter and question, its first try', () => {

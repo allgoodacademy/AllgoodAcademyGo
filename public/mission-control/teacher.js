@@ -2406,7 +2406,7 @@ function growthBox(g, who, checks, first) {
         ${body}${transferHtml(g.transfer)}
         <p class="note">${((first && checks.older) || checks).slots.length} questions is a practice check, not a test of any one student.</p></div>`;
 }
-/* The transfer in La Habana, La selva and El Mundial (two sentences after the Aduana): how many picked the right word. */
+/* The transfer in La Habana, La selva, El Mundial and El Viaje (two sentences after the Aduana): how many picked the right word. */
 function transferHtml(t) {
     if (!t || !t.n) return '';
     return `<div class="eblank"><p class="q">${esc(t.label)} <span class="muted" style="font-weight:400">· ${t.n} did it</span></p>
@@ -2417,7 +2417,7 @@ function transferHtml(t) {
 const RUBRIC_LEVELS = ['Todavía no', 'Casi', '¡Listo!'];
 function rubricHtml(it, s, v) {
     const all = storyChecks(it);
-    // El Mundial's postcard belongs to its first version: a student of the new one never wrote it (AA-287).
+    // El Mundial's and El Viaje's postcards belong to their first versions: a student of a new one never wrote it (AA-287, AA-288).
     const checks = all && all.older ? (v === (Number(all.older.v) || 1) ? all.older : null) : all;
     if (!checks || !Array.isArray(checks.rubric)) return '';
     const saved = state.rubrics[`${s.uid}_${it.id}`];
@@ -3030,7 +3030,7 @@ function renderAssign() {
         + (yourMove.length ? group('Your Move', 'A decision-making game in five short levels. This assigns the whole game. For one level, use Assign on that level.', yourMove) : '')
         + (games.length ? group('Games', `${GAME_MINUTES}–10 minutes · warm-ups and quick checks`, games) : '')
         + (sims.length ? group('Simulations', 'Project with Present mode, or students play on their own', sims) : '')
-        + (stories.length ? group('Español stories', 'Spanish stories students play on their own, about 30–35 minutes each', stories) : '')
+        + (stories.length ? group('Español stories', 'Spanish stories students play on their own, about 10–15 minutes each', stories) : '')
         + (n && !state.readOnly ? `<div class="save" role="region" aria-label="Unsaved changes"><span>${scoped ? `Extra for ${esc(scopeNames())}` : esc(summary.label)}</span>
             <button class="btn ghost sm go" type="button" id="btn-cancel-assign">Cancel</button>
             <button class="btn sm" type="button" id="btn-save-assign">Save assignments (${plural(n, 'change')})</button></div>` : '');
