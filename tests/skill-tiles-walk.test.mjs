@@ -223,7 +223,7 @@ for (const [id, what] of TEACHERS) {
                 await page.waitForFunction(() => document.querySelector('[data-t="plan-copy"]').dataset.copied === 'yes');
                 const copied = await page.evaluate(() => navigator.clipboard.readText());
                 const lines = copied.split('\n');
-                assert.match(lines[0], /^Privacy & Security · \d+ min$/);
+                assert.match(lines[0], /^Privacy & Security · \d+ min \(our estimate\)$/);
                 assert.ok(!/ISTE [0-9][a-d]?\b(?!\.)/.test(copied.replace(/ISTE 1\.\d\.[a-d]/g, '')), 'no 2016-style ISTE codes');
                 assert.equal(lines.length, 6, 'a line per skill (5) under the title');
                 assert.equal(lines[2], '- I can allow only the access an app really needs and deny the rest. (CASEL Responsible Decision-Making, ISTE 1.2.d, CSTA MS-DAT-IM-28)');

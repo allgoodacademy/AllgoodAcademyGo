@@ -162,7 +162,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         const page = await open(w, h);
         const name = w > 1000 ? 'Maya' : 'Theo';
         await joinClass(page, name);
-        await until(async () => /Digital Decisions Challenge[\s\S]*about 8 min a topic \(our estimate\)/i.test(await page.locator('#step-joined').innerText()), 'the assignment on the joined screen');
+        await until(async () => /Digital Decisions Challenge[\s\S]*about 8 min a topic[\s\S]*Times are our estimates\./i.test(await page.locator('#step-joined').innerText()), 'the assignment on the joined screen');
 
         // Home -> tile -> topic: two taps to the first situation.
         await home(page);
