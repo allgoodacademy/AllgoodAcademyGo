@@ -66,7 +66,7 @@ deploys with auto-deploy on push to `main`.
 
 ## The founder's job line
 
-The founder story on `/` ("Who's behind this") and `/about/` is generated from
+The founder's job line on `/about/` is generated from
 `nav/founder.js`. Edit it there and run `npm run build:founder`; `npm run check:founder` fails
 CI when a page drifts. The employer is described ("a national education nonprofit"), not named,
 until the founder clears it — `check:invariants` (`[founder-employer]`) enforces that.

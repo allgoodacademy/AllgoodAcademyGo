@@ -1,11 +1,11 @@
-// Welcome video (K1): a click-to-load YouTube modal shared by the homepage and /for-teachers/.
+// Welcome video (K1): a click-to-load YouTube modal, on /for-teachers/ (the homepage had it too until AA-260).
 //
 // Privacy contract: nothing is requested from YouTube until a person presses the button.
 // No thumbnail, no preconnect, no iframe in the markup. The poster behind the frame is our
 // own /assets/dashboard/orbit.jpg (see welcome-video.css). On open we insert a
 // youtube-nocookie.com iframe; on close we remove it, which is what stops playback.
 //
-// Markup on the page: <button type="button" data-welcome-video="home">…</button>
+// Markup on the page: <button type="button" data-welcome-video="for-teachers">…</button>
 // (the attribute value is the GA "page" label). GA itself is the page's own gtag; this file
 // only calls it if it is already there, so it never adds analytics to a page that has none.
 (function () {

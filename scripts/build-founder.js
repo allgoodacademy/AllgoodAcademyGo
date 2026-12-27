@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Writes the founder's job line from nav/founder.js into the homepage strip and the About
+// Writes the founder's job line from nav/founder.js into the About
 // page. Same shape as build-nav.js: one definition, generated output committed alongside
 // it, and --check so CI fails when a page was hand-edited or never rebuilt.
 //

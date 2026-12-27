@@ -48,7 +48,7 @@ const LINKS = [
 // "Start learning" for a new visitor and "My dashboard" (same place) for a
 // browser that already has a session — see the session script. The homepage
 // hero's "I'm a student" goes to the same place. Since AA-45 (2026-12-04) the dashboard
-// is the site root, /, and the homepage (the pitch) lives at /home/.
+// is the site root, /. The old homepage is retired (AA-260): its address goes to /.
 //
 // "Teacher sign in" is the ONLY sign-in anywhere on the site (founder decision,
 // 2026-11-23): teachers sign in with Google or email on /mission-control/. It sits beside
@@ -282,8 +282,6 @@ const ACTIVITY_PAGES = [
 ];
 const PAGES = [
     // Site pages: the bar sticks to the top as you scroll.
-    // The homepage (the pitch) moved to /home/ in AA-45; / is the dashboard (firebase.json).
-    { file: 'public/home/index.html',              slug: 'home',         skin: 'light', footer: true },
     { file: 'public/about/index.html',             slug: 'about',        skin: 'light', footer: true },
     { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'light', footer: true },
     { file: 'public/privacy.html',                 slug: 'privacy',      skin: 'light', footer: true },

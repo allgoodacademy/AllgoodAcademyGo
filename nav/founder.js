@@ -1,8 +1,8 @@
 'use strict';
 
-// The founder's job line, in ONE place. scripts/build-founder.js writes the sentences
-// below into the homepage's "Who's behind this" strip and the About page's "who I am"
-// line; `npm run check:founder` fails CI when a page no longer matches.
+// The founder's job line, in ONE place. scripts/build-founder.js writes the sentence
+// below into the About page's "who I am" line; `npm run check:founder` fails CI when the
+// page no longer matches. (The old homepage's founder strip went with it, AA-260.)
 //
 // WHY THE EMPLOYER IS NOT NAMED (founder decision, 2026-11-24): William's day job is
 // Director of Instructional Design at a national education nonprofit. Naming that employer
@@ -16,9 +16,6 @@
 const EMPLOYER = 'a national education nonprofit';
 const SHOW_DISCLAIMER = false;
 
-// Homepage strip: three sentences. The last one deliberately echoes the hero headline.
-const STORY = `I'm William. I started in the classroom, moved into instructional design for software companies, and now lead instructional design at ${EMPLOYER}. Allgood Academy is what I wish my students had: lessons that show what happens, instead of telling them what not to do.`;
-
 // About page: the "who I am" line under the founder note.
 const WHO = `Before Allgood Academy, I was a classroom teacher, then an instructional designer for software companies. Today I lead instructional design at ${EMPLOYER}, and I build Allgood Academy on the side.`;
 
@@ -28,12 +25,10 @@ const DISCLAIMER = `Allgood Academy is an independent project and isn't affiliat
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const REGIONS = {
-    story: () => `<p class="founder-body">${esc(STORY)}</p>`,
     who: () => `<p class="who">${esc(WHO)}</p>${SHOW_DISCLAIMER ? `\n<p class="founder-disc">${esc(DISCLAIMER)}</p>` : ''}`,
 };
 
 const PAGES = [
-    { file: 'public/home/index.html', region: 'story' },
     { file: 'public/about/index.html', region: 'who' },
 ];
 
@@ -44,4 +39,4 @@ function render(region) {
     return `${begin(region)}\n${REGIONS[region]()}\n${end(region)}`;
 }
 
-module.exports = { EMPLOYER, STORY, WHO, PAGES, begin, end, render };
+module.exports = { EMPLOYER, WHO, PAGES, begin, end, render };

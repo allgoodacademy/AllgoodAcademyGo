@@ -8,7 +8,7 @@ const GA_PUBLIC_TAG = '<script src="/js/visit-counts.js" data-ga="public"></scri
 const GA_OTHER_WAY = /googletagmanager\.com|google-analytics\.com|gtag\/js|gtag\(\s*["'`]config["'`]|firebase-analytics/;
 const GA_LOAD_CALL = /AG_ANALYTICS\s*(?:\.|\?\.)\s*load\s*\(/;
 // Public pages: load it for every visitor who hasn't turned it off. The How I build pages too.
-const GA_PUBLIC_PAGES = (f) => ['public/home/index.html', 'public/for-teachers/index.html', 'public/about/index.html'].includes(f)
+const GA_PUBLIC_PAGES = (f) => ['public/for-teachers/index.html', 'public/about/index.html'].includes(f)
   || /^public\/how-i-build\/(?:[^/]+\/)?index\.html$/.test(f);
 // Teachers only: each call sits behind the gates checked below.
 const GA_GATED_PAGES = new Set(['public/dashboard/index.html', 'public/mission-control/index.html']);

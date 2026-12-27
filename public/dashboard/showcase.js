@@ -475,7 +475,7 @@ function frame() {
                 <p><a class="ms-link" href="/help/#a/skills-and-badges">How badges work</a></p>
             </div>
         </section>
-        <footer class="sc-foot"><a href="/home/">About Allgood Academy</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
+        <footer class="sc-foot"><a href="/about/">About Allgood Academy</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
     </main>
     <div class="sc-live sr" id="sc-live" role="status" aria-live="polite"></div>`;
     document.body.insertBefore(root, document.body.firstChild);
