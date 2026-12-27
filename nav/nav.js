@@ -102,6 +102,7 @@ const PAGES = [
     { file: 'public/espanol/el-viaje/index.html', slug: 'espanol-story', activity: true },
     { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', activity: true },
     { file: 'public/espanol/la-selva/index.html', slug: 'espanol-story', activity: true },
+    // row: the shared row 2 (nav/lesson-bar.js, AA-264). La Habana V2 is the first page on it (AA-267).
     { file: 'public/espanol/la-habana/index.html', slug: 'espanol-story', activity: true, row: { name: 'La Habana', step: 'Capítulo', present: true, jump: true, accent: '#24525E' } },
     { file: 'public/espanol/el-amanecer/index.html', slug: 'espanol-story', activity: true },
     // Estampas: the level maps and niveles are written whole, nav included, by scripts/build-estampas.js.

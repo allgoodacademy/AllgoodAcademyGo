@@ -35,8 +35,7 @@ export function topProblems(page, html, { ownRow = false, menu = false } = {}) {
     const tops = [...body.matchAll(/<header\b[\s\S]*?<\/header>/g)].map((m) => m[0]);
     if (page.activity) tops.push(body.slice(0, 900));
     for (const t of tops) {
-        // A named button's own picture isn't a logo: La Habana's light bulb opens a fact card (AA-267).
-        if (/<img[^>]+\/assets\/brand\//.test(t.replace(/<button\b[^>]*aria-label="(?!Home|Allgood|My dashboard)[^"]*"[\s\S]*?<\/button>/g, ''))) bad.push('its own row has a second logo');
+        if (/<img[^>]+\/assets\/brand\//.test(t)) bad.push('its own row has a second logo');
         if (/href="(https:\/\/www\.allgoodacademy\.com)?\/(dashboard\/)?"|aria-label="(Home|My dashboard)"|title="Home"/.test(t)) bad.push('its own row has a second Home link');
     }
     for (const [, css] of own.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) bad.push(...menuCss(css));

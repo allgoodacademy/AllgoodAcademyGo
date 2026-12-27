@@ -135,8 +135,6 @@ test('a page with a made-up top fails', () => {
     assert.match(why(make('', { nav: renderNav(page) + renderNav(page) })), /no site menu/);
     assert.match(why(make('<nav aria-label="Main"><a href="/about/">About</a></nav>')), /second site menu/);
     assert.match(why(make('<header class="top"><img src="/assets/brand/allgood-lightbulb.svg" alt=""></header>')), /second logo/);
-    assert.match(why(make('<header class="top"><button aria-label="Allgood Academy"><img src="/assets/brand/allgood-lightbulb.svg" alt=""></button></header>')), /second logo/);
-    assert.doesNotMatch(why(make('<header class="top"><button aria-label="A photo and a fact (light bulb)"><img src="/assets/brand/allgood-lightbulb.svg" alt=""></button></header>')), /second logo/);
     assert.match(why(make('<div class="top"><a href="/">Dashboard</a></div>')), /second Home/);
     assert.match(why(make('<header><button aria-label="Home"></button></header>')), /second Home/);
     for (const css of ['.ab-bar{display:none}', 'body.playing .ab-bar.ab-bar{display:none}', '.x,.ab-tab{color:red}', '[class^="ab-"]{opacity:0}', '@media(max-width:700px){.ab-panel{top:0}}']) assert.match(why(make('', { css })), /changes the site menu/, css);

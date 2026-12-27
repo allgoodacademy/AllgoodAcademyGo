@@ -2232,7 +2232,7 @@
     {
       "id": "la-habana",
       "name": "La Habana",
-      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:bd3dc2f555f6"},
+      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:07c953faf0b9"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
