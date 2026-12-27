@@ -73,8 +73,12 @@
         if (prog.stepsTotal) f.stepsTotal = prog.stepsTotal;
         return f;
     }
+    // holdSteps(true): the page writes `step` itself, with everything else, once it has read the student's saved
+    // place (La Habana V2, which must not write over a finished V1, AA-267). Off unless a page asks.
+    var stepsHeld = false;
+    function holdSteps(on) { stepsHeld = !!on; }
     function scheduleStep() {
-        if (!prog.slug || prog.step < 2 || stepTimer) return;
+        if (stepsHeld || !prog.slug || prog.step < 2 || stepTimer) return;
         var wait = Math.max(0, lastStepWrite + STEP_EVERY_MS - Date.now());
         stepTimer = setTimeout(flushStep, wait);
     }
@@ -344,6 +348,7 @@
     api.presentButton = false;         // /js/story-presentar.js sets it: this page has the Present mode button
     api.ready = ready;
     api.setDebug = function (fn) { debug = typeof fn === 'function' ? fn : null; };
+    api.holdSteps = holdSteps;
     api.saveProgress = saveProgress;
     api.loadProgress = loadProgress;
     api.logCompletion = logCompletion;

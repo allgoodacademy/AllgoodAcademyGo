@@ -2376,7 +2376,8 @@
             // so this is the first try; a replay in a new session counts on its own.
             const firsts = (cat) => { const seen = new Set(), out = []; events.filter(e => e.event === 'choice' && e.meta && e.meta.category === cat).sort((a, b) => a.ms - b.ms).forEach(e => { const k = e.sessionId + '|' + e.meta.scenarioIndex; if (!seen.has(k)) { seen.add(k); out.push(e); } }); return out; };
             const gateEv = firsts('gate'), forkEv = firsts('fork');
-            const gates = Array.from({ length: st.gates }, (_, i) => i + 1).map(g => { const r = gateEv.filter(e => Number(e.meta.scenarioIndex) === g); const ok = r.filter(e => e.meta.score === 1).length; return { g, n: r.length, ok }; });
+            // A story in its second version (La Habana, AA-267) has its own stop numbers, and the first version's answers get their own bars.
+            const gates = st.puertas.map(({ n: g, v, label }) => { const r = gateEv.filter(e => Number(e.meta.scenarioIndex) === g && (!v || Math.floor(Number(e.meta.v) || 1) === v)); const ok = r.filter(e => e.meta.score === 1).length; return { g, v, label, n: r.length, ok }; }).filter(g => g.n || !g.v || g.v === st.version);
             const forks = st.forks.map(f => { const r = forkEv.filter(e => e.meta.scenarioIndex === f.id); const dist = {}; r.forEach(e => { const i = e.meta.choiceIndex; const k = f.count ? `${i} ${f.count}` : (f.opts[i] || '?'); dist[k] = (dist[k] || 0) + 1; }); return { f, n: r.length, dist }; });
             const classN = sessions.filter(x => x.summary && x.summary.mode === 'class').length;
             return { st, sessions, tests: tests.length, events, completed, gates, forks, classN,
@@ -2393,8 +2394,10 @@
             const x = storyStats(picked.st);   // the one story picked: live
             const st = x.st, n = x.sessions.length;
             const chips = ESPANOL.map(s => `<a href="#/espanol/${s.module}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${s === st ? 'active' : ''}" lang="es">${esc(s.name)}</a>`).join('');
-            const reach = Array.from({ length: st.stepsTotal }, (_, i) => i + 1).map(k => { const c = x.sessions.filter(s => (s.maxStep || 0) >= k).length; return { label: `Step ${k}`, pct: pct(c, n), n: c, tip: `${c} of ${n} sessions reached step ${k}` }; });
-            const gateRows = x.gates.map(g => ({ label: `Puerta ${g.g}`, pct: pct(g.ok, g.n), n: g.ok, of: g.n, tip: `${g.ok} of ${g.n} right on the first try` }));
+            // The first version's steps were other steps (La Habana, AA-267): those sessions are left out of the drop-off.
+            const ofV = st.version ? x.sessions.filter(s => !s.stepsTotal || Number(s.stepsTotal) === st.stepsTotal) : x.sessions;
+            const reach = Array.from({ length: st.stepsTotal }, (_, i) => i + 1).map(k => { const c = ofV.filter(s => (s.maxStep || 0) >= k).length; return { label: `Step ${k}`, pct: pct(c, ofV.length), n: c, tip: `${c} of ${ofV.length} sessions reached step ${k}` }; });
+            const gateRows = x.gates.map(g => ({ label: g.label, pct: pct(g.ok, g.n), n: g.ok, of: g.n, tip: `${g.ok} of ${g.n} right on the first try` }));
             const forkHtml = x.forks.map(({ f, n: fn, dist }) => `<div class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1" lang="es">${esc(f.label)}</div>${fn ? hbarRows(Object.entries(dist).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, fn), n: v, tip: `${v} of ${fn}` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`) : emptyMsg('No one has reached this fork in this range.')}</div>`).join('');
             return `${errorStrip()}${rollupStrip('espanol')}
                 <p class="text-[11px] text-slate-500 mb-4">The Español stories report on their own telemetry stream (<span class="font-mono">espanol</span>) and are in none of the core figures on the other pages. ${rangeLabel()} · ${showTest ? 'test data is shown.' : 'test accounts and visits tagged <span class="font-mono">?src=test</span> are left out (Show test data, top right).'}</p>
@@ -2547,7 +2550,7 @@
                     <div class="grid md:grid-cols-3 gap-4">
                         <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">All classes</p>
                             <div class="flex items-end gap-3 mb-2"><div><p class="text-2xl font-bold text-slate-400">${v.embAvg}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Embarque avg</p></div><div class="text-slate-300 text-xl">→</div><div><p class="text-2xl font-bold text-slate-800">${v.aduAvg}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Aduana avg (of ${v.items})</p></div></div>
-                            <p class="text-[11px] text-slate-500">${v.students} student${v.students === 1 ? '' : 's'} finished both. Average growth <strong class="${v.aduAvg >= v.embAvg ? 'text-emerald-600' : 'text-red-500'}">${v.aduAvg >= v.embAvg ? '+' : ''}${(v.aduAvg - v.embAvg).toFixed(2)}</strong>.</p></div>
+                            <p class="text-[11px] text-slate-500">${v.students} student${v.students === 1 ? '' : 's'} finished both${v.older ? ` (and ${v.older} in the first version, whose questions were different, so not averaged here)` : ''}. Average growth <strong class="${v.aduAvg >= v.embAvg ? 'text-emerald-600' : 'text-red-500'}">${v.aduAvg >= v.embAvg ? '+' : ''}${(v.aduAvg - v.embAvg).toFixed(2)}</strong>.</p></div>
                         <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">By skill (item)</p>${v.skills.map(k => growthBar(`Skill ${k.item}`, k.emb, k.adu, k.n, k.n)).join('')}</div>
                         <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">By class (${d.minClass}+ students)</p>${v.classes.length ? v.classes.map(c => growthBar(`<span class="font-mono">${esc(c.code)}</span>`, c.embAvg, c.aduAvg, v.items, c.students)).join('') : emptyMsg('No class has enough students yet.')}${v.hiddenClasses ? `<p class="text-[10px] text-slate-400 mt-1">${v.hiddenClasses} smaller class${v.hiddenClasses === 1 ? ' is' : 'es are'} in the totals but not listed.</p>` : ''}</div>
                     </div>`)}</div>`).join('')}

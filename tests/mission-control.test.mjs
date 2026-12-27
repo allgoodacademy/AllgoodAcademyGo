@@ -24,6 +24,7 @@ import {
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, drillFor, weekForClass,
     skillSplits, reteachFirst, gradedFirstPass, skillTotalsOnly, SKILL_MIN_STUDENTS, SKILL_RETEACH_BELOW,
 } from '../public/mission-control/derive.js';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 
@@ -1735,7 +1736,8 @@ test('growth view: La selva has three picture-tap items per check, and its stude
 });
 
 test('growth view: La Habana has four picture taps per check, plus the two transfer sentences', () => {
-    const cfg = JSON.parse(readFileSync(new URL('../public/espanol/la-habana/checks.json', import.meta.url), 'utf8'));
+    // The first version's checks, kept word for word under `older` (AA-267). The test below has both versions.
+    const cfg = JSON.parse(readFileSync(new URL('../public/espanol/la-habana/checks.json', import.meta.url), 'utf8')).older;
     assert.equal(cfg.slots.length, 4);
     assert.equal(cfg.A.length, 4);
     assert.equal(cfg.B.length, 4);
@@ -1755,6 +1757,40 @@ test('growth view: La Habana has four picture taps per check, plus the two trans
     // A story with no transfer reports none.
     const selva = JSON.parse(readFileSync(new URL('../public/espanol/la-selva/checks.json', import.meta.url), 'utf8'));
     assert.equal(growthReport(selva, 'la-selva', []).transfer, null);
+});
+
+// AA-267: La Habana V2. Check slot 2 and two of the four stops are new, so the versions are never counted together.
+test('La Habana, two versions: each student is read with the questions they really saw, and slot 2 is never compared', () => {
+    const json = (f) => JSON.parse(readFileSync(new URL(`../public/espanol/la-habana/${f}`, import.meta.url), 'utf8'));
+    const rep = json('report.json'), chk = json('checks.json');
+    const HAB = { id: 'la-habana', name: 'La Habana', gameNames: ['La Habana'], stepsTotal: 6, storyVersion: 2 };
+    const ev = (n, score, v) => ({ module: 'la-habana', event: 'choice', clientTs: 1000 + n, meta: { ...(v ? { v } : {}), scenarioIndex: n, choiceIndex: score ? 0 : 1, score, category: 'gate', choice: `p${n}:x` } });
+    const kid = (uid, events, checks, more = {}) => ({ uid, name: uid, events, raw: { sessions: [{ module: 'la-habana', startedAt: 500, lastSeenAt: 5000, completed: !!more.finished, stepsTotal: more.v ? 6 : 14, summary: { ...(more.v ? { v: more.v } : {}), mode: 'solo' } }], scores: more.finished ? [{ gameName: 'La Habana', completed: true, finalScore: more.right, ...(more.v ? { v: more.v } : {}) }] : [], progress: { 'la-habana': { ...more.doc, checks } } } });
+    const full = (v, emb, adu) => ({ v, form: 'A', emb, adu, tr: [1, 1], embDone: true, aduDone: true, trDone: true });
+    const fork = { module: 'la-habana', event: 'choice', clientTs: 900, meta: { scenarioIndex: 'f1', choiceIndex: 0, category: 'fork', choice: 'carro' } };
+    const v1 = kid('old', [fork, ev(1, 1), ev(2, 0), ev(3, 1), ev(4, 1)], full(1, [1, 0, 0, 0], [1, 1, 1, 1]), { finished: true, right: 3, doc: { v: '1.1', finished: true } });
+    const v2 = kid('new', [ev(5, 1, 2), ev(6, 1, 2), ev(3, 0, 2), ev(4, 1, 2)], full(2, [0, 1, 0, 0], [1, 1, 1, 0]), { finished: true, right: 3, v: 2, doc: { v: '2.0', finished: true } });
+
+    const a = studentStory(HAB, rep, v1), b = studentStory(HAB, rep, v2);
+    assert.equal(a.v, 1); assert.equal(b.v, 2);
+    assert.deepEqual(a.puertas.map((p) => [p.n, p.right]), [[1, true], [2, false], [3, true], [4, true]]);
+    assert.deepEqual(b.puertas.map((p) => [p.n, p.right]), [[5, true], [6, true], [3, false], [4, true]]);
+    assert.equal(a.forks.length, 1, 'the old fork still shows for who took it');
+    assert.equal(b.forks.length, 0, 'the new story has no fork');
+    assert.equal(a.finished, true); assert.equal(b.finished, true);
+
+    // The words: the first version's slot 2 was rica (tasty or rich); the new one is not.
+    assert.match(chk.older.slots[1].skill, /rico\/rica/); assert.doesNotMatch(chk.slots[1].skill, /rico\/rica/);
+    const g = growthReport(chk, 'la-habana', [v1, v2]);
+    assert.equal(g.n, 1, 'the new questions count only who answered them');
+    assert.deepEqual(g.slots.map((s) => [s.emb, s.adu]), [[0, 1], [1, 1], [0, 1], [0, 0]]);
+    assert.equal(g.older.n, 1);
+    assert.deepEqual(g.older.slots.map((s) => [s.emb, s.adu]), [[1, 1], [0, 1], [0, 1], [0, 1]]);
+
+    // A student who replays the new story after finishing the first keeps the first one's result.
+    const both = kid('both', [...v1.events, ev(5, 0, 2), ev(6, 0, 2)], full(1, [1, 0, 0, 0], [1, 1, 1, 1]), { finished: true, right: 3, doc: { v: '1.1', finished: true } });
+    assert.equal(studentStory(HAB, rep, both).v, 1);
+    assert.deepEqual(studentStory(HAB, rep, both).puertas.map((p) => p.right), [true, false, true, true]);
 });
 
 test('La selva report: each Puerta is one picture tap; first tries and the fork come from choice events', () => {
@@ -2240,3 +2276,10 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
         }
     });
 }
+
+// The page's own script is loaded by no unit test, so a typo in it would reach every teacher (AA-267).
+test('teacher.js parses', () => {
+    const src = readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url));
+    const r = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: src, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+});

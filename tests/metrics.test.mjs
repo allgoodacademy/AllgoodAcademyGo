@@ -370,6 +370,20 @@ test('La Habana isMastered: 3 of 4 masters, 2 of 4 finishes only, class-mode ans
     assert.equal(M.isMastered(hab, [{ lastUpdated: H.NOW - 9 * H.DAY, completed: true, finalScore: 4 }]), false);
 });
 
+// AA-267: the new La Habana has four other stops and the same bar. A score row says which version it was (`v`), and the
+// first full attempt decides, whichever version that was.
+test('La Habana, two versions: V2 is mastered at 3 of its 4; a V1 result is never raised or lowered by V2', () => {
+    const hab = registry.modules.find((m) => m.id === 'la-habana');
+    const p = (d, right, v) => ({ lastUpdated: H.NOW - d * H.DAY, completed: true, finalScore: right, maxScore: 4, firstTryPuertas: right, ...(v ? { v } : {}) });
+    const live = (d, right) => ({ lastUpdated: H.NOW - d * H.DAY, completed: true, finalScore: right, maxScore: 4, v: 2 });
+    for (const right of [0, 1, 2, 3, 4]) {
+        assert.equal(M.isMastered(hab, [p(1, right)]), right >= 3, `V1, ${right} of 4`);
+        assert.equal(M.isMastered(hab, [p(1, right, 2)]), right >= 3, `V2, ${right} of 4`);
+        assert.equal(M.isMastered(hab, [p(9, right), p(1, 4 - right, 2)]), right >= 3, 'the V1 result stands');
+    }
+    assert.equal(M.isMastered(hab, [live(1, 4)]), false, 'a class that voted: not the student\'s own attempt');
+});
+
 test('La Habana: Insider Learning (the rollup) and Mission Control show the same Mastered from one fixture', () => {
     const out = compute(H.rollupRaw(), buildCatalog(registry), H.NOW);
     const row = out.modules.rows.find((r) => r.id === 'la-habana');

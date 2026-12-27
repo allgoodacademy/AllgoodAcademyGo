@@ -63,7 +63,7 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 
 | Key | Means | Read from |
 | --- | --- | --- |
-| `puerta:<n>` | a Puerta (El Viaje, El Mundial, La selva, La Habana), its `n` in the story's `report.json` | the `choice` event with `category: 'gate'` and `scenarioIndex` n; right when `score` > 0 (the Español report's rule). A Puerta with several blanks is one check |
+| `puerta:<n>` | a Puerta (El Viaje, El Mundial, La selva, La Habana), its `n` in the story's `report.json`. A number is never reused: one a new version drops stays in `items` with `retired: true`, so old answers count and nobody is sent there (AA-267) | the `choice` event with `category: 'gate'` and `scenarioIndex` n; right when `score` > 0 (the Español report's rule). A Puerta with several blanks is one check |
 | `part:<chapter>.<question>` | an El amanecer pause question (choose or pick): its chapter (`c1`…`c7`) and its fixed Spanish question, slugged (`derive.js` `questionSlug`: no accents, lowercase, dashes), since a chapter can hold several stops | `historia_pause_answer` (`part`, `question`, `correct`); every try is sent, the first counts |
 | `emb:<slot>` / `adu:<slot>` | a slot of the story's Embarque or Aduana (`checks.json` `slots[].k`, lowercased: `emb:s2`) | the student's own `module_progress/{story}.checks` (`emb`, `adu`: 0 or 1 per slot), as the Español report's growth table reads it; the Aduana counts once finished (`aduDone` not false). Tag a slot's `emb:` and `adu:` to the **same** skills: the card then shows the before and the after as two items of one skill |
 

@@ -532,7 +532,13 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const classOf = new Map(); members.forEach((set, code) => set.forEach((uid) => { if (!classOf.has(uid)) classOf.set(uid, code); }));
     const stories = {};
     for (const story of ESPANOL) {
-        const rows = progress.filter((p) => p.slug === story.module && p.checks && Array.isArray(p.checks.emb) && Array.isArray(p.checks.adu) && p.checks.aduDone);
+        // Checks carry the version they were asked in (`v`; none means 1). A slot can ask something else in a new
+        // version (La Habana's slot 2, AA-267), so only the newest version is averaged; `older` says how many aren't.
+        const saved = progress.filter((p) => p.slug === story.module).flatMap((p) => [p, ...(p.v1 ? [{ ...p, checks: p.v1.checks }] : [])])
+            .filter((p) => p.checks && Array.isArray(p.checks.emb) && Array.isArray(p.checks.adu) && p.checks.aduDone);
+        const verOf = (p) => Math.floor(Number(p.checks.v) || 1);
+        const newest = Math.max(1, ...saved.map(verOf));
+        const rows = saved.filter((p) => verOf(p) === newest);
         const n = Math.max(0, ...rows.map((p) => Math.max(p.checks.emb.length, p.checks.adu.length)));
         const right = (v) => (v === 1 || v === true ? 1 : 0);
         const skills = Array.from({ length: n }, (_, i) => ({ item: i + 1, n: rows.filter((p) => p.checks.emb[i] != null && p.checks.adu[i] != null).length, emb: rows.filter((p) => right(p.checks.emb[i])).length, adu: rows.filter((p) => right(p.checks.adu[i])).length }));
@@ -544,7 +550,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const dist = { 0: 0, 1: 0, 2: 0 };
         rub.forEach((x) => Object.values(x.levels).forEach((v) => { if (v === 0 || v === 1 || v === 2) dist[v]++; }));
         stories[story.module] = {
-            name: story.name, students: rows.length, items: n,
+            name: story.name, students: rows.length, older: saved.length - rows.length, items: n,
             embAvg: rows.length ? Number(mean(rows.map((p) => tot(p, 'emb'))).toFixed(2)) : null, aduAvg: rows.length ? Number(mean(rows.map((p) => tot(p, 'adu'))).toFixed(2)) : null,
             skills,
             classes: [...perClass.entries()].filter(([, list]) => list.length >= MIN_CLASS).map(([code, list]) => ({ code, students: list.length, embAvg: Number(mean(list.map((p) => tot(p, 'emb'))).toFixed(2)), aduAvg: Number(mean(list.map((p) => tot(p, 'adu'))).toFixed(2)) })).slice(0, 300),

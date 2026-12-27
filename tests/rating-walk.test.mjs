@@ -67,6 +67,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { playLab, LABS } from './helpers/lab-walk.mjs';
+import { play as playHabana } from './helpers/la-habana-play.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -359,8 +360,8 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La 
             const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
             for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
         } else {
-            // La Habana: "Ver tu pasaporte ↓" after its own Aduana and the two transfer sentences.
-            await page.evaluate(() => { unlock('fin'); buildFin(); });
+            // La Habana V2 (AA-267): the whole story, every line skipped, to its last card.
+            await page.click('#b-start'); await playHabana(page);
         }
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
         await sleep(1500);

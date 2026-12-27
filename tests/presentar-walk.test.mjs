@@ -173,8 +173,7 @@ async function walk(browser, base, slug, viewport, exact = false) {
         if (/No hay mayoría/.test(m)) { await clickShown('.pm-vote [data-tie]'); await clickShown('.pm-vote [data-reveal]'); await checkReveal(); continue; }
         if (/elijan un camino/.test(m)) {
             // La selva: the counted-hands run takes the colibríes path, the other the oxcart.
-            // La Habana: the counted-hands run takes the beach, the other the old car.
-            if ((slug === 'la-selva' || slug === 'la-habana') && exact) { await clickShown('section.fork:not(.locked) .opts .opt:last-child'); continue; }
+            if (slug === 'la-selva' && exact) { await clickShown('section.fork:not(.locked) .opts .opt:last-child'); continue; }
             if (!(await clickShown('section.fork:not(.locked) .path'))) {
                 if (!(await clickShown('section.fork:not(.locked) .opts .opt'))) await clickShown('section.fork:not(.locked) .mi');
             }
@@ -220,7 +219,7 @@ async function walk(browser, base, slug, viewport, exact = false) {
 }
 
 const SIZES = [{ width: 1440, height: 660 }, { width: 1280, height: 720 }];
-for (const slug of ['el-viaje', 'el-mundial', 'la-selva', 'la-habana']) {
+for (const slug of ['el-viaje', 'el-mundial', 'la-selva']) {
     for (const [viewport, exact] of [[SIZES[0], false], [SIZES[1], true]]) {
         test(`Presentar walk: ${slug} at ${viewport.width}×${viewport.height}, Siguiente only, never back up the page, ${exact ? 'hands counted at Puerta 1' : 'quick votes only'}`, { skip: !chromium && 'Playwright is not installed', timeout: 600000 }, async () => {
             const srv = await serve();
@@ -284,7 +283,7 @@ async function withBrowser(fn) {
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try { await fn(browser, `http://127.0.0.1:${srv.address().port}`); } finally { await browser.close(); srv.close(); }
 }
-const STORIES = ['el-viaje', 'el-mundial', 'la-selva', 'la-habana'];
+const STORIES = ['el-viaje', 'el-mundial', 'la-selva'];   // La Habana V2 (AA-267) is a film with the lesson bar's Present: its own test is below
 const ACTIVITIES = [...STORIES, 'ser-o-estar'];
 // How each entry point opens an activity: the hub and a direct link are plain; the dashboard's
 // Show on screen (showcase-teacher.js presentHref) and Mission Control's (teacher.js presentUrl)
@@ -307,6 +306,36 @@ test('Present mode: students and signed-out visitors see no button and never get
             assert.deepEqual(who.errors, []);
             await who.ctx.close();
         }
+    });
+});
+
+test('Present mode, La Habana: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const url = '/espanol/la-habana/', on = (p) => p.evaluate(() => { const b = document.querySelector('.lr-present'); return { button: !!b && b.getClientRects().length > 0, pressed: b && b.getAttribute('aria-pressed'), on: document.body.classList.contains('present') }; });
+        const events = (p) => p.evaluate(() => window.__ev.filter((e) => e[0] === 'present_mode').map((e) => e[1].on));
+        for (const persona of ['student', 'saved', 'out']) {
+            const who = await as(browser, base, persona);
+            for (const q of ['', '#present', '?mode=presentar']) assert.deepEqual(await on(await who.open(url + q)).then((s) => [s.button, s.on]), [false, false], `${persona} ${q}`);
+            assert.deepEqual(who.errors, []); await who.ctx.close();
+        }
+        const who = await as(browser, base, 'teacher');
+        const page = await who.open(url);
+        assert.deepEqual(await on(page), { button: true, pressed: 'false', on: false });
+        const at = page.url(); await page.click('.lr-present');
+        assert.deepEqual(await on(page), { button: true, pressed: 'true', on: true });
+        assert.equal(page.url(), at, 'the story does not reload');
+        assert.deepEqual(await events(page), [true]);
+        await page.click('#b-start'); await page.waitForSelector('.panel .opt');
+        const big = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.panel .q, .panel .es, .panel h2')).fontSize));
+        await page.click('.lr-present');
+        const small = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.panel .q, .panel .es, .panel h2')).fontSize));
+        assert.ok(big > small, `the words are bigger (${small} → ${big})`);
+        await page.click('.lr-present');
+        assert.equal((await on(await who.open(url))).on, true, 'remembered on');
+        await page.click('.lr-present');
+        assert.equal((await on(await who.open(url))).on, false, 'remembered off');
+        assert.equal((await on(await who.open(`${url}#present`))).on, true, 'a #present link opens it on');
+        assert.deepEqual(who.errors, []); await who.ctx.close();
     });
 });
 

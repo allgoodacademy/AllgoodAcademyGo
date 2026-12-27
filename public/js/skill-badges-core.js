@@ -275,7 +275,10 @@ export const countable = (states = [], earnable = new Set()) => states.filter((b
 export function openModules(b, registry = [], answered = new Set()) {
     const shown = new Set(b.shownIn.map((s) => s.module));
     const out = [];
+    // A retired item (La Habana's Puertas 1 and 2) still counts for those who answered it, but can't be answered now.
+    const gone = new Set(registry.flatMap((m) => Object.entries((m && m.items) || {}).filter(([, it]) => it && it.retired).map(([key]) => `${m.id}|${key}`)));
     for (const [k, ids] of itemSkills(registry.filter((m) => m && !m.hidden && !m.skillRole))) {
+        if (gone.has(k)) continue;
         const mod = k.slice(0, k.indexOf('|'));
         if (ids.includes(b.id) && !shown.has(mod) && !answered.has(k) && !out.includes(mod)) out.push(mod);
     }

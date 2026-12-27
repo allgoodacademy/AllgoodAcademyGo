@@ -2,7 +2,7 @@
 id: teach-it-live
 title: Teach it live, and Present mode
 type: how
-summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It? or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
+summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It?, La Habana or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
 verified: 2026-12-27
 help: teach-live
 draft: false
@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A teacher opens The Dig, Privacy & Security, What Did You Just Tell It? or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. On her phone or in a second window, the teacher can see who has answered, never what they picked. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab, Monday in What Did You Just Tell It?
+A teacher opens The Dig, Privacy & Security, What Did You Just Tell It?, the Spanish story La Habana or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. On her phone or in a second window, the teacher can see who has answered, never what they picked. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab, Monday in What Did You Just Tell It?
 
 Present mode is the older, simpler way: the lesson gets big for the projector and students raise hands. Nobody joins, and nothing is saved.
 
@@ -25,6 +25,7 @@ Present mode is the older, simpler way: the lesson gets big for the projector an
 - In a lab the class votes once in each of Cases 2 to 5. Case 1's warm-up question gets no vote and no hands, because it's personal. In Privacy & Security Cases 2 and 3, the other four calls are opened on the board one at a time.
 - In the Real World Ready labs, some cases have something to tap first: the new kid's five days, the teacher's desks, two messages. She does it on the board with the class, then presses **Open the vote**. Student screens never show it.
 - In What Did You Just Tell It?, students have a message to fix on their own screen while the class joins. Nobody else sees what they cut: it isn't on the board or in the report. A student who joins late skips it, and their ending shows Monday only. The class votes four times, then each student does Monday alone. Its free lesson plan (PDF, with student worksheets and a paper version) is on **For teachers** (/for-teachers/), with its playbook: /for-teachers/what-did-you-just-tell-it/.
+- In La Habana, each student does Embarque (four picture questions) alone while the class joins. Then the story plays on the board and stops four times for a vote: La cena, El mango, El wifi, Yoel. She can press **Skip to the vote**. After that each student does Aduana and Caridad's house alone. Votes don't count toward skills or Mastered; Embarque and Aduana show in the story's report.
 - In Talking Through Conflict, the teacher picks one of five levels first. Its free lesson plan (PDF, with partner cards, a worksheet and a paper version) is on **For teachers** (/for-teachers/), with its playbook: /for-teachers/talking-through-conflict/. Its vote has no right answer: the board shows what the other person says back to each line, and the report shows how many picked each one. `docs/playbook/talking-through-conflict.md` has the rest.
 - In The Dig, students read a small warm-up wall on their own screen while the class joins. Nobody else sees their order, and nothing says if it was right; their own dig report at the end shows their before and after. A student who joins late skips it.
 - Every student screen has **Leave class** at the top right. It goes to their Home, where **Join now** brings them back to wherever the class is.

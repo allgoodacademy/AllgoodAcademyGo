@@ -92,6 +92,14 @@ Nothing here grows with the size of the database: every read is one document in 
 | `take(stop, hit)` | What a student sees at the reveal, under the answer. |
 | `savePlace({ group, done })`, `solo({ group, done })`, `pause()` | The student's place, their own pace from the next stop, and back to the class. |
 
+### A story (La Habana, AA-267)
+
+`public/espanol/la-habana/live.js` is a story's whole live setup, on the same `lab-live.js`. What is its own:
+
+- **The film is the `before` step.** `before(stop, scene, ready)` moves the story's own picture onto the board and plays it from the last stop to this one; the page calls `ready()` when the film reaches the question. **Skip to the vote** ends it early.
+- **Embarque is the lobby.** Each student answers four picture questions alone while the class joins. A student who has already started the story gets no lobby.
+- **What stays alone:** Embarque, Aduana, Caridad's house, and any stop the class didn't reach. A vote is kept only as "the class did this one" (`state.live`), so a student who voted at a stop has no first try there, and no `firstTryPuertas` for the mastery rule.
+
 ### A Digital Decisions lab
 
 A lab is a page that scrolls, so `/jsh/shared/lab-live.js` builds the board and calls the kit. The page loads `live-kit.css`, `lab-live.css`, `site-config.js`, `present-mode.js` and `lab-live.js`, then calls `LabLive.init(cfg)`; the header of `lab-live.js` lists what `cfg` holds, and `startLive()` in Privacy & Security is the example. A lab with no voice recordings has no start card, so it gives the button a place at the top of the page: an empty `<div data-teach-spot>`. Four things the page itself must do:
