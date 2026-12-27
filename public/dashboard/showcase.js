@@ -415,7 +415,7 @@ const SIMS_QUOTE = 'The best class I ever had started with my teacher asking us 
 const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'badges'];
 // The bar, tab by tab. The For teachers pages carry the same one, generated (nav/app-bar.js); a change
 // here is a change there too (tests/app-bar.test.mjs). 'teachers' is a page of its own (AA-261), so its tab is
-// a plain link; it and Class are the teacher's side only.
+// a plain link. Class is the teacher's side only; For teachers (sc-aonly) shows signed out too, never to a student.
 const PAGE_TABS = { teachers: '/for-teachers/' };
 const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['teachers', 'For teachers', 'Teach'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
 let VIEW = 'home';
@@ -430,11 +430,12 @@ function frame() {
     <header class="sc-top" id="sc-top">
         <a class="sc-brand" href="${addr('home')}" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
         <nav class="sc-tabs" aria-label="Dashboard">
-            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' || PAGE_TABS[v] ? ' sc-tonly' : ''}" ${PAGE_TABS[v] ? `href="${PAGE_TABS[v]}"` : `href="${addr(v)}" data-sc-view="${v}"`}${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
+            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' ? ' sc-tonly' : PAGE_TABS[v] ? ' sc-aonly' : ''}" ${PAGE_TABS[v] ? `href="${PAGE_TABS[v]}"` : `href="${addr(v)}" data-sc-view="${v}"`}${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
         </nav>
         <div class="sc-me">
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
             <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
+            <a class="sc-signin sc-oonly" id="sc-signin" href="/mission-control/">Teacher sign in</a>
             <a class="sc-mkpill sc-tonly" id="sc-mkclass" href="${SIGN_UP}" hidden><span aria-hidden="true">＋</span><span class="t">Make my free class</span></a>
             <button class="sc-mkpill" id="sc-asstu" type="button" hidden><span class="t">See it as a student</span></button>
             <div class="sc-srch" id="sc-srch"></div>
@@ -1315,6 +1316,8 @@ function render() {
         const d = D();
         if (!d) return;
         if (d.teacher && !isT()) html.classList.add('ag-sc-teacher');
+        // Someone is here after all: a role, a teacher, or a save (AA-264).
+        if (isT() || d.saveState || readLS('ag_role')) html.classList.remove('ag-sc-out');
         if (isT() && !TCH) { loadTeacher(); return; }
         const a = document.activeElement;
         const key = a && root.contains(a) && !$('sc-detail').contains(a)
@@ -1482,6 +1485,7 @@ function wire() {
     window.addEventListener('ag:role', (e) => {
         const teacher = (e.detail || {}).role === 'teacher';
         html.classList.toggle('ag-sc-teacher', teacher);
+        html.classList.remove('ag-sc-out');
         rolePicked = true;
         render();
     });

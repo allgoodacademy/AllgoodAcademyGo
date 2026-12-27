@@ -387,6 +387,12 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
    ====================================================================================== */
 html:not(.ag-sc-teacher) .sc-tonly{display:none!important}
 html.ag-sc-teacher .sc-sonly{display:none!important}
+/* AA-264: signed out (html.ag-sc-out), For teachers and Teacher sign in show, as in the site menu; not behind the welcome screen, which asks. */
+html:not(.ag-sc-teacher,.ag-sc-out) .sc-aonly,html.ag-welcome .sc-aonly,html:not(.ag-sc-out) .sc-oonly,html:is(.ag-sc-teacher,.ag-welcome) .sc-oonly{display:none!important}
+.sc-signin{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;text-decoration:none}
+.sc .sc-signin{color:#F4F1EA}
+.sc-signin:hover{background:rgba(255,255,255,.16)}
+.sc-signin:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sc-tab svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* the class pill */
@@ -681,15 +687,15 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
   .sc-page-h,.sc-prof-h{padding-top:150px}
 }
-/* AA-261: a teacher's bar has eight tabs, so theirs take the second row up to 1070px (in the fallback font they are 40px wider). */
+/* AA-261: a teacher's bar has eight tabs, so theirs take the second row up to 1070px, and so do seven beside Teacher sign in (AA-264; in the fallback font they are 40px wider). */
 @media (min-width:901px) and (max-width:1070px){
-  html.ag-sc-teacher .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
-  html.ag-sc-teacher .sc-brand{grid-area:brand}
-  html.ag-sc-teacher .sc-me{grid-area:me}
-  html.ag-sc-teacher .sc-tabs,html.ag-sc-teacher .sc-top:has(#sc-asstu:not([hidden])) .sc-tabs{grid-area:tabs;justify-self:center;margin-top:0}
-  html.ag-sc-teacher:not(.wl-strip-on) .sc-hero-in{padding-top:178px}
-  html.ag-sc-teacher:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
-  html.ag-sc-teacher .sc-page-h,html.ag-sc-teacher .sc-prof-h{padding-top:150px}
+  html:is(.ag-sc-teacher,.ag-sc-out) .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
+  html:is(.ag-sc-teacher,.ag-sc-out) .sc-brand{grid-area:brand}
+  html:is(.ag-sc-teacher,.ag-sc-out) .sc-me{grid-area:me}
+  html:is(.ag-sc-teacher,.ag-sc-out) .sc-tabs,html:is(.ag-sc-teacher,.ag-sc-out) .sc-top:has(#sc-asstu:not([hidden])) .sc-tabs{grid-area:tabs;justify-self:center;margin-top:0}
+  html:is(.ag-sc-teacher,.ag-sc-out):not(.wl-strip-on) .sc-hero-in{padding-top:178px}
+  html:is(.ag-sc-teacher,.ag-sc-out):has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
+  html:is(.ag-sc-teacher,.ag-sc-out) .sc-page-h,html:is(.ag-sc-teacher,.ag-sc-out) .sc-prof-h{padding-top:150px}
 }
 /* AA-140 follow-up: on a narrow phone the bar has no room for the wordmark beside Help, Comms
    and the avatar, whichever buttons show. The :has() rules above hide it only once Chromium
@@ -699,8 +705,11 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 @media (max-width:420px){
   .sc-top{grid-template-columns:minmax(0,1fr) auto}
   .sc-brand{min-width:0}
+  .sc-signin{padding:0 10px;font-size:13px}
+  html.ag-sc-out .sc-top{gap:6px}html.ag-sc-out .sc-me{gap:6px}
   .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
+@media (max-width:350px){.sc-signin{width:70px;white-space:normal;line-height:1.15;text-align:center;justify-content:center}}
 @media (max-width:640px){
   .sc-top:has(#sc-asstu:not([hidden])) .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:150px}
