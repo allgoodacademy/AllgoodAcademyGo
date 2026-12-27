@@ -106,7 +106,7 @@ test('leaves in part 3 and comes back to part 3; a replay is practice', { skip, 
     await open(p); await play(p, 'average', { stop: (st) => st.part >= 2 });
     await until(async () => ((await record(s.uid)) || {}).step === 2, 'two parts are saved');
     // NV1: out through the site nav, in the middle of a chat, as a student would.
-    await p.locator('.nav-shell .nav-cta').click(); await p.waitForURL(`${base}/`);
+    await p.locator('.ab-bar a[href="/"]:not(.ab-brand):visible').click(); await p.waitForURL(`${base}/`);
     await tile(/2 of 5/); await shot(p, 'home-keep-going');
     await open(p); await p.waitForSelector('#over'); assert.match(await p.textContent('#stage'), /Welcome back\. You're on part 3 of 5\./); await axe(p, 'coming back'); await shot(p, 'coming-back');
     await p.click('#next'); await p.waitForFunction(() => /Pick one to send/.test(document.querySelector('#root').textContent)); assert.equal(await p.getAttribute('#prog', 'aria-valuetext'), 'Part 3 of 5');

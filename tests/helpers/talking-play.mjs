@@ -16,7 +16,7 @@ export function paths(L) {
 
 // What is wrong with this screen: [] when nothing is.
 export const problems = (page) => page.evaluate(() => {
-    const o = new Set(), v = innerHeight, W = innerWidth, q = (s) => document.querySelector(s).getBoundingClientRect(), top = q('.nav-shell').bottom || 0;
+    const o = new Set(), v = innerHeight, W = innerWidth, q = (s) => document.querySelector(s).getBoundingClientRect(), top = q('.ab-bar').bottom || 0;
     if (document.documentElement.scrollHeight > v + 1 || scrollY) o.add('page scrolls');
     const H = document.querySelector('#home');
     if (!H.hidden) { H.querySelectorAll('*').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > v + 1 || r.top < top - 1 || r.right > W + 1)) o.add('home cut'); }); if (H.scrollHeight > H.clientHeight + 1) o.add('home cut'); return [...o]; }

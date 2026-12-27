@@ -135,9 +135,9 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
         assert.equal(await focused(page), TITLES['pro-billing']);
         await page.goBack();
         await page.waitForFunction(() => /what you get/.test(document.querySelector('.agh-art h3').textContent));
-        const legal = page.locator('footer.site-footer .legal');
-        assert.deepEqual(await legal.locator('a').allTextContents(), ['Privacy', 'Terms']);
-        if (SHOTS) { await legal.scrollIntoViewIfNeeded(); await page.locator('footer.site-footer').screenshot({ path: join(SHOTS, `footer-${w}.png`) }); }
+        const legal = page.locator('footer.ab-foot');
+        assert.deepEqual((await legal.locator('a').allTextContents()).filter((t) => /privacy|terms|polic|cookie/i.test(t)), ['Privacy', 'Terms']);
+        if (SHOTS) { await legal.scrollIntoViewIfNeeded(); await legal.screenshot({ path: join(SHOTS, `footer-${w}.png`) }); }
         assert.deepEqual(errors, []);
         await ctx.close();
     });
@@ -150,7 +150,7 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
         const landed = async (from, query = '') => {
             assert.equal(page.url(), `${base}/about/${query}#ai`, from);
             await page.evaluate(() => document.fonts.ready);
-            const spot = await page.evaluate(() => ({ nav: document.querySelector('.nav-shell').getBoundingClientRect().bottom, top: document.getElementById('ai').getBoundingClientRect().top, bottom: document.getElementById('ai').getBoundingClientRect().bottom, view: innerHeight }));
+            const spot = await page.evaluate(() => ({ nav: document.querySelector('.ab-bar').getBoundingClientRect().bottom, top: document.getElementById('ai').getBoundingClientRect().top, bottom: document.getElementById('ai').getBoundingClientRect().bottom, view: innerHeight }));
             assert.ok(spot.top >= spot.nav && spot.bottom <= spot.view, `${from}: on screen, below the menu (${JSON.stringify(spot)})`);
         };
         for (const from of ['/how-i-build/ai', '/how-i-build/ai/']) {

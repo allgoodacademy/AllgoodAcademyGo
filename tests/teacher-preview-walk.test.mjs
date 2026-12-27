@@ -250,23 +250,21 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     await page.waitForSelector('#screen-signin', { state: 'visible', timeout: 15000 });
     const look = await page.evaluate(() => {
         const cs = (el) => getComputedStyle(el);
-        const top = document.querySelector('header.mk-top');
+        const top = document.querySelector('.ab-bar'), home = top && top.querySelector('.ab-tab[href="/"]');
         return {
             title: document.getElementById('signin-title').textContent,
-            header: !!top && top === document.body.firstElementChild,
-            back: top && top.querySelector('a.back').getAttribute('href'),
-            backText: top && top.querySelector('a.back').textContent,
-            nav: cs(document.querySelector('.nav-shell')).display,
+            header: !!top && !document.querySelector('.mk-top') && top.getBoundingClientRect().top === 0,
+            home: !!home && home.checkVisibility(),
+            here: top && top.querySelector('.ab-pill[aria-current]').textContent,
             card: cs(document.getElementById('screen-signin')).backgroundColor,
             bg: cs(document.body).backgroundImage,
             proposed: /Proposed look/i.test(document.body.textContent),
         };
     });
     assert.equal(look.title, 'Create a teacher account', '?new=1 still opens in create mode');
-    assert.ok(look.header, 'the header is the first thing in the body');
-    assert.equal(look.back, '/#home');
-    assert.equal(look.backText, '← Back to the dashboard');
-    assert.equal(look.nav, 'none', 'the old site nav is gone');
+    assert.ok(look.header, 'the site menu is at the top, and it is the only one');
+    assert.ok(look.home, 'Home goes back to the dashboard');
+    assert.equal(look.here, 'Teacher sign in', 'the menu marks where you are');
     assert.equal(look.card, 'rgb(255, 255, 255)', 'a white card');
     assert.match(look.bg, /orbit\.jpg/, 'over the orbit photo');
     assert.equal(look.proposed, false, 'no "Proposed look" tag');

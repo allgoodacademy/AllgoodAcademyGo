@@ -11,7 +11,8 @@
 // What is hashed: every text file under public<url> (html, js, mjs, json, css, vtt, md), by
 // path and content, sorted. Not hashed: images, audio, video (copy doesn't describe pixels), and
 // the `?v=<hash>` cache-busting stamps (scripts/stamp-asset-versions.js rewrites those whenever a
-// SHARED script changes; that is not a change to the lesson).
+// SHARED script changes; that is not a change to the lesson). The generated site menu isn't hashed either
+// (AA-264): it is the same on every page, and a menu change is not a reason to re-read every post.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +20,9 @@ const crypto = require('crypto');
 
 const TEXT = /\.(html|js|mjs|json|css|vtt|md)$/i;
 const PREFIX = 'sha256:';
+/** The parts of a page nobody wrote for this lesson: cache stamps and the generated site menu. */
+const ownText = (src) => src.replace(/\?v=[0-9A-Za-z_-]+/g, '?v=')
+  .replace(/<!-- BEGIN GENERATED (NAV|FOOTER) -->[\s\S]*?<!-- END GENERATED \1 -->/g, '');
 const HASH_RE = /^sha256:[0-9a-f]{12}$/;
 
 /** Can a teacher share this row? Live, listed, with a page (the dashboard catalog's own rule). */
@@ -45,7 +49,7 @@ function contentHash(root, row) {
   const h = crypto.createHash('sha256');
   for (const f of filesUnder(dir)) {
     const rel = path.relative(dir, f).split(path.sep).join('/');
-    const src = fs.readFileSync(f, 'utf8').replace(/\?v=[0-9A-Za-z_-]+/g, '?v=');
+    const src = ownText(fs.readFileSync(f, 'utf8'));
     h.update(`${rel}\n${src}\n\0`);
   }
   return PREFIX + h.digest('hex').slice(0, 12);

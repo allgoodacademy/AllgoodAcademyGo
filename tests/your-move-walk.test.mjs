@@ -71,7 +71,7 @@ test('other ways: a finger, 200% zoom, and motion on', { timeout: 400000 }, asyn
     await m.page.emulateMedia({ reducedMotion: 'no-preference' });
     await Promise.all([
         (async () => { await open(tp); await play(tp, 2, { how: 'finger', look: (n) => clean(tp, `a finger: ${n}`) }); })(),
-        (async () => { await open(z.page); await play(z.page, 3, { look: async (n) => { await clean(z.page, `200%: ${n}`); assert.ok(await z.page.locator('.nav-shell').isVisible(), n); } }); })(),
+        (async () => { await open(z.page); await play(z.page, 3, { look: async (n) => { await clean(z.page, `200%: ${n}`); assert.ok(await z.page.locator('.ab-bar').isVisible(), n); } }); })(),
         (async () => { await open(m.page); await play(m.page, 4, { look: (n) => clean(m.page, `motion on: ${n}`) }); })()]);
     assert.deepEqual([...terr, ...z.errors, ...m.errors], []); await Promise.all([t, f.ctx, z.ctx, m.ctx].map((c) => c.close()));
 });
@@ -130,7 +130,7 @@ test('a save code opens the finished level on a second device; one left in the m
     // Her Home is checked as it will be once the lesson is open, whichever way it is today.
     const s = await member(await room('D'), LAPTOP), p = s.page; await s.ctx.route('**/data/modules-registry.json*', (r) => r.fulfill({ json: OPEN })); await open(p);
     await play(p, 1); await saved(s.uid, (x) => (x.done || {})[1], 'Level 1 is saved'); assert.match(await p.locator('.lv[data-n="1"]').innerText(), /Played/); await shot(p, 'level-1-done');
-    await p.click('.lv[data-n="2"]'); await p.waitForTimeout(2500); await p.locator('.nav-shell .nav-cta').click(); await p.waitForURL(`${base}/`);
+    await p.click('.lv[data-n="2"]'); await p.waitForTimeout(2500); await p.locator('.ab-bar .ab-tab[href="/"]').click(); await p.waitForURL(`${base}/`);
     await p.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 });
     // Home: its own row right after Skills Labs, five tiles, Level 1 done; none of it with the simulations.
     const rows = await p.evaluate(() => [...document.querySelectorAll('.sc-shelf h2')].map((h) => h.textContent));

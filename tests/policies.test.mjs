@@ -170,8 +170,8 @@ test('/policies/ redirects to Help for good, and nothing links to it any more', 
 test('the footer\'s legal links are Privacy and Terms; Help and For principals and IT stay', () => {
     const { renderFooter } = require('../nav/footer.js');
     const footer = renderFooter();
-    const legal = /<div class="legal">([\s\S]*?)<\/div>/.exec(footer)[1];
-    assert.deepEqual([...legal.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/privacy.html', '/terms.html']);
+    const legal = /<footer class="ab-foot">([\s\S]*?)<\/footer>/.exec(footer)[1];
+    assert.deepEqual([...legal.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).filter((h) => /privacy|terms|polic|cookie/.test(h)), ['/privacy.html', '/terms.html']);
     for (const href of ['/help/', '/for-schools/']) assert.ok(footer.includes(`href="${href}"`));
     for (const f of ['public/about/index.html', 'public/help/index.html', 'public/privacy.html']) assert.ok(read(f).includes(legal), `${f}: footer is current`);
 });

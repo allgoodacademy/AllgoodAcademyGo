@@ -1,4 +1,4 @@
-// THE APP BAR (AA-261): the For teachers pages carry the dashboard's own bar, generated. Its tabs are the dashboard's, in
+// THE SITE MENU (AA-261, AA-264): every page carries the dashboard's own bar, generated. Its tabs are the dashboard's, in
 // the same order, with the same names and icons, and each opens the matching one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,11 +7,11 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { TABS } = require('../nav/app-bar.js');
-const { PAGES } = require('../nav/nav.js');
+const { PAGES, tabOf, urlOf } = require('../nav/nav.js');
+const MODULES = require('../public/data/modules-registry.json').modules;
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const show = read('public/dashboard/showcase.js');
 const dash = new Function(`return ${/const TABS = (\[\[.*?\]\]);/.exec(show)[1]}`)();
-const appPages = PAGES.filter((p) => p.skin === 'app');
 const barOf = (html) => /<!-- BEGIN GENERATED NAV -->[\s\S]*?<!-- END GENERATED NAV -->/.exec(html)[0];
 
 test("the tabs are the dashboard's: same order, names and icons", () => {
@@ -33,12 +33,26 @@ test('each tab opens the matching dashboard tab; Class is a teacher\'s only, For
     assert.match(show, /v === 'class' \|\| PAGE_TABS\[v\] \? ' sc-tonly' : ''/, 'and on the dashboard both are the teacher\'s side only');
 });
 
-test('only the pages of AA-261 carry it, and it keeps the visit-source script', () => {
-    assert.deepEqual(appPages.map((p) => p.file).sort(), ['public/for-teachers/index.html', 'public/for-teachers/standards/index.html', 'public/for-teachers/talking-through-conflict/index.html', 'public/for-teachers/what-did-you-just-tell-it/index.html']);
-    for (const p of appPages) {
+test('every page carries it with its own tab marked, keeps the visit-source script and loads nothing', () => {
+    for (const p of PAGES) {
         const bar = barOf(read(p.file));
         assert.match(bar, /ag_src/, p.file);
-        assert.doesNotMatch(bar, /<script[^>]+src=/, 'nothing loads with the bar');
-        assert.equal((bar.match(/aria-current="page"/g) || []).length, 1, p.file);
+        assert.doesNotMatch(bar, /<script[^>]+src=/, `${p.file}: nothing loads with the bar`);
+        if (p.sourceOnly) { assert.doesNotMatch(bar, /ab-bar/, 'the dashboard draws its own'); continue; }
+        const marked = [...bar.matchAll(/<a class="ab-(?:tab|pill)[^"]*" href="([^"]+)" aria-current="page"/g)].map((m) => m[1]);
+        const tab = tabOf(p);
+        const to = { signin: '/mission-control/', help: '/help/' }[tab] || (TABS.find(([id]) => id === tab) || [])[3];
+        assert.deepEqual(marked, to ? [to] : [], p.file);
+        if (p.activity) assert.ok(tab, `${p.file}: a lesson always has a tab`);
     }
+});
+
+test('a lesson is marked under the tab the dashboard shows it in', () => {
+    const tab = (url) => tabOf(PAGES.find((p) => urlOf(p.file) === url));
+    for (const m of MODULES.filter((x) => x.url && x.pack === 'espanol' && PAGES.some((p) => urlOf(p.file) === x.url))) assert.equal(tab(m.url), 'espanol', m.id);
+    assert.equal(tab('/simulations/watercycle/'), 'sims');
+    assert.equal(tab('/educational-games/takethebait/'), 'games');
+    assert.equal(tab('/educational-games/digital-decisions/'), 'labs', 'a Challenge sits with the Labs of its pack');
+    assert.equal(tab('/jsh/skills-labs/make-the-call/'), 'labs');
+    assert.equal(tab('/videos/why-your-brain/why-you-forget-what-you-studied/'), 'videos');
 });

@@ -127,7 +127,7 @@ const pressOn = (page, done) => page.evaluate((did) => {
     const GO = /^(start|play|begin|skip|next|continue|let.?s|got it|check|lock|submit|enter|ready|open|empezar|siguiente|entrar|comenzar|vamos|jugar|continuar)/i;
     const name = (e) => (e.id || '') + '|' + (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     const all = [...document.querySelectorAll('button, [role="button"], [onclick], input[type="radio"], label')].filter((e) => !e.disabled && e.getAttribute('aria-disabled') !== 'true'
-        && !e.closest('nav, header, footer, .nav-shell, .site-nav, [inert], [aria-hidden="true"]') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 0 && !did.includes(name(e)));
+        && !e.closest('nav, header, footer, .ab-bar, [inert], [aria-hidden="true"]') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 0 && !did.includes(name(e)));
     const text = (e) => (e.textContent || '').trim();
     const e = all.find((x) => GO.test(text(x))) || all[0];
     if (!e) return null;

@@ -7,7 +7,7 @@ html.presentar{scrollbar-width:none;scroll-behavior:auto!important}
 html.presentar::-webkit-scrollbar{display:none}
 body.presentar{--pm:max(20px,2.6vh);--pm-s:max(16px,2vh);padding-bottom:72px}
 /* No site chrome, no profile, no name box: nothing personal on a projector. */
-body.presentar .nav-shell,body.presentar #openSave,body.presentar #savepop,body.presentar #nm,body.presentar .cv-link,body.presentar .cv-panel,body.presentar .enb,body.presentar .endcta,body.presentar .intro .note{display:none!important}
+body.presentar .ab-bar,body.presentar #openSave,body.presentar #savepop,body.presentar #nm,body.presentar .cv-link,body.presentar .cv-panel,body.presentar .enb,body.presentar .endcta,body.presentar .intro .note{display:none!important}
 body.presentar .ent{display:none!important}
 body.presentar.pm-en .ent{display:block!important}
 /* Projector type. */

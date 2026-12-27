@@ -90,7 +90,7 @@ test('a teacher assigns it, links to one level, and sees each level and skill', 
     // Their own look: Present mode is theirs, and none of their levels or answers is saved. All that's kept is the site's own mark that they
     // finished it, as for every simulation that's out (/js/game-finish.js).
     await open(t, base); await t.waitForSelector('#tbar [data-present]:not([hidden])'); await play(t, 2); await t.waitForTimeout(1000); assert.deepEqual(Object.keys((await D(`users/${T.uid}/module_progress/${ID}`).get()).data() || {}).sort(), ['completed', 'finishedCount', 'lastFinishedAt', 'lastUpdated']);
-    await t.click('#pres'); assert.equal(await t.isVisible('.nav-shell'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.nav-shell'));
+    await t.click('#pres'); assert.equal(await t.isVisible('.ab-bar'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.ab-bar'));
     assert.deepEqual([T, a, b].flatMap((x) => x.errors), []); await Promise.all([T, a, b].map((x) => x.ctx.close()));
 });
 

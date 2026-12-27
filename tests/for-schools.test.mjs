@@ -168,8 +168,8 @@ test('people can find it', () => {
         const body = read(f).replace(/<footer[\s\S]*?<\/footer>/g, '');
         assert.match(body, /href="\/for-schools\/(#it)?"/, `${f} links to it outside the footer`);
     }
-    const footer = /<footer class="site-footer">[\s\S]*?<\/footer>/.exec(page)[0];
-    assert.match(footer, /<h4>Teach<\/h4>(?:(?!<h4>)[\s\S])*href="\/for-schools\/"/);
+    const footer = /<footer class="ab-foot">[\s\S]*?<\/footer>/.exec(page)[0];
+    assert.match(footer, /<a href="\/for-schools\/">For principals and IT<\/a>/);
     assert.ok(read('public/help/help-data.js').includes('allgoodacademy.com/for-schools/'));
     assert.ok(read('docs/playbook/principal-it.md').includes('https://allgoodacademy.com/for-schools/'));
 });

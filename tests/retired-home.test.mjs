@@ -52,7 +52,7 @@ test('nothing links to the old address', () => {
 });
 
 test('About is one click from every footer', () => {
-    const { COLUMNS } = require('../nav/footer.js');
-    assert.deepEqual(COLUMNS.flatMap((c) => c.links).filter(([label]) => /^About/.test(label)).map((l) => l.slice(0, 2)), [['About us', '/about/']]);
+    const { FOOT } = require('../nav/app-bar.js');
+    assert.deepEqual(FOOT.filter(([label]) => /^About/.test(label)).map((l) => l.slice(0, 2)), [['About', '/about/']]);
     assert.match(read('public/dashboard/showcase.js'), /<footer class="sc-foot"><a href="\/about\/">About Allgood Academy<\/a>/);
 });
