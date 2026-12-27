@@ -29,6 +29,7 @@ const SOURCES = [
     ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
     'nav/nav.js',
+    'nav/app-bar.js',
 ];
 const haystack = SOURCES.map(read).join('\n');
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"');

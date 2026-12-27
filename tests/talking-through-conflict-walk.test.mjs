@@ -87,7 +87,7 @@ test('a teacher assigns it, links to one level, and sees each level and skill', 
     await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'teacher-report');
     // Their own look: Present mode is theirs, and nothing is saved.
     await open(t, base); await t.waitForSelector('#tbar [data-present]:not([hidden])'); await play(t, 2); await t.waitForTimeout(1000); assert.equal(await rec(T.uid), undefined);
-    await t.click('#pres'); assert.equal(await t.isVisible('.nav-shell'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.nav-shell'));
+    await t.click('#pres'); assert.equal(await t.isVisible('.ab-bar'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.ab-bar'));
     assert.deepEqual([T, a, b].flatMap((x) => x.errors), []); await Promise.all([T, a, b].map((x) => x.ctx.close()));
 });
 

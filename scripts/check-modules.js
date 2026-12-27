@@ -662,7 +662,7 @@ for (const g of games) {
 // exemption is doing what it claims: that the module is on NO surface a visitor, a student
 // or a teacher browses. Checked by url, so a rename cannot slip a link past it.
 const HIDDEN_SURFACES = [
-  ['nav/nav.js', 'the generated site nav (every page that carries it)'],
+  ['nav/app-bar.js', 'the site menu and footer (every page that carries them)'],
   ['public/for-teachers/index.html', 'the For Teachers page'],
   ['public/about/index.html', 'the About page'],
   ['public/dashboard/index.html', 'the dashboard'],
@@ -676,12 +676,11 @@ const HIDDEN_SURFACES = [
   ['public/espanol/index.html', 'the Español hub'],
 ];
 // The nav and footer definitions themselves: Pattern Lab (both its pages) stays out of
-// LINKS and the footer's COLUMNS, whatever is hidden in the registry (AA-42 kept it one-way).
+// the tabs and the footer, whatever is hidden in the registry (AA-42 kept it one-way).
 {
-  const { LINKS } = require(path.join(root, 'nav/nav.js'));
-  const { COLUMNS } = require(path.join(root, 'nav/footer.js'));
-  const hrefs = [...LINKS.map(l => l.href('about')), ...COLUMNS.flatMap(c => c.links.map(l => l[1]))];
-  for (const h of hrefs) if (/pattern-lab/.test(h)) fail(`nav/nav.js or nav/footer.js: links ${h}. Pattern Lab is hidden and one-way: the site never links to it.`);
+  const { TABS, FOOT, ELSEWHERE } = require(path.join(root, 'nav/app-bar.js'));
+  const hrefs = [...TABS.map(t => t[3]), ...FOOT.map(l => l[1]), ...ELSEWHERE.map(l => l[1])];
+  for (const h of hrefs) if (/pattern-lab/.test(h)) fail(`nav/app-bar.js: links ${h}. Pattern Lab is hidden and one-way: the site never links to it.`);
 }
 for (const h of HIDDEN) {
   if (!h.url) continue;

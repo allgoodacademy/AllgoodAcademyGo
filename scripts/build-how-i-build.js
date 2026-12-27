@@ -228,7 +228,7 @@ ${FOOTER}
     secs.forEach(function(s){s.hidden=!(f==='all'||s.getAttribute('data-topic')===f);});
   });
   // Keep the chips just under the sticky nav, whatever height the nav wraps to.
-  var shell=document.querySelector('.nav-shell'),band=document.querySelector('.chips-band');
+  var shell=document.querySelector('.ab-bar'),band=document.querySelector('.chips-band');
   function place(){if(shell&&band)band.style.top=Math.round(shell.getBoundingClientRect().height)+'px';}
   place();window.addEventListener('resize',place);
 })();
@@ -543,8 +543,8 @@ function withNav(html, page) {
 }
 function outputs() {
     const files = {};
-    files[`${OUT}/index.html`] = withNav(renderHub(), { file: `${OUT}/index.html`, slug: 'how-i-build', skin: 'light' });
-    for (const a of articles) files[`${OUT}/${a.slug}/index.html`] = withNav(renderArticle(a), { file: `${OUT}/${a.slug}/index.html`, slug: 'how-i-build', skin: 'light' });
+    files[`${OUT}/index.html`] = withNav(renderHub(), { file: `${OUT}/index.html`, slug: 'how-i-build' });
+    for (const a of articles) files[`${OUT}/${a.slug}/index.html`] = withNav(renderArticle(a), { file: `${OUT}/${a.slug}/index.html`, slug: 'how-i-build' });
     files[`${OUT}/feed.xml`] = renderFeed();
     files['public/sitemap.xml'] = renderSitemap();
     files['public/data/how-i-build-articles.json'] = renderCatalog();

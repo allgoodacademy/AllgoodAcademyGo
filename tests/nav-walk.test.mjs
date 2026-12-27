@@ -1,31 +1,33 @@
 // THE NAV NEVER LEAVES (NV1, AA-219, William 2026-12-25): "the site nav is visible on every screen of
 // every lesson, simulation, game, story and Challenge, first screen to last." Every page that carries the
 // nav is opened, played (tests/helpers/nav-walk.mjs presses its start control and keeps going) and read to
-// the bottom, at a laptop, a short laptop and a phone. On every screen the wordmark and My dashboard must
-// be on screen, uncovered and pressable; at the end My dashboard is pressed and has to land on /.
-// A page with the app bar (AA-261) is held to the same rule by its wordmark and Home tab.
+// the bottom, at a laptop, a tablet, a short laptop and a phone. On every screen the site menu's name and Home (and
+// Menu, on a phone) must be on screen, uncovered and pressable; at the end Home is pressed and has to land on /.
+// It also holds every page to ONE LOOK (AA-264): the bar's computed styles must be the same on every page at a
+// size, so a page whose own CSS restyles the menu fails, and so does one that makes it taller than MAX_HEIGHT.
 //
 //   npm run test:nav-walk              NAV_ONLY=the-dig npm run test:nav-walk     (one page)
 //   NAV_SHOTS=<dir> saves each page's last screen
 //
 // The list is nav/nav.js PAGES, and the registry is held to it, so a new module is covered the day it
 // ships with nothing to add here. A page the walk can't play is in CANNOT_PLAY with the reason: it still
-// gets the first-screen, scroll and My dashboard checks. No emulator, no network. Skips without Playwright.
+// gets the first-screen, scroll and Home checks. No emulator, no network. Skips without Playwright.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { mkdirSync } from 'node:fs';
-import { serve, student, navProblem, stroll } from './helpers/nav-walk.mjs';
+import { serve, student, navProblem, barLook, stroll } from './helpers/nav-walk.mjs';
 
 const require = createRequire(import.meta.url);
-const { PAGES } = require('../nav/nav.js');
+const { PAGES, renderNav } = require('../nav/nav.js');
 const MODULES = require('../public/data/modules-registry.json').modules;
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 const skip = chromium ? false : 'Playwright with Chromium is not installed';
 
-const SIZES = [{ width: 1366, height: 650 }, { width: 1000, height: 560 }, { width: 390, height: 844 }];
+const SIZES = [{ width: 1366, height: 650 }, { width: 1024, height: 768 }, { width: 1000, height: 560 }, { width: 390, height: 844 }];
+const MAX_HEIGHT = { '1366x650': 48, '1024x768': 57, '1000x560': 56, '390x844': 62 };   // what a lesson gave the old bar at its slimmest
 const SCREENS = 3;   // the start control, then two more screens in
 const only = process.env.NAV_ONLY || '', SHOTS = process.env.NAV_SHOTS || '';
 const urlOf = (p) => (p.slug === 'dashboard' ? '/' : `/${p.file.replace(/^public\//, '').replace(/index\.html$/, '')}`);
@@ -55,6 +57,15 @@ test('every module in the registry carries the site nav, as an activity', () => 
 
 describe('the nav stays on every screen', { skip, concurrency: Math.max(2, Math.min(6, availableParallelism())) }, () => {
     let srv, base, browser;
+    // What the bar looks like with no page around it: the generated markup alone, with the site's tokens and fonts.
+    const looks = {};
+    const plain = (kind, activity, size) => (looks[kind] ||= (async () => {
+        const { ctx, page } = await student(browser, base, size);
+        await page.route(`${base}/__plain`, (r) => r.fulfill({ contentType: 'text/html', body: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/css/design-tokens.css"><link rel="stylesheet" href="/assets/css/fonts.css"></head><body style="margin:0">${renderNav({ slug: 'plain', activity })}<main style="height:3000px"></main></body></html>` }));
+        await page.goto(`${base}/__plain`); await page.waitForTimeout(300);
+        await page.evaluate(() => window.scrollTo(0, 500)); await page.waitForTimeout(100);
+        const look = await barLook(page); await ctx.close(); return look;
+    })());
     before(async () => { ({ srv, base } = await serve()); browser = await chromium.launch(); if (SHOTS) mkdirSync(SHOTS, { recursive: true }); });
     after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
@@ -77,7 +88,14 @@ describe('the nav stays on every screen', { skip, concurrency: Math.max(2, Math.
                     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
                     await page.waitForTimeout(250);
                     if (p.activity) await look('scrolled to the bottom');
-                    await page.locator('.nav-shell .nav-cta, .ab .ab-tab[href="/"]').click({ timeout: 5000 });
+                    const at = `${size.width}x${size.height}`, kind = `${p.activity ? 'lesson' : 'site'} ${at}`, bar = await page.locator('.ab-bar').boundingBox();
+                    assert.ok(bar.x === 0 && bar.width >= size.width - 16, `the menu goes edge to edge (${bar.x}, ${bar.width})`);
+                    if (p.activity) assert.ok(bar.height <= MAX_HEIGHT[at], `the menu is ${bar.height}px high; a lesson gives it ${MAX_HEIGHT[at]}`);
+                    await page.mouse.move(size.width / 2, size.height - 5);
+                    const look1 = await barLook(page), like = await plain(kind, p.activity, size), off = [];
+                    for (const [part, cs] of Object.entries(like)) for (const [k, v] of Object.entries(cs)) if (!look1[part] || look1[part][k] !== v) off.push(`${part} ${k}: ${look1[part] && look1[part][k]} (should be ${v})`);
+                    assert.deepEqual(off.slice(0, 12), [], "the page's own CSS restyles the site menu");
+                    await page.locator(p.activity && size.width <= 960 ? '.ab-bar .ab-home' : '.ab-bar .ab-tab[href="/"]').click({ timeout: 5000 });
                     await page.waitForURL(`${base}/`, { timeout: 15000 });
                 } finally { await ctx.close(); }
             });

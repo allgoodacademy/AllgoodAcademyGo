@@ -113,7 +113,7 @@ test('200% zoom, and motion on', { timeout: 400000 }, async () => {
     await calm(z.page); await m.page.emulateMedia({ reducedMotion: 'no-preference' });
     await Promise.all([(async () => {
         // A 1366x768 laptop at 200% is 683x384 to the page: everything can still be reached, and nothing scrolls sideways.
-        await open(z.page); const P = player(z.page, { look: async (n) => { assert.equal(await z.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, n); assert.ok(await z.page.locator('.nav-shell').isVisible(), n); } });
+        await open(z.page); const P = player(z.page, { look: async (n) => { assert.equal(await z.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, n); assert.ok(await z.page.locator('.ab-bar').isVisible(), n); } });
         await P.start(); for (const l of [1, 3, 6]) await P.level(l);
     })(), (async () => { await open(m.page); const P = player(m.page); await P.start(); for (const l of [1, 2, 5]) await P.level(l); })()]);
     assert.deepEqual([z, m].flatMap((x) => x.errors), []); await Promise.all([z, m].map((x) => x.ctx.close()));
@@ -131,7 +131,7 @@ test('leaves every level by All levels and by the site nav, and keeps every stic
     await p.click('[data-l="9"]'); await P.sit('q1'); await p.click('[data-a="skip"]'); await p.waitForTimeout(400); await p.evaluate(() => window.__wc.home()); await home(); await p.waitForTimeout(2500); await home();
     await p.click('[data-l="4"]'); await p.waitForSelector('.chain'); await p.click('#next'); await P.sit('big'); await p.click('#lap [data-home]'); await home(); await p.waitForTimeout(2000); await home();
     // Out through the site nav, from inside the laptop.
-    await p.click('[data-l="3"]'); await p.waitForSelector('#d'); await p.locator('.nav-shell .nav-cta').click(); await p.waitForURL(`${base}/`);
+    await p.click('[data-l="3"]'); await p.waitForSelector('#d'); await p.locator('.ab-bar a[href="/"]:not(.ab-brand):visible').click(); await p.waitForURL(`${base}/`);
     await p.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 });
     await until(() => p.evaluate((id) => [...document.querySelectorAll(`[data-id="${id}"]`)].some((x) => /1 of 7/.test(x.textContent)), ID), 'Home says 1 of 7'); await shot(p, 'home-keep-going');
     await open(p); await p.waitForFunction(() => /Keep going/.test(document.querySelector('#st').textContent)); await P.start();

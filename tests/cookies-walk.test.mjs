@@ -154,7 +154,7 @@ test('turned off: the video and the links on the public pages still work, with n
     await page.keyboard.press('Escape');
     await page.locator('footer a', { hasText: 'About' }).click();
     await page.waitForURL('**/about/');
-    await page.locator('footer.site-footer a', { hasText: 'For teachers' }).click();
+    await page.locator('footer.ab-foot a', { hasText: 'For teachers' }).click();
     await page.waitForURL('**/for-teachers/');
     assert.deepEqual(errors, []);
     assert.deepEqual(google, []);
@@ -222,11 +222,11 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
         await page.goto(`${base}/about/`);
         await page.waitForFunction(() => document.cookie.includes('_ga='));
         // AA-191: Cookies is a section of Privacy, not a footer link. Other pages link to #cookies.
-        await page.locator('footer.site-footer a', { hasText: 'Privacy' }).click();
+        await page.locator('footer.ab-foot a', { hasText: 'Privacy' }).click();
         await page.waitForURL('**/privacy.html');
         await page.evaluate(() => { location.hash = 'cookies'; });
         await page.waitForURL('**/privacy.html#cookies');
-        const gap = await page.evaluate(() => document.getElementById('cookies').getBoundingClientRect().top - document.querySelector('.nav-shell').getBoundingClientRect().bottom);
+        const gap = await page.evaluate(() => document.getElementById('cookies').getBoundingClientRect().top - document.querySelector('.ab-bar').getBoundingClientRect().bottom);
         assert.ok(gap >= -20 && gap < height / 2, `the heading is not under the bar (${gap}px)`);
         assert.equal(await status.innerText(), 'Visit counts are on in this browser.');
         assert.equal(await status.getAttribute('role'), 'status');

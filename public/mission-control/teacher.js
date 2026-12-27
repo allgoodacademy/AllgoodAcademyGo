@@ -956,11 +956,9 @@ function paintHeader() {
     const cs = $('cls-sub');
     if (cs) cs.innerHTML = `Code <b class="tcode-inline">${esc(state.code)}</b> · students go to <strong>allgoodacademy.com/join</strong> and type it.`;
     document.title = `${name} — My dashboard`;
-    // A signed-in teacher: the nav drops "Teacher sign in" from now on, since "My dashboard"
-    // is where their class is (the same flag the nav's session script reads on every page).
+    // A signed-in teacher: from now on the site menu shows Class and the account button, not
+    // "Teacher sign in" (the flag nav/app-bar.js reads on every page).
     try { window.AuthCore.markAccount(); } catch (e) { /* storage blocked */ }
-    const signinLink = document.querySelector('.nav-signin');
-    if (signinLink) signinLink.remove();
 
     const banner = $('class-banner');
     if (state.plan.expired) {

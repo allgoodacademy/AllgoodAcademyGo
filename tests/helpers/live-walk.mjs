@@ -140,7 +140,7 @@ export const canLeave = async (d) => {
     const why = await d.page.evaluate(() => {
         const a = document.querySelector('.lk-seat .lk-leave'); if (!a) return 'no Leave class link';
         // On their own, the seat steps aside for the lesson and the site nav is back.
-        if (a.closest('.lk-seat').hidden) return document.querySelector('.nav-shell .nav-cta').checkVisibility() ? '' : 'the seat is put away and the site nav is not back';
+        if (a.closest('.lk-seat').hidden) return [...document.querySelectorAll('.ab-bar a[href="/"]')].some((e) => e.checkVisibility()) ? '' : 'the seat is put away and the site nav is not back';
         const r = a.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return r.height < 44 || r.top < 0 || r.right > innerWidth ? `Leave class is cut off or small: ${JSON.stringify(r)}` : top !== a ? 'Leave class is covered' : a.getAttribute('href') === '/' ? '' : 'Leave class goes somewhere else';
     });

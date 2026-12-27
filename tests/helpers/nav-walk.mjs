@@ -28,7 +28,7 @@ export async function serve() {
     return { srv, base: `http://127.0.0.1:${srv.address().port}` };
 }
 
-// A student who has been here before, so the nav's button reads "My dashboard".
+// A student who has been here before.
 export async function student(browser, base, size) {
     const ctx = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
     await ctx.route('**/*', (r) => (r.request().url().startsWith(base) || r.request().url().startsWith('data:') ? r.continue() : r.abort()));
@@ -40,10 +40,11 @@ export async function student(browser, base, size) {
 
 /* Where the nav is right now: '' when a student can see and press it, or what's wrong. */
 export const navProblem = (page) => page.evaluate(() => {
-    const shell = document.querySelector('.nav-shell, .ab');   // .ab: the app bar (nav/app-bar.js), where Home is the way to the dashboard
-    if (!shell) return 'there is no site nav on the page';
-    const app = shell.matches('.ab');
-    for (const [name, s] of app ? [['its Home tab', '.ab-tab[href="/"]'], ['the Allgood Academy link', '.ab-brand']] : [['its My dashboard button', '.nav-cta'], ['the Allgood Academy link', '.wordmark']]) {
+    const bars = document.querySelectorAll('.ab-bar'), shell = bars[0];   // nav/app-bar.js
+    if (bars.length !== 1) return bars.length ? 'there are two site menus on the page' : 'there is no site menu on the page';
+    // Home is a tab, or on a phone in a lesson a button of its own beside Menu.
+    const slim = shell.matches('.ab-lesson') && innerWidth <= 960;
+    for (const [name, s] of slim ? [['its Home button', '.ab-home'], ['its Menu button', '.ab-more'], ['the Allgood Academy link', '.ab-brand']] : [['its Home tab', '.ab-tab[href="/"]'], ['the Allgood Academy link', '.ab-brand']]) {
         const e = shell.querySelector(s), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
         if (!r.width || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return `the nav is hidden (${name})`;
         if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth + 1) return `the nav is off the screen (${name} is at ${Math.round(r.left)}, ${Math.round(r.top)}, page scrolled ${Math.round(scrollY)})`;
@@ -54,12 +55,27 @@ export const navProblem = (page) => page.evaluate(() => {
     return '';
 });
 
+/* The bar's own look, part by part: every computed style of every element in it, minus what moves with the page (which tab is
+   lit) or with a reduced-motion rule. Two pages at one size must give the same answer (tests/nav-walk.test.mjs). */
+export const barLook = (page) => page.evaluate(async () => {
+    const out = {}, seen = {}, bar = document.querySelector('.ab-bar');
+    bar.querySelectorAll('[aria-current]').forEach((e) => e.removeAttribute('aria-current'));
+    if (document.activeElement && bar.contains(document.activeElement)) document.activeElement.blur();
+    await new Promise((r) => setTimeout(r, 60));   // a page's reduced-motion rule can leave a 0.01ms transition
+    for (const e of [bar, ...bar.querySelectorAll('*:not(svg *)')]) {
+        const name = (e.className.baseVal === undefined ? e.className : 'svg') || e.tagName.toLowerCase(), key = `${name} ${(seen[name] = (seen[name] || 0) + 1)}`, cs = getComputedStyle(e), o = {};
+        for (const p of cs) if (!/^(transition|animation|scroll-|--|perspective-origin|transform-origin|(max-|min-)?(block|inline)-size)/.test(p)) o[p] = cs.getPropertyValue(p);
+        out[key] = o;
+    }
+    return out;
+});
+
 // What is on the screen: the words a student can see, for telling one screen from the next.
 const words = (page) => page.evaluate(() => {
     const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
         const t = n.data.trim(), e = n.parentElement;
-        if (!t || e.closest('.nav-shell,script,style,noscript')) continue;
+        if (!t || e.closest('.ab-bar,script,style,noscript')) continue;
         const r = e.getBoundingClientRect();
         if (r.width && r.bottom > 0 && r.top < innerHeight && e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) t.split(/\s+/).forEach((x) => out.add(x.toLowerCase()));
     }
@@ -77,7 +93,7 @@ const choose = (page, tried) => page.evaluate((tried) => {
     const GO = /^(start|play|begin|next|continue|go\b|keep going|let.?s|check|submit|send|done|lock|ready|see|show|reveal|open|run|try|empezar|empieza|comenzar|siguiente|seguir|sigue|continuar|vamos|comprobar|listo|entrar|jugar|abrir)|[→➜]$/i;
     const pointer = (e) => getComputedStyle(e).cursor === 'pointer';   // a card made of a <div>
     const all = [...new Set([...document.querySelectorAll('button,input[type=range],[role=button],[role=radio],[role=checkbox],[role=option],a[href^="#"],a.btn[href],summary,label:has(input),svg [tabindex],[data-go],[onclick]'), ...[...document.querySelectorAll('body *')].filter((e) => pointer(e) && !pointer(e.parentElement) && !e.closest('button,a,summary,label'))])].filter((e) => {
-        if (e.disabled || e.closest('.nav-shell,[inert],.site-footer,[data-story-rating],#ag-rating') || e.getAttribute('aria-disabled') === 'true') return false;
+        if (e.disabled || e.closest('.ab-bar,[inert],.ab-foot,[data-story-rating],#ag-rating') || e.getAttribute('aria-disabled') === 'true') return false;
         if (e.matches('a[href]') && !(e.getAttribute('href') || '').startsWith('#')) return false;
         const r = e.getBoundingClientRect();
         return r.width > 8 && r.height > 8 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(e).pointerEvents !== 'none';

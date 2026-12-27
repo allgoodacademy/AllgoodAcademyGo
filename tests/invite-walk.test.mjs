@@ -186,7 +186,7 @@ test('IC1: copy from the ask, a colleague opens the link signed out and signs up
     await p2.goto(`${base}${link.pathname}${link.search}`);
     assert.ok(await p2.title(), 'the lesson opens');
     await p2.click('#start [data-mode="read"]');   // the Lab's own first question
-    await p2.locator('.nav-signin:visible').first().click();
+    await p2.locator('.ab-bar .t-out:visible').first().click();
     await p2.waitForSelector('#btn-email-mode', { state: 'visible', timeout: 20000 });
     await p2.click('#btn-email-mode');
     await p2.fill('#teacher-email', 'ic1-new@school.test');
