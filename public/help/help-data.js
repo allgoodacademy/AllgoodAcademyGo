@@ -80,7 +80,7 @@ export const ARTICLES = [
         id: 'first-5-minutes', who: 'teacher', group: 'Getting started', read: '45-second read',
         title: 'Your first 5 minutes: start a class and share the code',
         steps: [
-            'Press **Teacher sign in** at the top of the site and sign in with Google or email. The first time, name your class and press **Create my class**.',
+            'Press **Teacher sign in** at the top of the site and sign in with Google or email. The first time, read what we collect, check the box, name your class and press **I agree — continue**.',
             'Your class and its code are in the pill at the top right. Open it and press **Copy**, or **Show the code on screen** for the projector.',
             'Students go to allgoodacademy.com/join and type the code. They don\'t need accounts or email.',
             'Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press the button at the bottom (**Assign to the whole class**, or **Save to the whole class** if it\'s already assigned).',
