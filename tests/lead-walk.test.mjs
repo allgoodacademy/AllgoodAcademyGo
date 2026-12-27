@@ -158,6 +158,8 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         await page.click('#welcome [data-role="teacher"]');
         await settled(page);
         await page.waitForSelector('#ns-card', { state: 'visible', timeout: 20000 });
+        // The card can be up a moment before the hero turns from the student's into hers: the teacher face is its own file.
+        await page.waitForSelector('#sc-hero-in .sc-slide:not([hidden]) [data-ns-try]', { timeout: 20000 });
         let h = await hero(page);
         assert.equal(h.titles[0], lead.name);
         assert.ok(!h.titles.includes(other.name));
