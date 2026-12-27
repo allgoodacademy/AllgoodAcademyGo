@@ -170,7 +170,7 @@ export function goTarget(raw, registry) {
     const m = registry.find((x) => x && x.id === id);
     if (!m || m.retired || typeof m.url !== 'string') return null;
     if (!/^\/(?![\/\\])/.test(m.url)) return null;   // a path on this site, never //host or a scheme
-    return { id: m.id, name: m.name, url: m.url };
+    return { id: m.id, name: m.name, url: m.url, ...(m.assignByLevel ? { byLevel: true } : {}) };
 }
 
 export async function joinClassroom(rawCode, { nickname, source } = {}) {
@@ -271,6 +271,8 @@ export async function joinClassroom(rawCode, { nickname, source } = {}) {
 // A simulation (2026-11-25) comes last: it is its own activity, not part of a pack's sequence.
 // 'story' (2026-11-27): an Español story. Assigned in assignedSims, beside the simulations.
 // 'video' (AA-129): a Watch + Answer video. Assigned in assignedSims too, with its mode.
+// Your Move (AA-262, registry `assignByLevel`): a sim that can be assigned whole or one level at a time. The level's
+// slug rides in the same `mode` map a video's does; the item then carries `level`, and its name, link and time are that level's.
 const TYPE_ORDER = { game: 0, lab: 1, challenge: 2, sim: 3, story: 4, video: 5 };
 const TYPE_LABEL = { game: 'Game', lab: 'Lesson', challenge: 'Challenge', sim: 'Simulation', story: 'Español story', video: 'Video' };
 const VIDEO_MINUTES = 4;
@@ -284,6 +286,11 @@ function modeMap(raw) {
     if (!raw || typeof raw !== 'object') return out;
     for (const [k, v] of Object.entries(raw)) if (MODES.has(v)) out[k] = v;
     return out;
+}
+// The one level this student was asked for, or null for the whole game.
+function levelOf(m, raw) {
+    const slug = m.assignByLevel && raw && typeof raw === 'object' ? raw[m.id] : '';
+    return (slug && (m.levels || []).find((l) => l.slug === slug)) || null;
 }
 
 /* A due-date map ({ itemId: 'YYYY-MM-DD' }) from the class doc's assignedDue or a student's
@@ -305,6 +312,8 @@ function extrasQuery(code, uid) {
         where('classroomCode', '==', code),
     );
 }
+
+const levelFields = (m, l) => (l ? { level: l.slug, name: `${m.name}: ${l.name}`, url: `${m.url}?level=${l.slug}`, ...(Number(l.minutes) > 0 ? { minutes: Number(l.minutes) } : {}) } : {});
 
 // The one place a class doc + an extras doc + the registry become the student's list. Both
 // loadAssignedItems (one read) and watchAssignedItems (live) call it, so the two can't drift.
@@ -329,7 +338,7 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
             id: m.id,
             name: m.name,
             type: m.type,
-            typeLabel: m.shelf === 'skills-labs' ? 'Skills Lab' : TYPE_LABEL[m.type] || 'Activity',
+            typeLabel: m.shelf === 'skills-labs' ? 'Skills Lab' : m.shelf === 'your-move' ? 'Decision-making game' : TYPE_LABEL[m.type] || 'Activity',
             url: m.url,
             // A row's own durationMinutes wins (¿Ser o estar? is 5); else the type's default.
             minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes)
@@ -341,6 +350,7 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
             due: (extraIds.has(m.id) ? extraDue[m.id] : classDue[m.id]) || '',
             // A video's mode (AA-129): the student's own, else the class's, else 'answer'.
             ...(m.type === 'video' ? { mode: (extraIds.has(m.id) ? extraMode[m.id] : classMode[m.id]) || 'answer' } : {}),
+            ...levelFields(m, levelOf(m, extraIds.has(m.id) ? extrasData && extrasData.mode : classroom.assignedMode)),
         }))
         .sort((a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9));
 
@@ -354,7 +364,7 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
  * saveAssignments in Mission Control) — reading only assignedModules is what made the
  * dashboard drop every assigned game, and would drop every assigned simulation.
  *
- * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra, due, mode? }] }
+ * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra, due, mode?, level? }] }
  * or null when the class does not exist. An id the registry no longer lists, or one with
  * no live page, is left out rather than rendered as a link to nowhere.
  */

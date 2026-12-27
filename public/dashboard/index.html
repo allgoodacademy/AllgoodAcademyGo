@@ -601,7 +601,7 @@ const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...
 // gameNames, so a finished story (game_scores) reads Done like everything else.
 // Skills Labs (AA-166): the registry rows on a shelf. Unlike the simulations, their progress shows
 // on the tile, from the student's own module_progress (step of stepsTotal), so loadStatus reads them.
-const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired && !m.hidden);
+const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired);   // a hidden one too: a tester's class may have it
 const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
 const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
 // AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
@@ -751,7 +751,10 @@ async function loadStatus(uid) {
         // A story's furthest step (/js/story-tracking.js, AA-23); old saves have none.
         const steps = (m.type === 'story' || sim) && Number.isFinite(data.step) && Number.isFinite(data.stepsTotal) && data.stepsTotal > 0 && data.step > 0
             ? { n: Math.min(Math.floor(data.step), data.stepsTotal), of: data.stepsTotal } : null;
-        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(gameDone ? { state: 'done' } : {}) });
+        // Your Move (AA-262): which levels are finished, for its five tiles.
+        let levels = null;
+        if (m.assignByLevel) try { levels = Object.keys(JSON.parse(data.state).done || {}); } catch (e) { levels = []; }
+        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(levels ? { levels } : {}), ...(gameDone ? { state: 'done' } : {}) });
     }
     for (const d of scores.docs) {
         const data = d.data();

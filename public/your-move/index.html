@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Move: A Decision-Making Game for Middle and High School</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A free decision-making card game for grades 6 to 12. Five short animated levels: tell what's yours to decide, name what a move costs, ask clearly, plan for what's in the way, and change a plan that falls apart.">
+<meta name="standards" content="CASEL Responsible Decision-Making; CASEL Self-Management; CASEL Social Awareness; CASEL Relationship Skills">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/your-move/lesson.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/site-config.js"></script>
+<script src="/js/present-mode.js"></script>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js and nav/app-bar.js by `npm run build:nav`. Do NOT hand-edit: the
+     next build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
+<script>
+(function(){var a=false,r='';try{a=localStorage.getItem('ag_account')==='1';r=localStorage.getItem('ag_role');}catch(e){/* storage blocked - the signed-out bar */}
+  if(a)document.documentElement.classList.add('ab-teacher');else if(r==='student')document.documentElement.classList.add('ab-student');})();
+</script>
+<div class="ab-bar ab-lesson" lang="en">
+  <a class="ab-brand" href="/"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
+  <a class="ab-home" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg>Home</a>
+  <button class="ab-more" type="button" id="ab-more" aria-expanded="false" aria-controls="ab-panel"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  <div class="ab-panel" id="ab-panel">
+  <nav class="ab-tabs" aria-label="Main">
+    <a class="ab-tab" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg><span class="l">Home</span></a>
+    <a class="ab-tab t-teacher" href="/#class"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="l">Class</span></a>
+    <a class="ab-tab t-adult" href="/for-teachers/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v12H3zM12 16v4M8 20h8M7 8h6M7 12h9"/></svg><span class="l">For teachers</span></a>
+    <a class="ab-tab" href="/#labs"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg><span class="l">Labs</span></a>
+    <a class="ab-tab" href="/#games" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg><span class="l">Games</span></a>
+    <a class="ab-tab" href="/#sims"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="l">Simulations</span></a>
+    <a class="ab-tab" href="/#espanol" lang="es"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M8.5 4v2M6 6c.5 3 3 5.5 6 6.5M11 6c-.6 3-3 6-6.5 7.5M13 20l4-9 4 9M14.3 17.2h5.4"/></svg><span class="l">Español</span></a>
+    <a class="ab-tab" href="/#videos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg><span class="l">Videos</span></a>
+  </nav>
+  <div class="ab-me">
+    <a class="ab-pill t-out" href="/mission-control/">Teacher sign in</a>
+    <a class="ab-pill help" href="/help/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg><span>Help</span></a>
+    <button class="ab-av t-teacher" type="button" id="ab-av" aria-label="Account menu" aria-expanded="false" aria-controls="ab-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <div class="ab-menu" id="ab-menu" role="group" aria-label="Account" hidden>
+      <b id="ab-name" hidden></b>
+      <a href="/#class">My class</a>
+      <a href="/for-teachers/">Teaching guides</a>
+      <a href="/help/">Help Center</a>
+      <button type="button" id="ab-signout">Sign out on this device</button>
+    </div>
+  </div>
+  </div>
+</div>
+<style>
+.ab-bar.ab-bar{all:initial;--ab-line:rgba(255,255,255,.12);box-sizing:border-box;position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px 16px;padding:14px 32px;background:var(--color-dark);border-bottom:1px solid var(--ab-line);color:#F4F1EA;font-family:var(--font-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.ab-bar.ab-bar *:not(svg *){all:revert;box-sizing:border-box}
+.ab-bar.ab-bar,.ab-bar.ab-bar *{transition:none!important}
+.ab-bar.ab-bar a{color:inherit;text-decoration:none}
+.ab-bar.ab-bar svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ab-bar.ab-bar .ab-brand{display:flex;align-items:center;gap:10px;min-height:44px;justify-self:start;color:#F4F1EA;font-family:var(--font-display);font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.ab-bar.ab-bar .ab-brand img{display:block;width:26px;height:26px;flex:none}
+.ab-bar.ab-bar .ab-tabs{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--ab-line)}
+.ab-bar.ab-bar .ab-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;color:#DCE3E7}
+.ab-bar.ab-bar .ab-tab svg,.ab-bar.ab-bar .ab-tab .s{display:none}
+.ab-bar.ab-bar .ab-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+.ab-bar.ab-bar .ab-tab[aria-current]{background:#fff;color:var(--color-ink)}
+.ab-bar.ab-bar .ab-me{justify-self:end;display:flex;align-items:center;gap:8px;position:relative}
+.ab-bar.ab-bar .ab-pill{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#F4F1EA;font-size:14px;font-weight:700;white-space:nowrap}
+.ab-bar.ab-bar .ab-pill.help{gap:8px;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}
+.ab-bar.ab-bar .ab-pill.help svg{display:none;width:19px;height:19px}
+.ab-bar.ab-bar .ab-pill:hover{background:rgba(255,255,255,.16);color:#fff}
+.ab-bar.ab-bar .ab-pill[aria-current]{background:#fff;color:var(--color-ink)}
+.ab-bar.ab-bar .ab-av{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--color-orange);color:#fff;font:700 17px/1 var(--font-ui);cursor:pointer}
+.ab-bar.ab-bar .ab-menu{position:absolute;top:calc(100% + 8px);right:0;width:250px;padding:10px;border-radius:16px;background:var(--color-dark-card);border:1px solid var(--ab-line);box-shadow:0 24px 50px -18px rgba(0,0,0,.8)}
+.ab-bar.ab-bar .ab-menu[hidden],.ab-bar.ab-bar .ab-menu [hidden]{display:none}
+.ab-bar.ab-bar .ab-menu b{display:block;padding:6px 12px 8px;overflow-wrap:anywhere}
+.ab-bar.ab-bar .ab-menu a,.ab-bar.ab-bar .ab-menu button{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:#F4F1EA;font:700 15px/1.4 var(--font-ui);text-align:left;cursor:pointer}
+.ab-bar.ab-bar .ab-menu a:hover,.ab-bar.ab-bar .ab-menu button:hover{background:rgba(255,255,255,.1)}
+.ab-bar.ab-bar :focus-visible{outline:3px solid #D4AF6A;outline-offset:2px;border-radius:10px}
+html:not(.ab-teacher) .ab-bar.ab-bar .t-teacher,html.ab-teacher .ab-bar.ab-bar .t-out,html.ab-student .ab-bar.ab-bar .t-adult{display:none}
+@media(max-width:1330px){.ab-bar.ab-bar{padding:12px 24px}.ab-bar.ab-bar .ab-tab{padding:8px 11px}}
+.ab-bar.ab-bar.ab-lesson{z-index:61;flex:0 0 auto;align-self:stretch;grid-template-columns:1fr auto 1fr;gap:0 14px;height:56px;padding:0 20px}
+:where(html:has(.ab-lesson)){scroll-padding-top:var(--site-h,0px)}
+.ab-bar.ab-bar .ab-panel{display:contents}
+.ab-bar.ab-bar .ab-home,.ab-bar.ab-bar .ab-more{display:none}
+.ab-bar.ab-bar.ab-lesson .ab-tab,.ab-bar.ab-bar.ab-lesson .ab-pill{min-height:40px;padding-top:0;padding-bottom:0}
+.ab-bar.ab-bar.ab-lesson .ab-tab{font-size:14.5px}
+.ab-bar.ab-bar.ab-lesson .ab-av{width:40px;height:40px}
+.ab-bar.ab-bar.ab-lesson .ab-brand{min-height:40px;font-size:18px}
+@media(max-width:1240px){
+  .ab-bar.ab-bar.ab-lesson{grid-template-columns:auto 1fr auto;gap:0 10px;padding:0 14px}
+  .ab-bar.ab-bar.ab-lesson .ab-tabs{justify-self:center}
+  .ab-bar.ab-bar.ab-lesson .ab-tab{padding:0 9px;font-size:14px}
+  .ab-bar.ab-bar.ab-lesson .ab-pill{padding:0 12px;font-size:13.5px}
+  .ab-bar.ab-bar.ab-lesson .ab-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+@media(min-width:961px) and (max-height:760px){
+  .ab-bar.ab-bar.ab-lesson{height:48px}
+  .ab-bar.ab-bar.ab-lesson .ab-tab,.ab-bar.ab-bar.ab-lesson .ab-pill{min-height:34px}
+  .ab-bar.ab-bar.ab-lesson .ab-av{width:36px;height:36px}
+}
+/* A phone, a small tablet, or a laptop zoomed in: the name, Home and Menu. */
+@media(max-width:960px){
+  .ab-bar.ab-bar.ab-lesson{display:flex;gap:8px;padding:0 12px}
+  .ab-bar.ab-bar.ab-lesson .ab-brand{min-height:44px;margin-right:auto;font-size:17px;min-width:0}
+  .ab-bar.ab-bar.ab-lesson .ab-brand span{position:static;width:auto;height:auto;margin:0;clip:auto}
+  .ab-bar.ab-bar .ab-home,.ab-bar.ab-bar .ab-more{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 13px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.08);color:#F4F1EA;font:700 14px/1 var(--font-ui);white-space:nowrap;cursor:pointer}
+  .ab-bar.ab-bar .ab-home svg,.ab-bar.ab-bar .ab-more svg{width:18px;height:18px}
+  .ab-bar.ab-bar .ab-home:hover,.ab-bar.ab-bar .ab-more:hover{background:rgba(255,255,255,.16);color:#fff}
+  .ab-bar.ab-bar .ab-panel{display:none}
+  .ab-bar.ab-bar .ab-panel.open{display:block;position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow-y:auto;padding:8px 12px 14px;background:var(--color-dark);border-bottom:1px solid var(--ab-line);box-shadow:0 24px 40px -12px rgba(0,0,0,.6)}
+  .ab-bar.ab-bar.ab-lesson .ab-tabs{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0;border:0;border-radius:0;background:none}
+  .ab-bar.ab-bar.ab-lesson .ab-tab{justify-content:flex-start;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;font-size:15px}
+  .ab-bar.ab-bar.ab-lesson .ab-tab svg{display:block}
+  .ab-bar.ab-bar.ab-lesson .ab-me{justify-self:stretch;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--ab-line)}
+  .ab-bar.ab-bar.ab-lesson .ab-pill{min-height:44px;padding:0 16px;font-size:14px}
+  .ab-bar.ab-bar.ab-lesson .ab-av,.ab-bar.ab-bar.ab-lesson .ab-menu a{display:none}
+  /* !important because many lessons say [hidden]{display:none!important}, and here the menu shows without its button. */
+  html.ab-teacher .ab-bar.ab-bar.ab-lesson .ab-menu{display:block!important;position:static;width:auto;padding:0;border:0;background:none;box-shadow:none}
+  html:not(.ab-teacher) .ab-bar.ab-bar.ab-lesson .ab-menu{display:none}
+}
+@media(max-width:340px){.ab-bar.ab-bar.ab-lesson .ab-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+body.present .ab-bar.ab-bar{display:none}
+@media print{.ab-bar.ab-bar.ab-lesson{display:none}}
+</style>
+<script>
+(function(){
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+})();
+</script>
+<script>
+(function(){
+  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-signout');
+  if(!btn)return;
+  function set(o,f){menu.hidden=!o;btn.setAttribute('aria-expanded',o?'true':'false');if(f)btn.focus();}
+  btn.addEventListener('click',function(){set(menu.hidden);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden)set(false,true);});
+  document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!btn.contains(e.target))set(false);});
+  menu.addEventListener('focusout',function(e){if(e.relatedTarget&&!menu.contains(e.relatedTarget)&&e.relatedTarget!==btn)set(false);});
+  out.addEventListener('click',function(){
+    out.disabled=true;out.textContent='Signing out…';
+    (window.AuthCore?Promise.resolve():import('/js/auth-core.js')).then(function(){
+      var A=window.AuthCore;
+      try{['ag_role','ag_callout_student','ag_callout_preview'].forEach(function(k){localStorage.removeItem(k);});}catch(e){/* storage blocked */}
+      return A.waitForAuthReady().then(function(){A.clearSignedIn();return A.signOut(A.auth);});
+    }).then(function(){location.href='/';},function(){out.disabled=false;out.textContent='That didn\'t work. Try again';});
+  });
+})();
+</script>
+<script>
+(function(){
+  var b=document.getElementById('ab-more'),p=document.getElementById('ab-panel');
+  function set(o,f){p.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');if(f)b.focus();}
+  b.addEventListener('click',function(){set(!p.classList.contains('open'));});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('open'))set(false,true);});
+  document.addEventListener('click',function(e){if(!p.contains(e.target)&&!b.contains(e.target))set(false);});
+  p.addEventListener('focusout',function(e){if(e.relatedTarget&&!p.contains(e.relatedTarget)&&e.relatedTarget!==b)set(false);});
+})();
+</script>
+<script>
+(function(){var s=document.querySelector('.ab-bar'),r=document.documentElement;
+  function set(){r.style.setProperty('--site-h',s.offsetHeight+'px');}
+  set();if(window.ResizeObserver)new ResizeObserver(set).observe(s);else addEventListener('resize',set);
+})();
+</script>
+<!-- END GENERATED NAV -->
+<!-- YOUR MOVE (AA-262, YM1): the approved build, v1.4, on the site. clips.js is what every clip says and when; art.js draws the
+     cards and the opening film; cast.js is the people; site.js is who may open it, what is saved, what is sent and Present
+     mode; game.js is the game. tests/your-move*.test.mjs hold it, and docs/your-move.md explains it. -->
+<main inert>
+<div id="area"><div id="film"><div id=cam><div id=world><svg id=floor width=6900 height=2900></svg><svg id=sun width=2000 height=1700><g fill="#FFE9B8" opacity=.2><path d="M300 200L760 80L980 760L520 880Z"/><path d="M800 70L1260 -50L1480 630L1020 750Z"/><path d="M535 925L995 805L1215 1485L755 1605Z"/><path d="M1035 795L1495 675L1715 1355L1255 1475Z"/></g></svg><div id=cards><div id=bw style="position:absolute;left:0;top:0;z-index:9"><svg id=burst viewBox="-1300 -1300 2600 2600"></svg></div><div id=cw style="position:absolute;left:0;top:0;z-index:8"><svg id=cray width=360 height=80 viewBox="-180 -40 360 80"></svg></div></div></div></div><div id=dim></div><div id=ask></div><div id=cap><span></span></div></div><div id="g"></div></div>
+<div id="strip"><div id="left"><button class="ct" id="pz">Pause</button><button class="ct" id="mu">Sound off</button></div><div id="mid"><div id="cc" aria-live="polite"></div><div id="ch"></div></div><div id="right"><button class="ct pres" aria-pressed="false" hidden>Present</button><button class="ct" id="mapb" aria-label="Level 1. Jump to a round">Level 1</button><button class="ct" id="skip" hidden>Skip</button></div></div>
+</main>
+<div id="map" hidden role="dialog" aria-modal="true" aria-label="Jump to a round"><div id="mb"><h2>Jump to a round<button class="alt" id="mx">Close</button></h2><div id="ml"></div></div></div>
+<svg id="cast" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<div id="cover"><div id="home"><h1>Your Move</h1><p class="ld">Life deals the cards. You decide what to play. Five short levels, and every move has a price.</p><button class="go" id="play">Play Level 1</button>
+<ul id="lv">
+<li><button class="lv" data-n="1"><span class="fa" aria-hidden="true"></span><span class="no">Level 1</span><b>The Hand</b><span>I can tell what's mine to decide, and name what a move will cost.</span><em>About 8 minutes</em></button></li>
+<li><button class="lv" data-n="2"><span class="fa" aria-hidden="true"></span><span class="no">Level 2</span><b>The Price</b><span>I can name what a choice will cost me, even doing nothing.</span><em>About 6 minutes</em></button></li>
+<li><button class="lv" data-n="3"><span class="fa" aria-hidden="true"></span><span class="no">Level 3</span><b>The People</b><span>I can say what happened and what I need, without trying to win.</span><em>About 7 minutes</em></button></li>
+<li><button class="lv" data-n="4"><span class="fa" aria-hidden="true"></span><span class="no">Level 4</span><b>The Want</b><span>I can name what's in my way and pick a first step I can take.</span><em>About 5 minutes</em></button></li>
+<li><button class="lv" data-n="5"><span class="fa" aria-hidden="true"></span><span class="no">Level 5</span><b>The Fall</b><span>I can decide what to keep and what to change when a plan falls apart.</span><em>About 6 minutes</em></button></li>
+</ul>
+<p id="last" hidden>Save Level 5 for last. It brings all five levels together.</p>
+<div id="foot"><button id="tch">For teachers</button><button class="ct pres" aria-pressed="false" hidden>Present to the class</button></div></div></div>
+<div id="tn" hidden role="dialog" aria-modal="true" aria-label="For teachers"><div><h2>For teachers<button class="alt" id="tx">Close</button></h2><p>Each level is a short film that keeps stopping so students can play. Levels 1 to 4 work in any order. Save Level 5 for last, because it ends by bringing all five together. There's nothing to type, and nothing asks about a student's real life.</p><p><b>Before you play:</b> Levels 1, 3 and 5 each have one short, serious message about telling an adult you trust. Know who your students can go to.</p><h3>One question to ask after each level</h3><p><b>1. The Hand:</b> What's something people blame themselves for that was never their card?</p><p><b>2. The Price:</b> When is doing nothing worth what it costs?</p><p><b>3. The People:</b> Why can a clear, calm line still get a no?</p><p><b>4. The Want:</b> What's a plan that sounds good but is really just wanting it harder?</p><p><b>5. The Fall:</b> How do you tell news that should change your plan from noise?</p><h3>Where the idea came from</h3><p>Advice you wish you'd heard sooner has a long history. One of the best is Mary Schmich's column "Advice, like youth, probably just wasted on the young," from the Chicago Tribune, June 1, 1997. Many people know it as the sunscreen song.</p>
+<!-- The teacher guide goes here when it is ready (YM2): give this line its link and take off `hidden`. -->
+<p id="guide" hidden></p></div></div>
+<script src="/your-move/clips.js"></script>
+<script src="/your-move/art.js"></script>
+<script src="/your-move/cast.js"></script>
+<script src="/your-move/site.js"></script>
+<script src="/your-move/game.js"></script>
+<script type="module" src="/js/auth-core.js"></script>
+<script type="module" src="/js/telemetry.js"></script>
+</body>
+</html>

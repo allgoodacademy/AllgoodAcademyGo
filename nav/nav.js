@@ -41,6 +41,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/what-did-you-just-tell-it/index.html',
     'public/simulations/the-whole-computer/index.html',
     'public/simulations/talking-through-conflict/index.html',
+    'public/your-move/index.html',
     'public/educational-games/jolenes-lemonade-challenge/index.html',
     'public/jsh/digital-decisions-lab/digital-citizenship/index.html',
     'public/jsh/digital-decisions-lab/privacy-security/index.html',
@@ -149,7 +150,7 @@ function tabOf(page) {
     if (page.tab) return page.tab;
     const url = page.file ? urlOf(page.file) : '';
     const m = REGISTRY.find((x) => x.url === url);
-    if (m) return m.pack === 'espanol' ? 'espanol' : m.shelf === 'skills-labs' ? 'labs' : BY_TYPE[m.type];
+    if (m) return m.pack === 'espanol' ? 'espanol' : m.shelf === 'skills-labs' ? 'labs' : m.shelf === 'your-move' ? 'games' : BY_TYPE[m.type];
     return { 'lab-hub': 'labs', labs: 'labs', games: 'games', simulations: 'sims', espanol: 'espanol', 'espanol-story': 'espanol', video: 'videos' }[page.slug] || '';
 }
 

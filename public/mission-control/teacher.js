@@ -278,13 +278,14 @@ const ICONS = {
     challenge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>',
     game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="13" r=".8"/></svg>',
     sim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    'your-move': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="4" width="11" height="15" rx="2" transform="rotate(8 14.5 11.5)"/><path d="M6.5 6.5 4.6 7a1.6 1.6 0 0 0-1.1 2l2.6 9.4a1.6 1.6 0 0 0 1.9 1.1"/></svg>',
     'skill-lab': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="4.5" height="12" rx="1"/><rect x="9.75" y="6" width="4.5" height="14" rx="1"/><rect x="16.5" y="4" width="4.5" height="16" rx="1"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>',
 };
-const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', story: 'Español story', video: 'Video' };
+const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', 'your-move': 'Decision-making game', story: 'Español story', video: 'Video' };
 // What a teacher is shown: an Español story or a video is tracked as a sim (itemOf) but
 // labelled as what it is.
-const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab') ? it.kind : it.type);
+const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab' || it.kind === 'your-move') ? it.kind : it.type);
 const AVATAR_COLORS = ['#357889', '#CF4616', '#2E7D52', '#5B4B8A', '#8F5E0E', '#204B55'];
 function colorForUid(uid) {
     let h = 0;
@@ -935,7 +936,17 @@ function rebuildAll() {
 
 /* ── per-item status for one student ──────────────────────────────────────── */
 function itemOf(id) {
-    return itemFromRegistry(state.registryById.get(id), id, MODULE_DATA);
+    const it = itemFromRegistry(state.registryById.get(id), id, MODULE_DATA);
+    // Asked for one level of it (AA-262): her lists and reports say which.
+    const lv = levelAsked(id);
+    return lv ? { ...it, name: `${it.name}: ${lv.name}` } : it;
+}
+/* The one level the class, or the chosen students, were asked for; null for the whole thing. */
+function levelAsked(id) {
+    const m = state.registryById.get(id);
+    if (!m || !m.assignByLevel) return null;
+    const w = whoFor(id);
+    return (w && w.assigned && m.levels.find((l) => l.slug === w.mode)) || null;
 }
 function statusFor(s, id) {
     return itemStatus(s, itemOf(id));
@@ -1763,6 +1774,7 @@ function reportKindOf(id) {
     if (it.kind === 'story') return 'espanol';
     if (it.kind === 'video') return 'videos';
     if (it.kind === 'skill-lab') return 'skilllabs';
+    if (it.kind === 'your-move') return 'yourmove';
     if (it.type === 'sim') return 'sims';
     if (it.type === 'game') return 'games';
     return it.type === 'challenge' ? 'challenges' : 'lessons';
@@ -1835,6 +1847,8 @@ function skillItems() {
 function skillWhere(row, step) {
     const key = String(step);
     if (ROUND_KEY.test(key)) {
+        const it = row && row.items && row.items[key];
+        if (it && it.teach) return { where: it.teach, title: '', teaches: true };   // the round that teaches it, not the one that checks it (AA-262)
         if (/^(l\d|mon)-/.test(key)) return { where: skillLabItem(key, row && row.items), title: '' };
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         if (kind === 'stop') {
@@ -1908,7 +1922,8 @@ function itemWords(mods) {
     if (types.has('challenge')) words.push('scenario');
     if (types.has('game')) words.push('game round');
     if (types.has('video')) words.push('video check');
-    if (mods.some((id) => (state.registryById.get(id) || {}).shelf)) words.push('Skills Lab answer');   // AA-166
+    if (mods.some((id) => (state.registryById.get(id) || {}).shelf === 'skills-labs')) words.push('Skills Lab answer');   // AA-166
+    if (mods.some((id) => (state.registryById.get(id) || {}).shelf === 'your-move')) words.push('Your Move answer');   // AA-262
     if (mods.some((id) => { const r = state.registryById.get(id) || {}; return r.type === 'sim' && !r.shelf; })) words.push('simulation answer');   // AA-216
     if (types.has('story')) words.push('story question');   // a historia's Puerta, stop or check (AA-145)
     return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0];
@@ -1930,11 +1945,11 @@ function skillsCardHtml() {
         const k = re.skill;
         const lab = re.where ? state.registryById.get(re.where.module) : null;
         // A Challenge's items are scenarios; a lab's are Cases; a game's are rounds; a video's, stops.
-        const { where, title } = lab ? skillWhere(lab, re.where.step) : { where: '', title: '' };
+        const { where, title, teaches } = lab ? skillWhere(lab, re.where.step) : { where: '', title: '' };
         first = `<div class="sk-re"><p class="sk-rek">Reteach first</p>
             <p class="sk-ret">${esc(nameOf(k))} <span>${skillPct(k.share)} right on the first try</span></p>
             <p>${esc(cat[k.id].canDo)}</p>
-            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}${title ? `: ${esc(endSentence(title))}` : '.'} That's where most of them missed it.</p>` : ''}
+            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}${title ? `: ${esc(endSentence(title))}` : '.'} ${teaches ? 'That\'s the round that teaches it.' : 'That\'s where most of them missed it.'}</p>` : ''}
             <div class="sk-b">${lab ? `<button class="btn sm" type="button" data-sk-open="${esc(lab.id)}">Open that report</button>` : ''}
               ${totalsOnly(k) ? '' : `<button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button>`}</div>
             ${totalsOnly(k) ? '<p class="note">Shown as class totals only.</p>' : ''}</div>`;
@@ -2138,7 +2153,7 @@ function liveClassHtml(it) {
 // The words over a live class: a vote with no right answer (AA-255) is a split, never a share who were right.
 const liveSub = (rows) => (rows.some((r) => r.lines) ? 'How many picked each line. No line is right or wrong, no names, and nothing is graded.' : 'Votes that matched the answer, counted for the whole class. No names, and nothing is graded.');
 function drillSimHtml(it, who) {
-    const d = drillSim(it, who);
+    const d = drillSim(it, who), asked = levelAsked(it.id);
     // How far each student got, by the step's name (AA-58): who stopped there, and a way to
     // give them something.
     const prog = who.map((s) => ({ s, p: simProgress(s, it) }));
@@ -2156,13 +2171,13 @@ function drillSimHtml(it, who) {
     // count in any order, so a step is a number done, never a place.
     // Played by level (AA-220): each skill sits under its level, and the levels have a table of their own.
     const byLevel = it.levels ? it.levels.map((l) => ({ l, cs: d.checks.filter((c) => c.answered && itemLevel(c.key) === l.key) })).filter((x) => x.cs.length) : null;
-    const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">${it.levels.some((l) => l.slug === QUICK_CHECK) ? 'The second job in each level, and the big job. Practice, hints and later tries don\'t count here.' : 'The questions with an answer to check. The conversations and later tries don\'t count here.'}</p>${
+    const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">${it.kind === 'your-move' ? "The rounds with no help. Which move they played, rounds with help and later tries don't count here." : it.levels.some((l) => l.slug === QUICK_CHECK) ? 'The second job in each level, and the big job. Practice, hints and later tries don\'t count here.' : 'The questions with an answer to check. The conversations and later tries don\'t count here.'}</p>${
         byLevel.length ? byLevel.map(({ l, cs }) => `<h4 class="lvh">${esc(l.name)}</h4>${cs.map((c) => rateRow(`<b>${esc(c.label.replace(/ \(the big job\)$/, ''))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')}`).join('') : '<p class="empty">No answers yet.</p>'}</div>`
         : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
     return reteachHtml(it, worthFiveMinutes(d)) + liveClassHtml(it)
-      + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
+      + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${asked ? `${who.filter((s) => levelsOf(s, it).levels.some((l) => l.slug === asked.slug && l.result)).length} finished ${esc(asked.name)}` : it.kind === 'your-move' ? `${d.finished} finished all five levels` : `${d.finished} reached the last step`}.${present}</p><div class="fun">${steps}</div></div>
       ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + levelsHtml(it, who) + studentsHtml(it, who);
 }
 
@@ -2172,8 +2187,9 @@ function levelsHtml(it, who) {
     if (!it.levels || !who.length) return '';
     const quick = it.levels.some((l) => l.slug === QUICK_CHECK);
     const rows = who.map((s) => ({ s, l: levelsOf(s, it) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
-    return `<div class="box" data-levels><h3>Which levels each student has</h3><p class="sub">${quick ? 'A level shows how many of its skills the student did with no help. Finished means the big job is done.' : 'Done means they played the level to its end. One level finishes the lesson.'}</p>
-      <div class="tablewrap" tabindex="0" role="region" aria-label="Which levels each student has"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}${quick ? '<th scope="col">Quick check</th>' : ''}</tr></thead><tbody>${
+    const ym = it.kind === 'your-move';
+    return `<div class="box" data-levels><h3>${ym ? 'Which levels each student finished' : 'Which levels each student has'}</h3><p class="sub">${ym ? 'A level is finished when its ending plays. Students can play them in any order.' : quick ? 'A level shows how many of its skills the student did with no help. Finished means the big job is done.' : 'Done means they played the level to its end. One level finishes the lesson.'}</p>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="${ym ? 'Which levels each student finished' : 'Which levels each student has'}"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}${quick ? '<th scope="col">Quick check</th>' : ''}</tr></thead><tbody>${
     rows.map(({ s, l }) => `<tr><th scope="row"><button class="link" type="button" data-open="${esc(s.uid)}">${esc(s.name)}</button></th>${l.levels.map((x) => `<td>${x.result ? esc(x.result) : '—'}</td>`).join('')}${quick ? `<td>${l.quick ? `Knew ${l.quick.knew} of ${l.quick.of}` : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
@@ -2969,7 +2985,8 @@ function renderAssign() {
     const group = (title, sub, items) => `<div class="cat"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="grid">${items.map((x) => (x.estampa ? estCard(x) : card(x))).join('')}</div></div>`;
     const packs = state.catalog.packs.map((p) => group(p.name, p.slug ? 'Lab Pack' : 'Lessons', p.items)).join('');
     const games = state.catalog.gamePacks.flatMap((p) => p.items);
-    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story' && it.kind !== 'skill-lab');
+    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story' && it.kind !== 'skill-lab' && it.kind !== 'your-move');
+    const yourMove = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'your-move');
     const skillLabs = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'skill-lab');
     const stories = groupEstampas((state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story'));
     const intro = scoped
@@ -2983,6 +3000,7 @@ function renderAssign() {
     const summary = assignmentSummary({ modules: [...state.draft.modules], games: [...state.draft.games], sims: [...state.draft.sims], catalog: state.catalog });
     pane.innerHTML = ro + intro + packs
         + (skillLabs.length ? group('Skills Labs', 'Short lessons with Jodi: getting things done and making decisions', skillLabs) : '')
+        + (yourMove.length ? group('Your Move', 'A decision-making game in five short levels. This assigns the whole game. For one level, use Assign on that level.', yourMove) : '')
         + (games.length ? group('Games', `${GAME_MINUTES}–10 minutes · warm-ups and quick checks`, games) : '')
         + (sims.length ? group('Simulations', 'Project with Present mode, or students play on their own', sims) : '')
         + (stories.length ? group('Español stories', 'Spanish stories students play on their own, about 30–35 minutes each', stories) : '')
@@ -3110,7 +3128,7 @@ async function saveAssignments() {
             const addedIds = KINDS.flatMap((k) => [...state.draft[k]].filter((id) => !state.draftBase[k].has(id)));
             const nAdded = addedIds.length;
             const any = next.assignedModules.length + next.assignedGames.length + next.assignedSims.length > 0;
-            const write = { ...(dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next), ...(firstPatch && any ? firstPatch : {}) };
+            const write = { ...(dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])), assignedMode: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next), ...(firstPatch && any ? firstPatch : {}) };
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
             // Saved: recorded now, while the teacher is still on Assign (setTab below leaves it).
             track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
@@ -3119,7 +3137,9 @@ async function saveAssignments() {
             if (firstPatch && any) noteFirstAssigned(firstPatch);
             const assignedDue = dueMapOf(state.classroom.assignedDue);
             dropped.forEach((id) => { delete assignedDue[id]; });
-            state.classroom = { ...state.classroom, ...next, assignedDue };
+            const assignedMode = modeOf(state.classroom.assignedMode);   // and so does which level, or how to use a video
+            dropped.forEach((id) => { delete assignedMode[id]; });
+            state.classroom = { ...state.classroom, ...next, assignedDue, assignedMode };
             rebuildAll();
             resetDraft();
             setTab('overview');
@@ -3159,7 +3179,10 @@ const dueMapOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw ==
 // A video's "How should students use it?" (AA-129): answer (Answer to finish, the default),
 // watch (Just watch) or choose (Students choose). Stored as { videoId: mode }.
 const VIDEO_MODES = ['answer', 'watch', 'choose'];
-const modeOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([, v]) => VIDEO_MODES.includes(v)));
+// One level of a game played by level (AA-262, registry `assignByLevel`) is stored in the same place: { 'your-move': 'the-price' }.
+// No entry is the whole game.
+const levelSlugs = (id) => { const m = state.registryById && state.registryById.get(id); return m && m.assignByLevel ? m.levels.map((l) => l.slug) : []; };
+const modeOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([id, v]) => VIDEO_MODES.includes(v) || levelSlugs(id).includes(v)));
 const modeMapOf = modeOf;
 
 /* ONE ITEM, ONE SHEET (Showcase, AA-58). The Assign sheet assigns one thing to the whole
@@ -3179,8 +3202,9 @@ function whoFor(id) {
     const due = whole ? (dueMapOf(c.assignedDue)[id] || '')
         : (uids.map((uid) => (state.extrasByUid[uid].due || {})[id]).find(Boolean) || '');
     // A video's mode (AA-129): the class's, or the chosen students' (one sheet sets them alike).
-    const mode = it.type !== 'video' ? null
-        : (whole ? modeOf(c.assignedMode)[id] : uids.map((uid) => (state.extrasByUid[uid].mode || {})[id]).find(Boolean)) || 'answer';
+    // One level of a game (AA-262) the same way; '' is the whole game.
+    const mode = it.type !== 'video' && !it.assignByLevel ? null
+        : (whole ? modeOf(c.assignedMode)[id] : uids.map((uid) => (state.extrasByUid[uid].mode || {})[id]).find(Boolean)) || (it.assignByLevel ? '' : 'answer');
     return { whole, uids, due, mode, assigned: whole || uids.length > 0 };
 }
 async function setItemAssignment(id, { whole = false, uids = [], due = '', mode = 'answer' } = {}) {
@@ -3198,15 +3222,16 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
     const dueVal = whole && isDueDay(due) ? due : null;
     const firstPatch = !remove ? firstAssignedPatch() : null;
     const isVideo = it.type === 'video';
-    const modeVal = isVideo && VIDEO_MODES.includes(mode) ? mode : 'answer';
-    const modeWrite = isVideo ? { assignedMode: { [id]: whole ? modeVal : deleteField() } } : {};
+    const hasMode = isVideo || it.assignByLevel === true;
+    const modeVal = isVideo ? (VIDEO_MODES.includes(mode) ? mode : 'answer') : (levelSlugs(id).includes(mode) ? mode : '');
+    const modeWrite = hasMode ? { assignedMode: { [id]: whole && modeVal ? modeVal : deleteField() } } : {};
     await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code),
         { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() }, ...modeWrite, ...(firstPatch || {}) }, { merge: true });
     noteFirstAssigned(firstPatch);
     const assignedDue = { ...dueMapOf(state.classroom.assignedDue) };
     if (dueVal) assignedDue[id] = dueVal; else delete assignedDue[id];
     const assignedMode = { ...modeOf(state.classroom.assignedMode) };
-    if (isVideo && whole) assignedMode[id] = modeVal; else delete assignedMode[id];
+    if (hasMode && whole && modeVal) assignedMode[id] = modeVal; else delete assignedMode[id];
     state.classroom = { ...state.classroom, [field]: nextField, assignedDue, assignedMode };
     // Extras: the chosen students get it (with the due date); everyone else loses it.
     const chosen = new Set(whole ? [] : uids);
@@ -3217,17 +3242,17 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
         const want = chosen.has(uid);
         const dueNow = (x.due || {})[id] || '';
         const modeNow = (x.mode || {})[id] || '';
-        if (has === want && (!want || (dueNow === (isDueDay(due) ? due : '') && (!isVideo || modeNow === modeVal)))) return null;
+        if (has === want && (!want || (dueNow === (isDueDay(due) ? due : '') && (!hasMode || modeNow === modeVal)))) return null;
         const next = { modules: [...(x.modules || [])], games: [...(x.games || [])], sims: [...(x.sims || [])], due: { ...(x.due || {}) }, mode: { ...(x.mode || {}) } };
         next[k] = want ? (has ? next[k] : [...next[k], id]) : next[k].filter((y) => y !== id);
         if (want && isDueDay(due)) next.due[id] = due; else delete next.due[id];
-        if (want && isVideo) next.mode[id] = modeVal; else delete next.mode[id];
+        if (want && hasMode && modeVal) next.mode[id] = modeVal; else delete next.mode[id];
         return writeExtras(uid, next);
     }));
     rebuildAll();
     resetDraft();
     renderAll();
-    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id, ...(isVideo ? { mode: modeVal } : {}) });
+    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id, ...(hasMode && modeVal ? { mode: modeVal } : {}) });
     if (!remove && !wasAssigned) noteAssignedNew();
     else if (wasAssigned) track('assignment_removed', { scope: 'item', count: 1, itemId: id });
     if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });

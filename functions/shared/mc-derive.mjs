@@ -696,6 +696,9 @@ export function formatList(names) {
    generator covers the Digital Decisions lab only today); the picker still offers the rest,
    because a teacher assigning them is legitimate and the roster says plainly what it cannot
    yet show. */
+/* A sim on a shelf is its own kind everywhere: Skills Labs (AA-166), Your Move (AA-262). */
+export const SHELF_KIND = { 'skills-labs': 'skill-lab', 'your-move': 'your-move' };
+
 export function buildCatalog(registryModules = [], { preview = false } = {}) {
     // `hidden` is dropped alongside `retired`, and for the same reason the dashboard drops
     // games: a module a teacher must not be able to assign has no row on the Assign page.
@@ -752,7 +755,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         id: m.id,
         name: m.name,
         type: 'sim',
-        ...(m.shelf === 'skills-labs' ? { kind: 'skill-lab' } : {}),
+        ...(SHELF_KIND[m.shelf] ? { kind: SHELF_KIND[m.shelf] } : {}),
         url: m.url || null,
         minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
         stream: m.stream || null,
@@ -760,7 +763,8 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         stepsTotal: Number(m.stepsTotal) || 0,
     }));
     const sims = allSims.filter((m) => !m.kind);
-    const skillLabs = allSims.filter((m) => m.kind);
+    const skillLabs = allSims.filter((m) => m.kind === 'skill-lab');
+    const yourMove = allSims.filter((m) => m.kind === 'your-move');
     // Español stories (registry type 'story', 2026-11-27). Tracked and assigned exactly like a
     // simulation (assignedSims, the sim drill-down, progress from their sessions), so they ride
     // as type 'sim' with kind 'story'. Both stories share the 'espanol' stream, so stream is
@@ -810,6 +814,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         })),
         simPacks: [
             ...(skillLabs.length ? [{ slug: 'skills-labs', name: 'Skills Labs', items: skillLabs }] : []),
+            ...(yourMove.length ? [{ slug: 'your-move', name: 'Your Move', items: yourMove }] : []),
             ...(sims.length ? [{ slug: 'simulations', name: 'Simulations', items: sims }] : []),
             ...(stories.length ? [{ slug: 'espanol', name: 'Español stories', items: stories }] : []),
             ...(videos.length ? [{ slug: 'videos', name: 'Videos', items: videos }] : []),
@@ -835,6 +840,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     const gms = picked.filter((it) => it.type === 'game');
     const sms = picked.filter((it) => it.type === 'sim' && !it.kind);
     const sls = picked.filter((it) => it.type === 'sim' && it.kind === 'skill-lab');
+    const yms = picked.filter((it) => it.type === 'sim' && it.kind === 'your-move');
     const sts = picked.filter((it) => it.type === 'sim' && it.kind === 'story');
     const vds = picked.filter((it) => it.type === 'sim' && it.kind === 'video');
     const minutes = picked.reduce((n, it) => n + it.minutes, 0);
@@ -844,6 +850,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     if (gms.length) parts.push(`${gms.length} game${gms.length === 1 ? '' : 's'}`);
     if (sms.length) parts.push(`${sms.length} simulation${sms.length === 1 ? '' : 's'}`);
     if (sls.length) parts.push(`${sls.length} Skills Lab${sls.length === 1 ? '' : 's'}`);
+    if (yms.length) parts.push('Your Move');
     if (sts.length) parts.push(`${sts.length} Español stor${sts.length === 1 ? 'y' : 'ies'}`);
     if (vds.length) parts.push(`${vds.length} video${vds.length === 1 ? '' : 's'}`);
     return {
@@ -1153,7 +1160,8 @@ export function extrasFromDoc(docData) {
     // assignable has no such field, and must parse exactly as it did.
     const sims = Array.isArray(docData.sims) ? docData.sims.filter((x) => typeof x === 'string') : [];
     if (!modules.length && !games.length && !sims.length) return null;
-    return { modules, games, sims };
+    // `mode` (AA-129, AA-262): how one item is asked for, { itemId: 'watch' | 'the-price' }. Optional.
+    return { modules, games, sims, ...(docData.mode && typeof docData.mode === 'object' ? { mode: docData.mode } : {}) };
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -1936,6 +1944,8 @@ export function levelsOf(student, sim) {
     return { levels, done: levels.filter((l) => l.result).length, quick: q.length ? { knew: q.filter((v) => v === 1).length, of: q.length } : null };
 }
 
+/* Is this item in this level? The Whole Computer's keys are '2:copy', Your Move's 'l2-price'. */
+
 /* A graded sim answer in a teacher's words: the registry item's own `label`, or for a Skills Lab
    'l2-plan' -> "Level 2, Plan it". */
 export const skillLabItem = (key, items) => (items && items[key] && items[key].label) || String(key).replace(/^l(\d)-([a-z])([a-z]*)$/i, (x, n, a, b) => `Level ${n}, ${a.toUpperCase()}${b} it`);
@@ -2149,7 +2159,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
     const story = entry.type === 'story';
     const video = entry.type === 'video';
     return {
-        id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : entry.shelf === 'skills-labs' ? 'skill-lab' : entry.type, url: entry.url,
+        id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : SHELF_KIND[entry.shelf] || entry.type, url: entry.url,
         // The telemetry module its sessions and events carry (registry telemetryModule, else id).
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
@@ -2202,6 +2212,9 @@ function itemStatusOnly(s, it) {
         const p = simProgress(s, it);
         // Played by level, in any order (AA-220): a student on their first level has started.
         const lv = levelsOf(s, it);
+        // One level is all that was asked for (AA-262): that level finished is the assignment finished.
+        const asked = lv && s && s.mine && s.mine.mode && lv.levels.find((l) => l.slug === s.mine.mode[it.id]);
+        if (asked) return { done: !!asked.result, started: !!asked.result || p.sessions > 0 || lv.done > 0, label: asked.result ? `Finished ${asked.name}` : p.sessions > 0 || lv.done > 0 ? 'Started' : 'Not started' };
         if (lv) return { done: p.completed, started: p.completed || p.sessions > 0 || lv.done > 0 || !!lv.quick, label: p.completed ? 'Finished' : (lv.done ? `${lv.done} of ${lv.levels.length} levels` : p.sessions > 0 || lv.quick ? 'Started' : 'Not started') };
         return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
     }
@@ -2233,7 +2246,12 @@ export function assignmentForStudent(classroom = {}, extras = null, moduleData =
         classSims: Array.isArray(classroom.assignedSims) ? classroom.assignedSims : [],
         extras,
     });
-    return { ...merged, trackable: merged.modules.filter((id) => moduleData[id]) };
+    // How each item is asked for (AA-262): one level of a game played by level, or a video's mode. The class's word for what
+    // the whole class has, the student's own for the rest.
+    const classIds = new Set([...(classroom.assignedModules || []), ...(classroom.assignedGames || []), ...(classroom.assignedSims || [])]);
+    const mode = { ...((extras && extras.mode) || {}) };
+    for (const id of classIds) { const v = (classroom.assignedMode || {})[id]; if (v) mode[id] = v; else delete mode[id]; }
+    return { ...merged, mode, trackable: merged.modules.filter((id) => moduleData[id]) };
 }
 
 /* buildStudent() plus what every Mission Control view reads: the raw documents, the

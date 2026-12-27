@@ -1,0 +1,44 @@
+# Your Move (YM1, AA-262): every level on four screen sizes, by tap and by keyboard; slow and missing clips; a second device; a teacher
+# assigning one level; and that nobody finds it while it is hidden. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Your Move walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/your-move/**'
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/mission-control/**'
+      - 'public/dashboard/**'
+      - 'public/data/simulations.json'
+      - 'public/data/modules-registry.json'
+      - 'public/js/site-config.js'
+      - 'public/js/classroom-join.js'
+      - 'firestore.rules'
+      - 'public/assets/audio/your-move/**'
+      - 'tests/your-move-walk.test.mjs'
+      - 'tests/helpers/your-move-play.mjs'
+      - '.github/workflows/your-move-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:your-move-walk

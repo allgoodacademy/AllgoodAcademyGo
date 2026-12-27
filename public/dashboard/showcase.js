@@ -156,7 +156,7 @@ const UI = {
 
 // ---------------------------------------------------------------- the catalog --------------
 // One list of everything, in one shape, from the dashboard's own data.
-const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', story: 'Historia', estampa: 'Estampa', video: 'Video' };
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', 'your-move': 'Decision-making game', story: 'Historia', estampa: 'Estampa', video: 'Video' };
 let ITEMS = [];
 let BY = new Map();
 let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
@@ -175,7 +175,19 @@ function buildItems() {
         // A video (AA-129): its series ({ id, name, episode }) draws the Videos tab's rows.
         ...(m.type === 'video' ? { series: m.series || null } : {}),
     }));
-    const sims = d.sims.map((s) => {
+    // YOUR MOVE (AA-262): one tile per level, each its own item ('your-move:the-hand', type 'your-move'). The whole game is an
+    // item too (WHOLE), in no row: it is what a class is assigned when it is given all five, and what search opens.
+    const levelItems = [];
+    let whole = null;
+    const sims = d.sims.filter((s) => {
+        const r = regSim(s);
+        if (r.shelf !== 'your-move') return true;
+        const base = { type: 'your-move', statusId: r.id, icon: r.icon || 'lesson', learn: [], subject: s.subject || '', grades: s.grades || '', standard: s.standard || '', src: s, classFormat: r.classFormat, hidden: !!s.hidden && !d.preview };
+        whole = { ...base, id: r.id, name: r.name, url: r.url, blurb: s.blurb || '', thumb: r.thumb || '', minutes: s.minutes || '', added: s.added || '', levels: r.levels, learn: s.learn || [] };
+        r.levels.forEach((l) => levelItems.push({ ...base, id: `${r.id}:${l.slug}`, game: r.id, gameName: r.name, level: l.slug, n: Number(l.key), key: l.key, name: l.name, url: `${r.url}?level=${l.slug}`,
+            blurb: l.blurb || '', thumb: l.thumb || '', minutes: `About ${l.minutes} min`, added: s.added || '' }));
+        return false;
+    }).map((s) => {
         const r = regSim(s);
         // SKILLS LABS (AA-166): a sim on the shelf 'skills-labs' is its own kind here, so it has its own
         // row and is in no Simulations row, tab or filter.
@@ -208,9 +220,10 @@ function buildItems() {
         Object.assign(e, estState(e));
         return e;
     }).filter(Boolean);
-    ITEMS = [...mods, ...sims.filter((i) => !i.hidden), ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
-    BY = new Map([...ITEMS, ...sims.filter((i) => i.hidden)].map((i) => [i.id, i]));
+    ITEMS = [...mods, ...sims.filter((i) => !i.hidden), ...levelItems.filter((i) => !i.hidden), ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
+    BY = new Map([...ITEMS, ...[...sims, ...levelItems].filter((i) => i.hidden)].map((i) => [i.id, i]));
     for (const [id, e] of nivelOf) BY.set(id, e);
+    if (whole) BY.set(whole.id, whole);
 }
 
 // ---------------------------------------------------------------- estampas -----------------
@@ -278,8 +291,14 @@ function progressOf(i) {
         if (allDone(i)) return { state: 'done', pct: 100, line: 'Done' };
         return { state: 'go', pct: Math.round((n / nOf(i)) * 100), line: estBadge(i), at: i.at };
     }
-    const s = D().status.get(i.id);
+    const s = D().status.get(i.statusId || i.id);
     if (!s) return null;
+    // Your Move: a level is done or not (one left in the middle starts again); the whole game is how many are done.
+    if (i.type === 'your-move') {
+        const done = s.levels || [];
+        if (i.level) return done.includes(i.key) ? { state: 'done', pct: 100, line: 'Done' } : null;
+        return done.length >= i.levels.length ? { state: 'done', pct: 100, line: 'Done' } : done.length ? { state: 'go', pct: Math.round((done.length / i.levels.length) * 100), line: `${done.length} of ${i.levels.length} levels done`, at: s.at || 0 } : null;
+    }
     let pct = null;
     let line = 'In progress';
     if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
@@ -298,6 +317,7 @@ function sub(i) {
         const p = isT() ? null : progressOf(i);
         return p && p.state === 'go' && p.pct != null ? p.line : [i.type === 'sim' && (i.topic || i.subject), i.minutes].filter(Boolean).join(' · ');
     }
+    if (i.type === 'your-move') { const p = isT() ? null : progressOf(i); return i.level ? `Level ${i.n} · ${i.minutes}` : p && p.state === 'go' ? p.line : `${i.levels.length} levels · ${i.minutes}`; }
     if (i.type === 'video') return [i.series ? `Episode ${i.series.episode}` : '', i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
@@ -538,7 +558,7 @@ function pickHero() {
     }
     slides.forEach((s) => used.add(s.i.id));
     // 2. The newest: anything added in the last 14 days, else the newest Lab.
-    const recent = ITEMS.filter((i) => isNew(i) && !used.has(i.id)).sort((a, b) => b.added.localeCompare(a.added))[0];
+    const recent = ITEMS.filter((i) => isNew(i) && !used.has(i.id) && !(i.n > 1)).sort((a, b) => b.added.localeCompare(a.added))[0];
     const newestLab = [...of('lab')].reverse().find((i) => !used.has(i.id));
     const fresh = recent || newestLab;
     if (fresh) { slides.push({ i: fresh, eyebrow: recent ? (fresh.type === 'story' ? 'Nueva historia' : 'New') : 'Newest Lab', cta: ctaFor(fresh) }); used.add(fresh.id); }
@@ -704,6 +724,7 @@ function renderHome() {
         out += row(p.name, items, { note: `Lab Pack · ${done} of ${labs.length} Labs done`, all: 'labs' });
     }
     out += skillLabsRow({ all: 'labs' });
+    out += yourMoveRow();
     out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
     out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
@@ -743,7 +764,7 @@ const teacherOf = (ci) => ci.teacher || 'Your teacher';
 function classItems(ci) {
     const out = [];
     for (const it of (ci && ci.items) || []) {
-        const i = BY.get(it.id) || ITEMS.find((x) => x.url === it.url);
+        const i = (it.level && BY.get(`${it.id}:${it.level}`)) || BY.get(it.id) || ITEMS.find((x) => x.url === it.url);   // `level`: one level of Your Move (AA-262)
         if (i && !out.some((x) => x.i === i)) out.push({ i, due: it.due || '', extra: !!it.extra });
     }
     return out;
@@ -753,7 +774,8 @@ const isFinished = (i) => { const p = progressOf(i); return !!p && p.state === '
 function freshItems() {
     const d = D();
     const unopened = (list) => [...list].reverse().find((i) => !d.status.has(i.id) && !(i.type === 'sim' && LAUNCHED.has(i.name)));
-    return [...ITEMS.filter(isNew).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
+    // A game with a tile per level (AA-262) is one new thing: its first level.
+    return [...ITEMS.filter((i) => isNew(i) && !(i.n > 1)).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
         .filter((x, k, a) => x && a.indexOf(x) === k);
 }
 let FOCUS_CAT = null;
@@ -803,6 +825,8 @@ function teacherRow(ci, k) {
 }
 // Skills Labs (AA-166): right after the Lab Packs, on Home (both faces) and the Labs tab.
 const skillLabsRow = (o = {}) => row('Skills Labs', of('skill-lab'), { note: 'Getting things done and making decisions', ...o });
+// Your Move (AA-262): its own row right after Skills Labs, five tiles, one per level. Home only: it has no tab.
+const yourMoveRow = () => row('Your Move', of('your-move'), { note: 'A decision-making game' });
 function packItems(id) {
     const items = ITEMS.filter((i) => i.pack === id && (i.type === 'lab' || i.type === 'challenge'));
     return items.sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
@@ -890,11 +914,13 @@ function openDetail(id, opener, keepFocus = false) {
     const es = i.type === 'story';
     const inPack = (i.type === 'lab' || i.type === 'challenge') && i.pack && packName(i.pack);
     const vid = i.type === 'video';
+    const ym = i.type === 'your-move';
     const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
-    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : `More ${KIND[i.type].toLowerCase()}s`;
+    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : ym ? (i.level ? 'More levels' : 'The five levels') : `More ${KIND[i.type].toLowerCase()}s`;
     const facts = [['Type', KIND[i.type]], ['Time', i.type === 'video' ? i.minutes : estimate(i.minutes)]];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
-    const simLike = i.type === 'sim' || i.type === 'skill-lab';
+    const simLike = i.type === 'sim' || i.type === 'skill-lab' || ym;
+    if (ym && i.level) facts.push(['Game', `${i.gameName}, Level ${i.n} of 5`]);
     if (simLike) facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
     if (vid && i.series) facts.push(['Series', i.series.name], ['Episode', String(i.series.episode)], ['Captions', 'On, and a transcript']);
@@ -912,7 +938,7 @@ function openDetail(id, opener, keepFocus = false) {
     const stStd = stMedal && isT() ? ST.standardsFact(i) : null;
     if (stStd) facts.push(stStd);
     if (tt && tt.standards && tt.standards.length) facts.push([stStd ? 'Lesson standards' : 'Standards', standardsLine(i)]);
-    const learn = simLike ? i.learn : (i.topic ? [i.topic] : []);
+    const learn = simLike ? i.learn || [] : (i.topic ? [i.topic] : []);
     const learnH = simLike ? "You'll figure out" : 'The topic';
     const linksOpen = keepFocus && !!dlg.querySelector('.sc-levels[open]');   // a redraw underneath her keeps the level links open (AA-220)
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
@@ -1548,7 +1574,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, KIND, UI, show, render, closeAcct, dedupe,
+            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, yourMoveRow, KIND, UI, show, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

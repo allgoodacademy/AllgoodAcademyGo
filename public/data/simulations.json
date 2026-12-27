@@ -18,7 +18,7 @@
     "card shows it as a tag, the dashboard card's line and product page use it; subject stays the",
     "filter chip, so a Science sim with a topic still files under Science.",
     "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days.",
-    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (dashboard and /jsh/) and off the hub; same value as its registry row."
+    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (dashboard and /jsh/) and off the hub; same value as its registry row. 'your-move' (AA-262) is Your Move's own row on the dashboard, one tile per level."
   ],
   "simulations": [
     {
@@ -234,6 +234,25 @@
         "What you know and what you're only guessing",
         "What a choice costs, and who pays",
         "When a new fact should change your plan"
+      ]
+    },
+    {
+      "id": "your-move",
+      "name": "Your Move",
+      "url": "/your-move/",
+      "shelf": "your-move",
+      "present": true,
+      "steps": ["1 level done", "2 levels done", "3 levels done", "4 levels done", "5 levels done"],
+      "subject": "Life skills: making decisions",
+      "grades": "Grades 6–12",
+      "minutes": "About 32 min in all",
+      "added": "",
+      "standard": "CASEL Responsible Decision-Making",
+      "blurb": "Life deals the cards. You decide what to play.",
+      "learn": [
+        "What's yours to decide, and what isn't",
+        "What a move costs, even doing nothing",
+        "What to keep and what to change when a plan falls apart"
       ]
     }
   ]
