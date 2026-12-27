@@ -1866,6 +1866,28 @@
       "status": "reviewed"
     },
     {
+      "id": "the-figure-it-out-fair",
+      "name": "The Figure-It-Out Fair",
+      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:e06f979de038"},
+      "type": "sim",
+      "classFormat": "solo",
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/figure-it-out-fair-v1.svg",
+      "pack": null,
+      "url": "/simulations/the-figure-it-out-fair/",
+      "simulationId": "the-figure-it-out-fair",
+      "stream": "fair",
+      "eventPrefix": "sim",
+      "stepsTotal": 9,
+      "stepLabel": "ribbons won",
+      "durationMinutes": 90,
+      "events": ["audio_mode", "module_complete", "module_open", "sim_check", "sim_finish", "sim_start", "step"],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "status": "reviewed"
+    },
+    {
       "id": "snowball",
       "name": "The Snowball",
       "shareCopy": {"what": "you'll roll a snowball through life to see how saving grows.", "lookFor": "what starting early does, compared with saving more later.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:1a5b5a927751"},

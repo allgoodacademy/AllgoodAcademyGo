@@ -70,6 +70,22 @@
       }
     },
     {
+      "id": "the-figure-it-out-fair",
+      "name": "The Figure-It-Out Fair",
+      "url": "/simulations/the-figure-it-out-fair/",
+      "steps": ["1 ribbon won", "2 ribbons won", "3 ribbons won", "4 ribbons won", "5 ribbons won", "6 ribbons won", "7 ribbons won", "8 ribbons won", "All 9 ribbons won"],
+      "subject": "Reasoning",
+      "topic": "Find the rule",
+      "grades": "Grades 3–5",
+      "minutes": "About 10 min a booth",
+      "added": "2026-12-26",
+      "standard": "",
+      "blurb": "Nine reasoning games that teach kids to find the rule. Win a ribbon at each booth and light up the Ferris wheel.",
+      "learn": ["How two words go together, and how to find a pair that matches", "What a number pattern will do next", "What a group of words or shapes has in common"],
+      "note": "Play any booth first. Jodi explains each one, and the questions adjust as you play. Nothing is typed.",
+      "hub": {"icon": "lesson"}
+    },
+    {
       "id": "snowball",
       "name": "The Snowball",
       "url": "/simulations/snowball/",

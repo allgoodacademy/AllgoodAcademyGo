@@ -254,6 +254,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/watercycle/index.html',
     'public/simulations/seasons/index.html',
     'public/simulations/wolves-and-deer/index.html',
+    'public/simulations/the-figure-it-out-fair/index.html',
     'public/simulations/snowball/index.html',
     'public/simulations/the-dig/index.html',
     'public/simulations/what-did-you-just-tell-it/index.html',

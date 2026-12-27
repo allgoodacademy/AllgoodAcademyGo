@@ -1,0 +1,51 @@
+/* THE FIGURE-IT-OUT FAIR, the site around it: what is saved, what is sent, and Jodi's voice. Loaded after model.js and art.js.
+
+   SAVED: her place, on this device only (localStorage), one copy per student, so the next student on a shared laptop starts
+   fresh. SENT (first-party, stream 'fair', docs/data-dictionary.md): sim_start, sim_check, sim_finish and audio_mode, with
+   booth and skill numbers only. Nothing here can be typed. A step is a ribbon won; the ninth one finishes it. */
+const MOD = 'the-figure-it-out-fair', KEY = 'aa_figure_it_out_fair_v1', DAY = 864e5;
+const $ = s => document.querySelector(s), app = $('#app'), still = window.AG_REDUCED_MOTION === undefined ? matchMedia('(prefers-reduced-motion: reduce)').matches : !!window.AG_REDUCED_MOTION;
+const now = () => Date.now();
+
+/* ---------- saved ---------- */
+const fresh = () => ({ u: '', runs: {}, used: {}, won: {}, stuck: {}, welcomed: 0, rec: {}, gold: {}, polish: {} });
+const readKey = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const writeKey = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: it plays, and forgets */ } };
+let S = Object.assign(fresh(), readKey(KEY));
+const save = () => writeKey(KEY, S);
+/* Whose place is this? The first student to be known keeps it. When someone else signs in on this device, the last
+   student's place is put aside under their own id and this one's comes back. */
+function whose(uid) {
+  if (!uid || S.u === uid) return;
+  if (!S.u) { S.u = uid; return save(); }
+  writeKey(KEY + ':' + S.u, S); S = Object.assign(fresh(), readKey(KEY + ':' + uid), { u: uid }); save(); map();
+}
+
+/* ---------- sent ---------- */
+const TEL = { ready: false, q: [], started: false };
+function send(kind, name, meta) { const e = { kind, name, meta: meta || {} }; TEL.ready ? dispatch(e) : TEL.q.push(e); }
+function dispatch(e) { const T = window.Telemetry; try { e.kind === 'track' ? T.track(e.name, e.meta) : e.kind === 'step' ? T.step(e.meta.step) : T.complete(e.meta); } catch (err) { /* never stops the fair */ } }
+const track = (name, meta) => send('track', name, { sim: MOD, v: '1', ...meta });
+function started() { if (!TEL.started) { TEL.started = true; track('sim_start', { mode: 'solo' }); } }
+/* One answer: which booth and bulb, right the first time or not, and how much help was showing. */
+function answered(ok) { started(); track('sim_check', { item: `${run.lesson}:${item.obj}`, match: ok ? 1 : 0, hint: run.phase === 'ribbon' ? 0 : run.help, phase: run.check === 'gold' ? 'gold' : run.check ? 'check' : run.phase === 'ribbon' ? 'ribbon' : 'practice' }); }
+function ribbonWon(id) { const n = Object.keys(S.won).length; track('sim_finish', { level: id }); send('step', null, { step: n }); if (n === BOOTHS.length) send('complete'); }
+(function up(n) {
+  if (window.Telemetry && window.AuthCore) {
+    TEL.ready = true; try { window.Telemetry.init({ module: 'the-figure-it-out-fair', gameName: 'The Figure-It-Out Fair', stepsTotal: 9, stream: 'fair' }); } catch (e) { /* it plays on */ }
+    TEL.q.splice(0).forEach(dispatch); window.AuthCore.auth.onAuthStateChanged((u) => whose(u && u.uid));   // whoever the site signs in, now or later; it never makes an account itself
+  } else if (n < 300) setTimeout(() => up(n + 1), 50);
+})(0);
+
+/* ---------- Jodi's voice: one choice, shared with the labs (aa_jodi_voice), and the button is on every screen ---------- */
+const Voice = {
+  on: true, now: null,
+  draw() { const b = $('#snd'); b.hidden = false; b.querySelector('b').textContent = this.on ? 'on' : 'off'; b.classList.toggle('off', !this.on); },
+  set(on) { this.on = on; try { localStorage.setItem('aa_jodi_voice', on ? 'listen' : 'read'); } catch (e) { /* not remembered */ } if (this.now) this.now.muted = !on; send('track', 'audio_mode', { mode: on ? 'listen' : 'read' }); this.draw(); },
+  broken() { $('#snd').hidden = true; }   // the clip didn't load: it plays on with the words, and the button comes back next time
+};
+try { Voice.on = localStorage.getItem('aa_jodi_voice') !== 'read'; } catch (e) { /* on */ }
+$('#snd').onclick = () => Voice.set(!Voice.on); Voice.draw();
+const JODI = { avatar: '/assets/jodi/jodi-avatar.svg', happy: '/assets/jodi/jodi-happy.svg', proud: '/assets/jodi/jodi-proud.svg', encouraging: '/assets/jodi/jodi-encouraging.svg', proudA: '/assets/simulations/figure-it-out-fair/jodi-proud-round.svg', thinkA: '/assets/simulations/figure-it-out-fair/jodi-thinking-round.svg' };
+/* Where each line of INTROS starts and ends in its recording, in seconds, and cues: [second, how far along the picture is]. */
+const AUDIO = {"welcome": {"src": "/assets/audio/figure-it-out-fair/welcome-v1.mp3", "starts": [0, 3.6, 8.72, 13.44, 18.24], "ends": [2.32, 7.84, 12.43, 17.28, 20.8], "end": 20.85, "cues": {"1": [[3.6, 0], [7.0, 0.75], [7.8, 1]], "2": [[8.7, 0], [10.5, 0.44], [11.6, 0.7], [12.4, 1]], "3": [[13.4, 0], [13.9, 0.13], [14.3, 0.3], [14.7, 0.47], [16.2, 0.6], [17.0, 0.8], [17.3, 1]]}}, "words": {"src": "/assets/audio/figure-it-out-fair/words-v1.mp3", "starts": [0, 6.0, 11.12, 17.28, 20.08, 26.56], "ends": [4.88, 10.16, 16.32, 19.2, 25.68, 31.4], "end": 31.45, "cues": {"0": [[0, 0], [0.4, 0.15], [2.5, 0.35], [2.9, 0.5], [4.3, 0.5], [4.7, 0.65], [4.9, 1]], "1": [[6, 0], [6.5, 0.25], [10.1, 1]], "2": [[11.1, 0], [12.0, 0.25], [12.3, 0.33], [13.9, 0.6], [16.3, 1]], "4": [[20.1, 0], [21.7, 0.35], [25.2, 0.59], [25.26, 0.61], [25.7, 1]], "5": [[26.5, 0], [28.8, 0.1], [31.35, 0.92]]}}, "numbers": {"src": "/assets/audio/figure-it-out-fair/numbers-v1.mp3", "starts": [0, 6.24, 11.36, 16.08, 21.6, 28.48], "ends": [5.23, 10.4, 15.2, 20.72, 27.6, 31.45], "end": 31.5, "cues": {"0": [[0, 0], [0.95, 0.124], [0.97, 0.126], [1.99, 0.249], [2.01, 0.251], [2.63, 0.374], [2.65, 0.376], [3.5, 0.499], [3.53, 0.501], [4.2, 0.62], [4.25, 0.63], [5.2, 1]], "1": [[6.2, 0], [8.1, 0.01], [10.4, 1]], "2": [[11.3, 0], [13.4, 0.4], [14.8, 0.92], [15.2, 1]], "3": [[16.1, 0], [17.42, 0.226], [17.45, 0.228], [18.78, 0.453], [18.81, 0.456], [19.9, 0.681], [19.93, 0.683], [20.7, 1]], "4": [[21.6, 0], [25.5, 0.45], [26.1, 0.6], [26.85, 0.74], [26.9, 0.76], [27.6, 1]]}}, "shapes": {"src": "/assets/audio/figure-it-out-fair/shapes-v1.mp3", "starts": [0, 5.12, 8.68, 13.52, 18.44, 23.44], "ends": [4.16, 7.6, 12.91, 17.71, 22.75, 27.85], "end": 27.900000000000002, "cues": {"0": [[0, 0], [1.6, 0.2], [2.7, 0.5], [2.95, 0.57], [3.3, 0.73], [4.1, 1]], "2": [[8.68, 0], [9.2, 0.05], [10.5, 0.4], [12.1, 0.5], [12.4, 0.8], [12.9, 1]], "3": [[13.5, 0], [15.2, 0.3], [17.4, 0.85], [17.7, 1]], "4": [[18.4, 0], [19.3, 0.1], [20.2, 0.35], [21.7, 0.45], [22.6, 0.7], [22.75, 1]], "5": [[23.4, 0], [23.8, 0.08], [25.1, 0.42], [25.8, 0.55], [27.3, 0.9], [27.8, 1]]}}, "wclass": {"src": "/assets/audio/figure-it-out-fair/wclass-v1.mp3", "starts": [0, 4.88, 10.0, 14.64, 19.76, 25.36], "ends": [4.08, 9.28, 13.92, 19.12, 24.72, 29.76], "end": 29.810000000000002, "cues": {"0": [[0, 0], [0.88, 0.16], [1.76, 0.32], [2.68, 0.5], [3.36, 0.6], [4.08, 1]], "1": [[4.88, 0], [5.68, 0.22], [9.28, 1]], "2": [[10.0, 0], [10.88, 0.1], [12.0, 0.4], [12.88, 0.55], [13.92, 1]], "3": [[14.64, 0], [15.36, 0.02], [16.16, 0.2], [16.4, 0.35], [16.8, 0.5], [18.48, 0.72], [19.12, 1]], "4": [[19.76, 0], [23.76, 0.6], [24.72, 0.76], [25.12, 1]], "5": [[25.36, 0], [26.32, 0.18], [29.76, 1]]}}, "nanalog": {"src": "/assets/audio/figure-it-out-fair/nanalog-v1.mp3", "starts": [0, 5.84, 12.08, 17.52, 25.12, 29.76], "ends": [4.56, 11.12, 16.48, 24.24, 28.8, 34.0], "end": 34.05, "cues": {"0": [[0, 0], [0.32, 0.1], [1.04, 0.32], [1.52, 0.36], [1.947, 0.5], [4.56, 1]], "1": [[5.84, 0], [9.04, 0.37], [10.08, 0.71], [11.12, 1]], "2": [[12.08, 0], [13.84, 0.38], [14.08, 0.52], [15.36, 0.75], [15.68, 0.88], [16.48, 1]], "3": [[17.52, 0], [18.72, 0.11], [21.2, 0.47], [21.52, 0.51], [23.76, 0.81], [24.24, 1]], "4": [[25.12, 0], [25.92, 0.1], [26.8, 0.3], [28.16, 0.73], [28.8, 1]], "5": [[29.76, 0], [31.84, 0.51], [33.28, 0.86], [34.0, 1]]}}, "fclass": {"src": "/assets/audio/figure-it-out-fair/fclass-v1.mp3", "starts": [0, 4.4, 8.61, 14.16, 19.49, 24.43], "ends": [3.2, 8.16, 13.76, 19.04, 24.0, 27.36], "end": 27.41, "cues": {"0": [[0, 0], [0.832, 0.3], [1.52, 0.45], [2.4, 0.55], [3.2, 1]], "1": [[4.4, 0], [4.48, 0.1], [5.36, 0.16], [6.24, 0.31], [8.16, 1]], "2": [[8.61, 0], [9.28, 0.19], [10.56, 0.3], [12.08, 0.61], [13.76, 1]], "3": [[14.16, 0], [15.68, 0.39], [16.48, 0.56], [17.44, 0.71], [18.16, 0.75], [19.04, 1]], "4": [[19.49, 0], [20.16, 0.02], [20.96, 0.41], [22.32, 0.5], [23.44, 0.8], [24.0, 1]], "5": [[24.43, 0], [25.76, 0.3], [26.16, 0.5], [26.92, 0.7], [27.36, 1]]}}, "sentence": {"src": "/assets/audio/figure-it-out-fair/sentence-v1.mp3", "starts": [0, 6.24, 9.97, 14.24, 20.56, 26.16], "ends": [5.36, 9.44, 13.76, 20.08, 25.76, 30.48], "end": 30.53, "cues": {"1": [[6.24, 0], [6.64, 0.2], [9.44, 1]], "2": [[9.97, 0], [12.56, 0.75], [13.76, 1]], "3": [[14.24, 0], [16.0, 0.22], [16.48, 0.3], [19.6, 0.82], [20.08, 0.9], [20.48, 1]], "4": [[20.56, 0], [25.2, 0.87], [25.76, 1]], "5": [[26.16, 0], [26.72, 0.05], [28.16, 0.4], [30.48, 1]]}}, "npuzzle": {"src": "/assets/audio/figure-it-out-fair/npuzzle-v1.mp3", "starts": [0, 4.72, 9.57, 16.16, 22.8, 28.6], "ends": [3.92, 9.12, 15.68, 22.32, 28.11, 32.88], "end": 32.93, "cues": {"1": [[4.72, 0], [5.76, 0.23], [7.92, 0.71], [9.12, 1]], "2": [[9.57, 0], [11.36, 0.1], [12.88, 0.61], [14.96, 0.78], [15.68, 0.95], [16.08, 1]], "3": [[16.16, 0], [20.32, 0.55], [21.76, 0.85], [22.32, 1]], "4": [[22.8, 0], [27.6, 0.91], [28.11, 1]]}}, "matrix": {"src": "/assets/audio/figure-it-out-fair/matrix-v1.mp3", "starts": [0, 4.56, 10.6, 15.0, 19.04, 24.08], "ends": [3.55, 9.71, 14.35, 18.43, 23.55, 28.8], "end": 28.85, "cues": {"0": [[0, 0], [0.88, 0.31], [3.55, 1]], "1": [[4.56, 0], [4.8, 0.02], [6.08, 0.15], [7.2, 0.4], [8.0, 0.5], [9.71, 1]], "2": [[10.6, 0], [11.52, 0.2], [12.12, 0.35], [14.35, 1]], "3": [[15.0, 0], [15.52, 0.05], [16.24, 0.2], [16.72, 0.45], [18.04, 0.7], [18.427, 0.82], [18.83, 1]], "4": [[19.04, 0], [19.84, 0.1], [20.16, 0.36], [21.6, 0.56], [22.88, 0.81], [23.55, 1]], "5": [[24.08, 0], [24.32, 0.02], [25.6, 0.22], [27.48, 0.4], [28.8, 1]]}}};
