@@ -144,6 +144,20 @@
    "speaker": "william",
    "text": "¿Cómo estás tú?",
    "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "william",
+   "text": "Me llamo William. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed -1.0 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "william",
+   "text": "Estoy cansado. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +3.0 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
   }
  ]
 }

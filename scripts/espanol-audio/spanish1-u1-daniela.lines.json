@@ -399,6 +399,33 @@
    "speaker": "daniela",
    "text": "Cómo se escribe",
    "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Mucho gusto, Ana. Me llamo Daniela.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "daniela",
+   "text": "Estoy cansada. ¿Y usted?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +3.7 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "daniela",
+   "text": "dice",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +2.3 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "daniela",
+   "text": "duerme",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.8 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
   }
  ]
 }

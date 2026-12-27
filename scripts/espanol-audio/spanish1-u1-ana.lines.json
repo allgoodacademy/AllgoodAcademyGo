@@ -92,6 +92,20 @@
    "speaker": "ana",
    "text": "¿Cómo te llamas?",
    "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "ana",
+   "text": "¡Buenos días! Me llamo Ana.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "ana",
+   "text": "Mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "Me llamo Ana. ¡Mucho gusto!",
+   "note": "cut by hand from the existing \"Me llamo Ana. ¡Mucho gusto!\" clip, because new takes ended in \"gusta\"; cut it again if this file is ever re-rendered; volume changed -0.6 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
   }
  ]
 }

@@ -79,6 +79,115 @@
    "speaker": "voz",
    "text": "En Costa Rica, «usted» es muy común.",
    "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "voz",
+   "text": "La profesora dice hola.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.9 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "La profesora dice buenos días.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +0.6 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "La profesora dice mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.6 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "La profesora duerme.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +3.9 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Mi amiga dice hola.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "voz",
+   "text": "Mi amiga dice buenos días.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "voz",
+   "text": "Mi amiga dice mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed -0.7 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Mi amiga duerme.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed -1.0 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Don Carlos dice hola.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.9 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Don Carlos dice buenos días.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +2.4 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Don Carlos dice mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.3 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "Don Carlos duerme.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.8 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "El perro dice hola.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.9 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "El perro dice buenos días.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +2.2 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
+  },
+  {
+   "speaker": "voz",
+   "text": "El perro dice mucho gusto.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "voz",
+   "text": "El perro duerme.",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.8 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
   }
  ]
 }

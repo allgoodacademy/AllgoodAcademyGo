@@ -44,6 +44,19 @@
    "speaker": "carlos",
    "text": "¡Buenas tardes!",
    "tag": "[warmly] [slowly]"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¡Buenas tardes, Daniela! ¿Cómo está?",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
+  },
+  {
+   "speaker": "carlos",
+   "text": "¡Muy bien, gracias!",
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "note": "volume changed +1.7 dB after rendering to match this speaker's other clips; do it again if this file is ever re-rendered"
   }
  ]
 }
