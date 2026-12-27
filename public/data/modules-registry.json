@@ -1674,7 +1674,7 @@
     {
       "id": "start-it",
       "name": "Start It, Plan It, Finish It",
-      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:77ab22937b7f"},
+      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:2134dce2c6d6"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",
@@ -1717,7 +1717,7 @@
     {
       "id": "make-the-call",
       "name": "Make the Call",
-      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:1ea0c958779b"},
+      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:ace85012fd9a"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",
