@@ -681,8 +681,8 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
   .sc-page-h,.sc-prof-h{padding-top:150px}
 }
-/* AA-261: a teacher's bar has eight tabs, so theirs take the second row up to 980px. */
-@media (min-width:901px) and (max-width:980px){
+/* AA-261: a teacher's bar has eight tabs, so theirs take the second row up to 1070px (in the fallback font they are 40px wider). */
+@media (min-width:901px) and (max-width:1070px){
   html.ag-sc-teacher .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
   html.ag-sc-teacher .sc-brand{grid-area:brand}
   html.ag-sc-teacher .sc-me{grid-area:me}
