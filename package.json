@@ -52,6 +52,7 @@
     "audio:la-selva": "node scripts/render-espanol-audio.mjs la-selva",
     "audio:el-mundial": "node scripts/render-espanol-audio.mjs el-mundial",
     "audio:la-habana": "node scripts/render-espanol-audio.mjs la-habana",
+    "audio:la-habana-v2": "node scripts/render-espanol-audio.mjs la-habana-v2",
     "audio:el-amanecer": "node scripts/render-espanol-audio.mjs el-amanecer",
     "audio:estampas-heredia": "node scripts/render-espanol-audio.mjs estampas-heredia",
     "test:espanol-audio": "node --test tests/espanol-audio.test.mjs",
