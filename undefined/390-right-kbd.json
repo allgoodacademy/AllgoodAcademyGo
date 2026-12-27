@@ -1,0 +1,106 @@
+{
+ "secs": 232.565,
+ "ended": true,
+ "played": 59,
+ "notStarted": [],
+ "notEnded": [],
+ "caps": 54,
+ "stops": [
+  {
+   "n": "2",
+   "k": 0,
+   "after": [
+    "Cuando llegué al hostal, conocí a Facu. [VAR]",
+    "¿Hoy? ¿En serio? ¡Parecen amigos de toda la vida!"
+   ]
+  },
+  {
+   "n": "3",
+   "k": 1,
+   "after": [
+    "¿Mateo tenía los boletos cuando subieron al tren? [VAR]",
+    "¡Sí, él los tenía! ¡Mateo, tu mochila!"
+   ]
+  },
+  {
+   "n": "4",
+   "k": 0,
+   "after": [
+    "Cuando llegué al estadio, lo supe. [VAR]",
+    "¿Hoy? ¡Qué día para saberlo, che!"
+   ]
+  },
+  {
+   "n": "5",
+   "k": 1,
+   "after": [
+    "No, no conocía a nadie. [VAR]",
+    "¿Viajaste solo? ¡Qué valiente!"
+   ]
+  }
+ ],
+ "over": [],
+ "overN": 0,
+ "errs": [],
+ "clips": [
+  "em2-voz-4de741d8.mp3",
+  "em2-voz-efc741c8.mp3",
+  "em2-voz-1064dfa1.mp3",
+  "em2-voz-64650c2e.mp3",
+  "em2-voz-ea86dbf3.mp3",
+  "em2-voz-eb91b230.mp3",
+  "em2-voz-eb924149.mp3",
+  "em2-voz-5a8345fd.mp3",
+  "em2-voz-ccb94eb9.mp3",
+  "em2-voz-586143f8.mp3",
+  "em2-facu-5094fd76.mp3",
+  "em2-voz-ff31f74f.mp3",
+  "em2-facu-6b7bf923.mp3",
+  "em2-voz-15878ef1.mp3",
+  "em2-voz-468de912.mp3",
+  "em2-lucia-fdf6047d.mp3",
+  "em2-voz-9242431f.mp3",
+  "em2-lucia-4cb34352.mp3",
+  "em2-lucia-1a50700f.mp3",
+  "em2-voz-4adfa75a.mp3",
+  "em2-voz-5dcc6f3f.mp3",
+  "em2-rosa-f380bce7.mp3",
+  "em2-voz-64594081.mp3",
+  "em2-rosa-f0ee2549.mp3",
+  "em2-voz-26070740.mp3",
+  "em2-olga-317eb8d2.mp3",
+  "em2-voz-1eb637e9.mp3",
+  "em2-voz-6cd110d0.mp3",
+  "em2-voz-c1b04dff.mp3",
+  "em2-rosa-d531b782.mp3",
+  "em2-voz-293d97f8.mp3",
+  "em2-olga-c287d880.mp3",
+  "em2-voz-7632bafc.mp3",
+  "em2-voz-1a3f35fc.mp3",
+  "em2-voz-716a91c5.mp3",
+  "em2-voz-b8849514.mp3",
+  "em2-voz-bcce44e7.mp3",
+  "em2-voz-47bd759b.mp3",
+  "em2-rosa-2b515a10.mp3",
+  "em2-voz-ae1920d5.mp3",
+  "em2-voz-b4d29f92.mp3",
+  "em2-facu-d4cbf4bf.mp3",
+  "em2-voz-2c8bdcc1.mp3",
+  "em2-facu-5653367d.mp3",
+  "em2-facu-4fe9ad1c.mp3",
+  "em2-voz-c77fb41d.mp3",
+  "em2-voz-351f2711.mp3",
+  "em2-rosa-6468c522.mp3",
+  "em2-voz-28f08875.mp3",
+  "em2-voz-bef629b6.mp3",
+  "em2-voz-b50d4d86.mp3",
+  "em2-rosa-2cd78af6.mp3",
+  "em2-voz-b30e93e5.mp3",
+  "em2-rosa-72f78028.mp3",
+  "em2-rosa-b653bc5d.mp3",
+  "em2-voz-3079196f.mp3",
+  "em2-voz-753a84c4.mp3",
+  "em2-voz-8cb21fdb.mp3",
+  "em2-rosa-41dc3eb2.mp3"
+ ]
+}
