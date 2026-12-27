@@ -14,7 +14,7 @@ import {
     doc, collection, query, where, getDoc, getDocs, getDocsFromServer, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import {
-    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, quoted,
+    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, topOf, letterOf, splitTable, quoted,
 } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -137,7 +137,10 @@ export async function openBoard(lesson, { uid, code, group }) {
     // ---- drawing --------------------------------------------------------------------------------
     const stop = () => lesson.stops(rec.group)[rec.stop];
     const opts = (s) => rec.order[s.id].map((id) => s.opts.find((o) => o[0] === id));
-    const answer = (s) => s.opts.find((o) => o[2])[0];
+    const answer = (s) => (s.noAnswer ? null : s.opts.find((o) => o[2])[0]);
+    // What the report counts: the answer, or for a stop with none (AA-255), the words of every choice.
+    const listed = (group) => lesson.stops(group).map((s) => ({ id: s.id, title: s.title, answer: answer(s), ...(s.noAnswer ? { words: Object.fromEntries(s.opts.map((o) => [o[0], o[1]])) } : {}) }));
+    const checkWord = (s) => s.checkWord || lesson.checkWord;
     // `s.tag`: a lesson whose first vote isn't its own Case 1 says which Case it is (AA-189).
     const head = (s) => `<span class="lk-tag">${s.tag ? esc(s.tag) : `${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}`}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
     const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
@@ -245,8 +248,8 @@ export async function openBoard(lesson, { uid, code, group }) {
                 const v = now[o[0]] || 0, was = two ? (c.r1 || {})[o[0]] || 0 : null;
                 return `<li><u data-w="${(v / tot) * 100}"></u><i>${LETTERS[k]}</i><span>${words(o)}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
             }).join('')}</ol>
-            <p class="lk-nudge">${two ? 'First vote on the left, second vote on the right. Ask someone who changed: what convinced you?' : split ? 'The room is split. That\'s a good time to talk it over.' : `Most of the class agrees. Ask one student for a reason, then ${esc(lesson.checkWord.toLowerCase())}.`}</p>`;
-        const ck = (main) => `<button class="${main ? 'lk-cta' : 'lk-ghost'}" id="lk-check" type="button">${esc(lesson.checkWord)}</button>`;
+            <p class="lk-nudge">${two ? 'First vote on the left, second vote on the right. Ask someone who changed: what convinced you?' : split ? 'The room is split. That\'s a good time to talk it over.' : s.noAnswer ? 'Most of the class picked one line. Ask one student why.' : `Most of the class agrees. Ask one student for a reason, then ${esc(checkWord(s).toLowerCase())}.`}</p>`;
+        const ck = (main) => `<button class="${main ? 'lk-cta' : 'lk-ghost'}" id="lk-check" type="button">${esc(checkWord(s))}</button>`;
         foot.innerHTML = two ? ck(true) : split ? `${ck(false)}<button class="lk-cta" id="lk-talk" type="button">Talk it over, 1 minute</button>` : `<button class="lk-ghost" id="lk-talk" type="button">Talk it over</button>${ck(true)}`;
         $('lk-check').onclick = () => go(moves.rock(rec));
         if ($('lk-talk')) $('lk-talk').onclick = () => go(moves.talk(rec, Date.now()));
@@ -270,7 +273,25 @@ export async function openBoard(lesson, { uid, code, group }) {
     }
     // Mission Control's reveal: every choice, with the answer lit and the rest stepped back.
     const choices = (s) => `<ol class="lk-big mc-answers" aria-label="Choices">${opts(s).map((o, k) => `<li class="${o[2] ? 'yes' : 'no'}"><i>${LETTERS[k]}</i><span>${words(o)}</span>${o[2] ? `<strong>${esc(s.answerWord || lesson.answerWord)}</strong>` : ''}</li>`).join('')}</ol>`;
+    // No right answer (AA-255): every choice the same, each with what they say back, in the class's own order.
+    const replies = (s) => `<ol class="lk-big lk-back" aria-label="What each line gets back">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${words(o)}<small class="lk-sub"><b>${esc(s.backWord)}:</b> ${esc(s.back(o[0], rec))}</small></span></li>`).join('')}</ol>`;
+    function drawReplies(s) {
+        const c = rec.counts[s.id] || {}, top = lesson.playOn ? topOf(c.r2 || c.r1) : [], last = rec.stop === rec.stops.length - 1;
+        body.innerHTML = `${head(s)}<h2 class="lk-rhead" tabindex="-1">${esc(s.head)}</h2>${replies(s)}${s.body}${top.length > 1 ? '<p class="lk-nudge">It\'s a tie. Pick one to keep going with.</p>' : ''}`;
+        // The lesson can play on from the class's top choice, on this screen only (the record stays at this stop).
+        foot.innerHTML = top.length ? top.map((id) => `<button class="lk-cta" type="button" data-play="${esc(id)}">${esc(lesson.playWord)} ${esc(letterOf(rec, s.id, id))}</button>`).join('')
+            : `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
+        const next = () => (last ? own() : openStop(rec.stop + 1));
+        if ($('lk-next')) $('lk-next').onclick = next;
+        foot.querySelectorAll('[data-play]').forEach((b) => {
+            b.onclick = () => lesson.playOn({ stop: s, choice: b.dataset.play, rec, body, foot, letters: LETTERS, say, doneWord: esc(last ? lesson.aloneButton : `Next ${lesson.stopWord.toLowerCase()}`),
+                done: (on) => { if (on) next(); else { drawReplies(s); body.querySelector('h2').focus({ preventScroll: true }); } } });
+        });
+        lesson.scene('rock', s, rec.stop);
+        say(`${s.head}. ${opts(s).map((o, k) => `${LETTERS[k]}: ${s.back(o[0], rec)}`).join(' ')}`);
+    }
     function drawRock(s) {
+        if (s.noAnswer) { drawReplies(s); return; }
         const c = rec.counts[s.id] || {}, a = answer(s), last = rec.stop === rec.stops.length - 1;
         const of = (r) => `${(r || {})[a] || 0} of ${sum(r)}`;
         const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
@@ -329,7 +350,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     function drawComplete(r) {
         lesson.scene('report');
         mc.at({ ...r, phase: 'end' });
-        const up = bestMove(reportRows(r.counts, lesson.stops(r.group).map((s) => ({ id: s.id, title: s.title, answer: answer(s) }))).rows);
+        const up = bestMove(reportRows(r.counts, listed(r.group)).rows);
         body.innerHTML = `<div class="lk-lob mc-end"><span class="lk-tag">Mission complete</span><h2 tabindex="-1">${esc(lesson.takeaway.head)}</h2><p class="mc-line">${esc(lesson.takeaway.line)}</p>${up ? `<p class="mc-moved">On ${esc(quoted(up.title, ','))} ${up.first.hit} of you had it at first. After talking it over, ${up.second.hit} did.</p>` : ''}<p class="lk-hint mc-teacher">Teacher: your report is in Mission Control, under <b>Class</b>, then <b>Reports</b>.</p></div>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-home" type="button">Back to the start</button><button class="lk-ghost" id="lk-anew" type="button">Teach it live again</button>';
         $('lk-home').onclick = leave;
@@ -339,8 +360,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     }
     function drawReport(r) {
         lesson.scene('report');
-        const list = lesson.stops(r.group).map((s) => ({ id: s.id, title: s.title, answer: answer(s) }));
-        const { rows, again } = reportRows(r.counts, list);
+        const { rows, again } = reportRows(r.counts, listed(r.group));
         body.innerHTML = `<div class="lk-rep"><span class="lk-tag">Only you see this</span><h2 tabindex="-1">${esc(lesson.reportHead)}</h2><p>Class counts from the live votes. No names, and nothing is graded.</p><div class="lk-two">
             <section><h3>${esc(lesson.reportHits)}</h3>${reportTable(rows, lesson.stopWord)}</section>
             <section><h3>What to do next</h3>${again ? `<p><b>Look again at: ${esc(again.title)}</b></p><p>It had the fewest matches. Open it tomorrow as a warm-up and ask for reasons first.</p>` : ''}<p>${lesson.reportAlone}</p></section></div></div>`;
@@ -401,5 +421,6 @@ export async function openBoard(lesson, { uid, code, group }) {
 
 // The table Mission Control's class report shares (public/mission-control/teacher.js).
 export function reportTable(rows, word) {
+    if (rows.some((r) => r.lines)) return rows.map((r) => splitTable(r, 'lk-sum')).join('');
     return rows.length ? `<table class="lk-sum"><thead><tr><th scope="col">${esc(word)}</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td><b>${r.first.hit}</b> of ${r.first.of}</td><td>${r.second ? `<b>${r.second.hit}</b> of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>` : '<p>No votes yet.</p>';
 }

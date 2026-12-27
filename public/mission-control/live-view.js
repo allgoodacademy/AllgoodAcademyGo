@@ -16,7 +16,7 @@
 //   view.classes([{ code, name }]);        her classes, again whenever they change
 //   view.open();                           the view is on screen
 import { collection, doc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-import { LIVE_LESSONS, isLive, reportRows, quoted, newWho, whoSees, whoRows, toMs } from '/js/live-core.js';
+import { LIVE_LESSONS, isLive, reportRows, splitTable, quoted, newWho, whoSees, whoRows, toMs } from '/js/live-core.js';
 import { watchLive } from '/js/live-watch.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -90,6 +90,10 @@ export function mountLive(host, hooks) {
     }
     function report() {
         const list = hooks.stopsOf(rec.lesson), { rows, again } = reportRows(rec.counts, list);
+        // No right answer (AA-255): the split of the whole class, never a share who were right.
+        if (rows.some((r) => r.lines)) return `<p class="lv-wait">How your class voted. No line is right or wrong.</p>${rows.map((r) => splitTable(r, 'lv-t lv-r')).join('')}
+            <p class="lv-note">Votes don't count toward skills. What each student did alone is in the full report.</p>
+            <p><button class="btn" type="button" data-lv-report>Open the full report</button></p>`;
         return `<p class="lv-wait">${again ? `<b>Look again at ${esc(quoted(again.title, '.'))}</b> It had the fewest matches.` : rows.length ? 'Every vote ended on the best answer. Nice work.' : 'No votes were counted this time.'}</p>
             ${rows.length ? `<table class="lv-t lv-r"><caption class="sr">Votes that matched the best answer</caption><thead><tr><th scope="col">Vote</th><th scope="col">Got it</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}${r.second ? `, then ${r.second.hit} of ${r.second.of}` : ''}</td></tr>`).join('')}</tbody></table>` : ''}
             <p class="lv-note">Votes don't count toward skills. What each student did alone is in the full report.</p>
