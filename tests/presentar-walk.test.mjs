@@ -289,7 +289,7 @@ test('Present mode: one registered event, and the old per-activity names are gon
     const rows = (reg.modules || reg).filter((m) => (m.events || []).some((e) => /^(present|class|dig|wc|rs|wd|sb)_mode$/.test(e)));
     assert.equal(rows.length, 16, 'four stories, ¿Ser o estar?, eight simulations, two Skills Labs and Your Move');
     for (const m of rows) assert.deepEqual(m.events.filter((e) => /_mode$/.test(e) && e !== 'audio_mode'), ['present_mode'], m.id);
-    const pages = [...STORIES.map((s) => `espanol/${s}/index.html`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `${SIM_PATH(s).slice(1)}index.html`), 'js/story-presentar.js'];
+    const pages = [...['la-habana', 'la-selva', 'el-mundial', 'el-viaje'].map((s) => `espanol/${s}/player.js`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `${SIM_PATH(s).slice(1)}index.html`), 'js/story-presentar.js'];
     for (const p of pages) assert.doesNotMatch(await read(p), /['"](class|dig|wc|rs|wd|sb)_mode['"]|log\('mode'/, p);
 });
 
