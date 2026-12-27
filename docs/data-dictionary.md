@@ -306,6 +306,8 @@ Its first tries are also kept in `module_progress/make-the-call` (`state`), as a
 
 **The Whole Computer** (`sim_*`, stream `computer`, AA-220, WC1, 2026-12-26): the shared sim kit. Every event carries `sim: "the-whole-computer"` and `v: "1"`; no new event or meta key. `sim_start` and `sim_finish` carry `level` (1, 2, 3, 5, 6, 8, 4 for the big job, 9 for the quick check). `sim_check` carries `item` `<level>:<skill>`, `match` and `firstTry`, from the second job in each level and the big job; the quick check's items are `check:<level>` and never count toward a skill. `sim_predict` is a tapped answer to a question in a scene. Item ids and choices only. `module_complete` means the big job is done. Jodi's voice sends the shared `audio_mode`. Admin · Teacher. 2 years.
 
+**The Figure-It-Out Fair** (`sim_*`, stream `fair`, 2026-12-26): the shared sim kit. Every event carries `sim: "the-figure-it-out-fair"` and `v: "1"`; no new event or meta key. `sim_start` once a visit. `sim_check` once an answer: `item` `<booth>:<bulb>` (bulb 0 to 2, 3 for the gold round), `match` (1 = right on the first pick), `hint` (0 none, 1 a hint) and `phase` (practice, ribbon, check, gold). `sim_finish` when a booth's ribbon is first won (`level` = the booth). A `step` is a ribbon won; `module_complete` is all nine. It has no skill tags, so nothing counts toward a skill. Her place is kept on the device only (`aa_figure_it_out_fair_v1`), one copy per student. Jodi's voice sends the shared `audio_mode`. Admin · Teacher. 2 years.
+
 | Event | When, and its meta | Decision it serves |
 |---|---|---|
 | `sim_start` | The first screen was passed, once a run (`mode` solo / live). | How many students start. |

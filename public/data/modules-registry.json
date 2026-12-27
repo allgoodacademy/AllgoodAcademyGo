@@ -1980,6 +1980,28 @@
       "status": "reviewed"
     },
     {
+      "id": "the-figure-it-out-fair",
+      "name": "The Figure-It-Out Fair",
+      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:b911cea71ecc"},
+      "type": "sim",
+      "classFormat": "solo",
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/figure-it-out-fair-v1.svg",
+      "pack": null,
+      "url": "/simulations/the-figure-it-out-fair/",
+      "simulationId": "the-figure-it-out-fair",
+      "stream": "fair",
+      "eventPrefix": "sim",
+      "stepsTotal": 9,
+      "stepLabel": "ribbons won",
+      "durationMinutes": 90,
+      "events": ["audio_mode", "module_complete", "module_open", "sim_check", "sim_finish", "sim_start", "step"],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "status": "reviewed"
+    },
+    {
       "id": "el-viaje",
       "name": "El Viaje",
       "shareCopy": {"what": "you'll handle a lost bag and a job interview in Spanish.", "lookFor": "what was going on versus what happened once.", "shareQuestion": "What helped you understand when a word was new?", "skills": ["es.grammar.past.background-event"], "reviewedFor": "sha256:517f1c341dd7"},

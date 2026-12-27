@@ -1054,7 +1054,7 @@ test('simulations are assignable: buildCatalog lists every registry sim with its
     // The Español stories and the videos ride in simPacks too, in their own groups (tested below
     // and in tests/video-surfaces.test.mjs).
     const sims = cat.simPacks.flatMap((p) => p.items).filter((x) => !x.kind);   // not a story or a video (AA-129)
-    assert.deepEqual(sims.map((x) => x.id).sort(), ['jolenes-lemonade', 'reasons-for-the-seasons', 'snowball', 'the-dig', 'the-whole-computer', 'water-cycle', 'what-did-you-just-tell-it', 'wolves-and-deer']);
+    assert.deepEqual(sims.map((x) => x.id).sort(), ['jolenes-lemonade', 'reasons-for-the-seasons', 'snowball', 'the-dig', 'the-figure-it-out-fair', 'the-whole-computer', 'water-cycle', 'what-did-you-just-tell-it', 'wolves-and-deer']);
     for (const x of sims) {
         assert.equal(x.type, 'sim');
         assert.ok(x.stream && x.eventPrefix && x.stepsTotal > 0, `${x.id} carries stream/prefix/steps`);

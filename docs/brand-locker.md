@@ -422,6 +422,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
 | **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike, fern | The red-and-white surveyor's staff that counts the layers |
 | **The Whole Computer** | A sheet of flat color with one real-looking laptop on it | One strong flat color a level (yellow cover, violet, green, teal…), dark slate laptop, white pages inside; page-local in `lesson.css` | The laptop lid that fills with stickers |
+| **The Figure-It-Out Fair** | A county fair at sundown, nine striped booths under a Ferris wheel | Plum, rose and peach sky, cream booths, one awning color for words, numbers and shapes; page-local in `fair.css` | The wheel that lights a car for every ribbon |
 | *Next sim* | *Name it here first* | | |
 
 ## Marketing and social
