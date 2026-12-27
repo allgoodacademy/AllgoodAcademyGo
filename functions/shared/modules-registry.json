@@ -2215,7 +2215,7 @@
       "name": "La Habana",
       "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:a4961a974858"},
       "gates": 4,
-      "stepLabel": "chapters reached",
+      "stepLabel": "sections reached",
       "type": "story",
       "classFormat": "live",
       "liveStops": [

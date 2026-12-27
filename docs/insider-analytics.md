@@ -295,7 +295,7 @@ the moments that matter. Steps per module:
 | El Viaje | sections reached | 12 |
 | El Mundial | sections reached | 10 |
 | La selva | sections reached | 11 |
-| La Habana | chapters reached | 6 |
+| La Habana | sections reached | 6 |
 | El amanecer | sections reached | 7 |
 | Estampas · Heredia, Nivel 1 | sections reached | 7 |
 | Estampas · Heredia, Nivel 2 | sections reached | 8 |
