@@ -808,8 +808,10 @@ function assignmentFor(uid) {
 // file, read once, the first time a class of hers needs it: { stops, lessons: Map(id → { name, topic, ask, watch }) }.
 const liveSeries = new Map();
 async function readLiveSeries(lesson) {
-    const from = ((state.registryById && state.registryById.get(lesson)) || {}).liveStopsFrom;
-    if (!from || liveSeries.has(lesson)) return;
+    if (liveSeries.has(lesson)) return;
+    // Not state.registryById: her private view can open on a live class before that is filled in, and would never ask again.
+    const from = ((await loadRegistry().catch(() => [])).find((m) => m.id === lesson) || {}).liveStopsFrom;
+    if (!from) return;
     try {
         const { lessons } = await (await fetch(from)).json();
         liveSeries.set(lesson, { stops: lessons.flatMap((l) => l.stops), lessons: new Map(lessons.map((l) => [l.id, l])) });
