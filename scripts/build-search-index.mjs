@@ -40,7 +40,7 @@ export function packNames(src) {
 /* The skill ids a registry row's items count, most counted first. */
 function skillsOf(row) {
     const n = new Map();
-    for (const it of Object.values(row.items || {})) for (const s of it.skills || []) n.set(s, (n.get(s) || 0) + 1);
+    for (const it of Object.values(row.items || {})) if (!it.retired) for (const s of it.skills || []) n.set(s, (n.get(s) || 0) + 1);
     return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([s]) => s);
 }
 const minutesOf = (m) => (m.minutes ? String(m.minutes) : m.durationMinutes ? `${m.durationMinutes} min` : m.type === 'game' ? '5–10 min' : '');

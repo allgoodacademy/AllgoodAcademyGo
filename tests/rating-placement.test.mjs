@@ -39,7 +39,7 @@ test('each story mounts its rating box above its passport and photos', () => {
     before('el-viaje', 'PASAPORTE · EL VIAJE');
     // La Habana V2 (AA-267): under the picture from the start of the ending, over the end card's buttons.
     before('la-habana', '</main>');
-    before('la-selva', '<div id="passport">');
+    before('la-selva', '</main>');   // the same page as La Habana's since AA-286
     assert.match(read('js/story-rating.js'), /class="sr-ask" data-ag-rating/);
 });
 

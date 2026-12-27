@@ -2817,7 +2817,7 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
     'simulations/the-dig/index.html': ['the-dig', 'dig', { predictionsMatched: 5, cases: 7, checkPassed: true }],
     'educational-games/jolenes-lemonade-challenge/index.html': ['jolenes-lemonade', 'lemon', { predictionsMatched: 5, days: 7, checksMatched: 2 }],
     'espanol/el-viaje/index.html': ['el-viaje', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 0 }, path: { f1: 'taxi', f2: 'museo', f3: 'a+b+c' }, mode: 'solo', score: 3, confianza: 4, checks }],
-    'espanol/la-selva/index.html': ['la-selva', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1 }, path: { f1: 'colibries' }, mode: 'class', score: 3, checks }],
+    'espanol/la-selva/player.js': ['la-selva', 'espanol', { v: 2, gates: { 5: 1, 6: 0, 7: 1, 8: 1 }, mode: 'live', score: 3, checks: { v: 2, form: 'A', emb: [1, 0, 1, 1], adu: [1, 1, 1, 1], tr: [1, 0], embDone: true, aduDone: true, trDone: true } }],
     'espanol/la-habana/player.js': ['la-habana', 'espanol', { v: 2, gates: { 5: 1, 6: 0, 3: 1, 4: 1 }, mode: 'live', score: 3, checks: { v: 2, form: 'A', emb: [1, 0, 1, 1], adu: [1, 1, 1, 1], tr: [1, 0], embDone: true, aduDone: true, trDone: true } }],
     'espanol/el-mundial/index.html': ['el-mundial', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 }, path: { f1: 'metro' }, mode: 'solo', score: 4, checks }],
     'js/espanol-checks.js': ['el-mundial', 'espanol', { checks: { form: 'B', emb: [], adu: [] } }],

@@ -349,11 +349,17 @@ test('a student who only opened Help is not Active or New in the rollup, Mission
 
 const H = require('./fixtures/metrics/la-habana.cjs');
 
-test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an evidence map; other historias stay null', () => {
+test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an evidence map; La selva has the same; other historias stay null', () => {
     const hab = registry.modules.find((m) => m.id === 'la-habana');
     assert.deepEqual(M.masteryRule(hab), { field: 'firstTryPuertas', atLeast: 3 });
     assert.ok(hab.evidence.filter((e) => e.event === 'choice').length === 4, 'one claim per Puerta, each proved by its choice event');
-    for (const m of registry.modules.filter((x) => x.type === 'story' && x.id !== 'la-habana')) assert.equal(m.mastery, null, `${m.id} has no rule yet`);
+    const selva = registry.modules.find((m) => m.id === 'la-selva');
+    assert.deepEqual(M.masteryRule(selva), { field: 'firstTryPuertas', atLeast: 3 });
+    assert.equal(selva.evidence.filter((e) => e.event === 'choice').length, 4);
+    // Its first version never wrote the field: finishing it was never an attempt this rule can read (AA-286).
+    assert.equal(M.isMastered(selva, [{ lastUpdated: 1, completed: true, finalScore: 4, maxScore: 4 }]), false);
+    assert.equal(M.isMastered(selva, [{ lastUpdated: 1, completed: true, finalScore: 1 }, { lastUpdated: 2, completed: true, finalScore: 3, firstTryPuertas: 3, v: 2 }]), true);
+    for (const m of registry.modules.filter((x) => x.type === 'story' && !['la-habana', 'la-selva'].includes(x.id))) assert.equal(m.mastery, null, `${m.id} has no rule yet`);
 });
 
 test('La Habana isMastered: 3 of 4 masters, 2 of 4 finishes only, class-mode answers never count', () => {
@@ -391,7 +397,7 @@ test('La Habana: Insider Learning (the rollup) and Mission Control show the same
     assert.equal(row.ranges['0'].learners, H.UIDS.length);
     assert.equal(row.ranges['0'].finished, H.EXPECT.finished.length);
     assert.equal(row.ranges['0'].mastered, H.EXPECT.mastered.length);
-    assert.equal(out.modules.rows.find((r) => r.id === 'la-selva').mastery, false, 'another historia: not measured yet');
+    assert.equal(out.modules.rows.find((r) => r.id === 'el-mundial').mastery, false, 'another historia: not measured yet');
     const mineH = MC.assignmentForStudent(H.classroom, null, MODULE_DATA);
     const hRaw = (uid) => { const r = H.mcRaw(uid); return { ...r, gameSessions: MC.gameSessionsFromTelemetry(r.sessions) }; };
     const studs = H.UIDS.map((uid) => MC.studentFromRaw(hRaw(uid), mineH, MODULE_DATA, H.NOW));

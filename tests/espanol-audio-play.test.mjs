@@ -26,7 +26,8 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const STORIES = ['el-viaje', 'la-selva', 'el-mundial', 'el-amanecer'];   // La Habana V2 has its own test below
+const STORIES = ['el-viaje', 'el-mundial', 'el-amanecer'];   // La Habana V2 and La selva V2 have their own test below
+const FILMS = { 'la-habana': ['la-habana-v2', 'lh2'], 'la-selva': ['la-selva-v2', 'ls2'] };   // their voices' folder and file prefix
 const CHROMEBOOK = { width: 1366, height: 768 };
 
 function serve() {
@@ -75,7 +76,7 @@ async function open(browser, base, slug, { refuse }) {
     await page.route('**/*', (route) => (new URL(route.request().url()).host === new URL(base).host ? route.continue() : route.abort()));
     await page.addInitScript(SPY, refuse);
     // Each story fetches its manifest as it opens (the El Viaje check below relies on that too).
-    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${slug === 'la-habana' ? 'la-habana-v2' : slug}/manifest.json`, { timeout: 10000 });
+    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${FILMS[slug] ? FILMS[slug][0] : slug}/manifest.json`, { timeout: 10000 });
     await page.goto(`${base}/espanol/${slug}/`);
     await manifest;
     await page.waitForTimeout(200);
@@ -88,7 +89,6 @@ async function open(browser, base, slug, { refuse }) {
 const LINES = {
     'el-viaje': [['.prompt .say', 0], ['.phone .b', 0], ['.phone .b', 1]],
     'el-mundial': [['.prompt .say', 0], ['.prompt .say', 1], ['.prompt .say', 2]],
-    'la-selva': [['.line .play', 0], ['.narr .play', 0], ['.line .play', 1]],
     // story times (seconds) of the first three spoken captions
     'el-amanecer': [[9.01], [15.01], [21.01]],
 };
@@ -149,17 +149,6 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                     await page.waitForTimeout(500);
                     const cap = await page.evaluate(() => document.querySelector('#ov .cap .es').textContent);
                     assert.match(cap, /Las rocas pequeñas se mueven/, `the listening line did not show its words: ${cap}`);
-                } else {
-                    // A still-blurred line, said by the story (not tapped): its text clears.
-                    assert.ok(await page.evaluate(() => {
-                        const es = document.querySelectorAll('.line .es.blur')[1];
-                        if (!es) return false;
-                        say(es.dataset.es, 'es');
-                        return true;
-                    }), 'no blurred line on the page');
-                    await page.waitForTimeout(300);
-                    const r = await page.evaluate(() => { const es = document.querySelectorAll('.line .es')[1]; return { blur: es.classList.contains('blur'), unheard: es.closest('.line').classList.contains('unheard') }; });
-                    assert.deepEqual(r, { blur: false, unheard: false }, 'the line was not shown');
                 }
                 const plays = (await page.evaluate(() => window.__plays)).filter((s) => !s.startsWith('data:'));
                 assert.ok(plays.length >= 1 && plays.every((u) => u.endsWith('.mp3')), `play() was not tried with an MP3: ${JSON.stringify(plays)}`);
@@ -172,10 +161,10 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
             });
         }
 
-        // La Habana V2 (AA-267) is a film in parts: its lines are said by the story, one after another.
-        for (const refuse of [false, true]) {
-            await t.test(`la-habana: ${refuse ? 'play() refused: each line stays up to be read, then the story goes on' : 'the first three lines play MP3s'}, never the browser voice`, async () => {
-                const { ctx, page, errors } = await open(browser, base, 'la-habana', { refuse });
+        // La Habana V2 (AA-267) and La selva V2 (AA-286) are films in parts: their lines are said by the story, one after another.
+        for (const slug of Object.keys(FILMS)) for (const refuse of [false, true]) {
+            await t.test(`${slug}: ${refuse ? 'play() refused: each line stays up to be read, then the story goes on' : 'the first three lines play MP3s'}, never the browser voice`, async () => {
+                const { ctx, page, errors } = await open(browser, base, slug, { refuse });
                 assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
                 await page.click('#b-start');
                 for (let i = 1; i <= 4; i++) { await page.waitForFunction((n) => ((document.querySelector('.panel .h') || {}).textContent || '').includes(`${n} de 4`) && document.querySelector('.panel .opt.pic:not([disabled])'), i); await page.click('.panel .opt.pic'); }
@@ -188,7 +177,7 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 assert.equal(lines.length, 3, `the story stopped at ${JSON.stringify(lines)}`);
                 const plays = (await page.evaluate(() => window.__plays)).filter((s) => !s.startsWith('data:'));
                 assert.ok(plays.length >= 3, `three clips were asked for: ${JSON.stringify(plays)}`);
-                for (const u of plays) assert.match(u, /\/assets\/audio\/espanol\/la-habana-v2\/lh2-[\w-]+\.mp3$/);
+                for (const u of plays) assert.match(u, new RegExp(`/assets/audio/espanol/${FILMS[slug][0]}/${FILMS[slug][1]}-[\\w-]+\\.mp3$`));
                 assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
                 assert.deepEqual(errors, []);
                 await ctx.close();

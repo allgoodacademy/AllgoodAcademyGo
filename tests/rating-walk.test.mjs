@@ -351,7 +351,7 @@ async function embarque(page) {
     }
     await page.waitForSelector('#ea-ready');
 }
-for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La Habana']]) {
+for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La Habana'], ['la-selva', 'La selva']]) {
     path(`story-real-${slug}`, async (size, name) => {
         const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
         if (slug === 'el-mundial') {
@@ -360,7 +360,7 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La 
             const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
             for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
         } else {
-            // La Habana V2 (AA-267): the whole story, every line skipped, to its last card.
+            // La Habana V2 (AA-267), La selva V2 (AA-286): the whole story, every line skipped, to its last card.
             await page.click('#b-start'); await playHabana(page);
         }
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });

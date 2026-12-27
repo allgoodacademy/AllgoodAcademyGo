@@ -198,14 +198,14 @@ b.v-es{color:var(--color-orange-deep)}b.v-esta{color:var(--color-teal-deep)}
 .flow .end .story-rating{display:block}
 html.is-flow{height:auto}   /* so room added at the end of the page (the demo's bar) is really at its end */
 html.is-flow body{height:auto;min-height:100dvh;overflow:auto}
-html.is-flow #stage{display:block}
+html.is-flow:not(.lk-seated) #stage{display:block}
 html.is-flow #below{display:block;padding:8px 12px 40px}
 html.is-flow #wrap{margin:0 auto}
 html.is-flow #f .tag{display:none}
 html.is-flow #fs{display:none}   /* a phone's picture is already as wide as its screen, and full screen would shrink the words */
 #wrap:fullscreen #f{left:calc(50% - 640px*var(--k));top:calc(50% - 360px*var(--k))}
 /* a phone on its side: the picture on the left, the words on the right */
-html.is-side #stage{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+html.is-side:not(.lk-seated) #stage{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
 html.is-side .gcard{left:auto;right:12px;transform:none;width:min(420px,48vw);display:grid;grid-template-columns:150px 1fr;column-gap:12px;align-items:center}html.is-side .gcard .ga{grid-row:1/4}
 html.is-side #wrap{position:sticky;top:calc(var(--site-h,0px) + 58px)}
 

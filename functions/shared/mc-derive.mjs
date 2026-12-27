@@ -1701,7 +1701,7 @@ export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills
     const byId = new Map(live.map((m) => [m.id, m]));
     const have = new Set(assigned);
     const ok = (m) => !!m && NX_TYPES.includes(m.type) && !m.series && !have.has(m.id);
-    const skillIds = (m) => [...new Set(Object.values((m && !m.series && m.items) || {}).flatMap((x) => (x && x.skills) || []))];
+    const skillIds = (m) => [...new Set(Object.values((m && !m.series && m.items) || {}).flatMap((x) => (x && !x.retired && x.skills) || []))];
     const out = (m, rule, why) => ({
         id: m.id, name: m.name, rule, why,
         builds: skillIds(m).map((k) => skills[k] && skills[k].name).filter(Boolean),
