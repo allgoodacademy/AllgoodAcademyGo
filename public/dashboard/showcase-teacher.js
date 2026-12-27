@@ -267,7 +267,7 @@ export function homeRows() {
         const ck = t.checkIns();
         if (ck.length) {
             out += `<section class="sc-shelf" aria-labelledby="sc-ck-h"><div class="sc-shelf-h"><h2 id="sc-ck-h">Could use a check-in</h2><span class="note">Most useful first. Not grades, just where to look.</span>
-                <a class="all" href="#students" data-sc-view="students">All students</a></div>
+                <a class="all" href="/#students" data-sc-view="students">All students</a></div>
                 <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc([s.labels.join(' and '), s.reason].filter(Boolean).join(': '))}</small></span></button>`).join('')}</div></section>`;
         }
     }
@@ -393,8 +393,7 @@ export function startAssignFor(uids) {
     const b = $('sc-asbanner');
     b.querySelector('span').textContent = `Assigning to ${forName()}. Pick something below.`;
     b.hidden = false;
-    history.replaceState(null, '', '#home');
-    C.show('home');
+    C.go('home', { replace: true });
     window.scrollTo({ top: 0 });
     C.live(`Assigning to ${forName()}. Pick something, then press Assign.`);
     b.querySelector('span').focus();

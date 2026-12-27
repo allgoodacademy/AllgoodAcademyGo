@@ -38,8 +38,8 @@
     },
     {
       "line": "The best class I ever had started with my teacher asking us to guess, and then proving half of us wrong. Nobody felt dumb. We just wanted to know why.",
-      "where": "public/simulations/index.html",
-      "why": "Simulations hub: a promise that guessing wrong is fine."
+      "where": "public/dashboard/showcase.js",
+      "why": "Simulations tab: a promise that guessing wrong is fine."
     },
     {
       "line": "Never mind. It's dumb.",

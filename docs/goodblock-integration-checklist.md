@@ -30,16 +30,39 @@ there is no startup / power-up screen: the content is the first thing on the pag
 - [ ] The header has no sign-in button. Where older modules had one, there is a "My
   progress" link to `/dashboard/` instead.
 
-## The site nav stays (NV1, AA-219)
+## The top of the page
 
-- [ ] The page is in `nav/nav.js` `PAGES` with `activity: true`, and `npm run build:nav` has written the nav in.
-- [ ] The nav is on screen on **every screen, first to last** (rule in `CONTRIBUTING.md`): no `display:none` while playing,
-  no full-screen layer over it. Bars of your own sit at `top: var(--site-h, 0px)`; full-height screens are
-  `calc(100dvh - var(--site-h, 0px))`; a scroll to the top of a step leaves room for both.
-- [ ] Nothing is cut off under it at 1366x650, 1000x560 and 390x844.
-- [ ] My dashboard, pressed in the middle of the lesson, goes to `/`, and coming back lands in the same place.
-- [ ] `NAV_ONLY=<folder> npm run test:nav-walk` passes. If its student can't play your page by tapping, teach
-  `tests/helpers/nav-walk.mjs` the new control; don't add the page to `CANNOT_PLAY`.
+Every lesson has the same two rows on top. You don't design either one.
+
+**Row 1: the site menu** (`nav/app-bar.js`). The same on every page. A lesson adds nothing to it and changes nothing about it.
+
+- [ ] The page is in `nav/nav.js` `PAGES` with `activity: true`, its first thing in `<body>` is the pair of `GENERATED NAV`
+  markers, and `npm run build:nav` has written the menu in. Its tab comes from the lesson's registry row.
+- [ ] It is on screen on **every screen, first to last** (`CONTRIBUTING.md`). Only Present mode, a class board and a live seat put it away.
+- [ ] No second menu, no logo and no Home link of your own near the top. No CSS of yours names an `.ab-` class.
+
+**Row 2: the lesson's own row** (`nav/lesson-bar.js`). In this order: the lesson's name, where you are ("Case 2 / 7", with a
+line along the bottom), then **Sound**, **Present** and **Jump to**. 62px high, 58px on a phone, right under row 1.
+
+- [ ] Put `row: { name: '…', step: 'Case', sound: true, present: true, jump: true }` on the page's line in `PAGES`, put
+  `<!-- BEGIN GENERATED LESSON ROW -->` and `<!-- END GENERATED LESSON ROW -->` straight after the menu's markers, and run
+  `npm run build:nav`. The lesson then talks to it with `LessonBar.progress()`, `.sound()`, `.present()` and `.jump()` (the
+  top of `nav/lesson-bar.js` shows each call). Present is for a signed-in teacher only (`/js/present-mode.js` says when).
+- [ ] **A lesson may choose:** its name, the word for a step, which of the three buttons it has, and `accent`, the row's
+  color (white words on it at 4.5 to 1 or better).
+- [ ] **A lesson may not change:** the order, the height, the place, the fonts, or add another button. Restart, a map of
+  levels, settings: put those in the lesson.
+- [ ] Older lessons have rows of their own, listed in `tests/page-top.test.mjs` `OWN_ROW`. Don't copy one, and don't add
+  to that list: it only gets shorter.
+
+**Under both rows**
+
+- [ ] Bars of your own sit at `top: var(--site-h, 0px)` (the menu's height, 0 while it's put away) plus row 2's height; a
+  full-height screen is `calc(100dvh - var(--site-h, 0px))` less row 2; a scroll to the top of a step leaves room for both.
+- [ ] Nothing is cut off under them at 1366x650, 1024x768, 1000x560 and 390x844.
+- [ ] Home, pressed in the middle of the lesson, goes to `/`, and coming back lands in the same place.
+- [ ] `node --test tests/page-top.test.mjs` and `NAV_ONLY=<folder> npm run test:nav-walk` pass. If the walk's student can't
+  play your page by tapping, teach `tests/helpers/nav-walk.mjs` the new control; don't add the page to `CANNOT_PLAY`.
 
 ## Registry registration
 

@@ -43,7 +43,7 @@ function groupOf(m) {
     if (m.type === 'video') return 1;   // the videos are about studying and getting started
     const subject = (simOf(m) || {}).subject || '';
     if (subject === 'Science') return 2;
-    if (/^Life skills/.test(subject)) return 1;
+    if (/^(Life skills|Conflict resolution)/.test(subject)) return 1;
     if (subject) return 0;
     throw new Error(`build-for-teachers: "${m.id}" fits none of the standards page's groups`);
 }

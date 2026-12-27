@@ -18,7 +18,7 @@ const skip = !chromium ? 'Playwright with Chromium is not installed'
 const SHOTS = process.env.FT_SHOTS || '', APP = 'allgood-academy', PDF = '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf';
 const FREE = { uid: 'ft_free', email: 'ft-free@example.com', password: 'ft-password-12', name: 'Free Teacher', code: 'FTFREE' };
 const PRO = { uid: 'ft_pro', email: 'ft-pro@example.com', password: 'ft-password-12', name: 'Pro Teacher', code: 'FTPROO' };
-const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/'];
+const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/', '/for-teachers/talking-through-conflict/'];
 let srv, base, browser, db, authCore, AXE;
 
 before(async () => {
@@ -95,6 +95,9 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
         assert.ok(await page.getByText('Sample class').isVisible());
         assert.equal(await page.locator('.ft-row a', { hasText: 'Get the lesson plan' }).getAttribute('href'), PDF);
         assert.equal((await page.request.get(base + PDF)).status(), 200);
+        // Talking Through Conflict (AA-266): the lesson, its free PDF and its playbook.
+        assert.equal(await page.locator('.ft-cards a').first().getAttribute('href'), '/simulations/talking-through-conflict/');
+        assert.equal((await page.request.get(base + await page.locator('.ft-more a', { hasText: 'Get the plan' }).getAttribute('href'))).status(), 200);
         assert.equal(await page.locator('.ft-hub').isVisible(), false);
         assert.equal(await sideways(page), false);
         await axe(page, 'the public page');
@@ -103,6 +106,9 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
         await page.waitForURL('**/what-did-you-just-tell-it/');
         for (const t of ['Teach it live', 'Assign it']) assert.equal(await page.locator('.ft-btns a', { hasText: t }).getAttribute('href'), '/mission-control/', `${t} leads to sign-in`);
         await axe(page, 'the playbook'); assert.equal(await sideways(page), false); await shot(page, `playbook-${w}`, true);
+        await page.goto(`${base}/for-teachers/talking-through-conflict/`);
+        assert.match(await page.locator('aside a', { hasText: 'Get the PDF, free' }).getAttribute('href'), /talking-through-conflict-lesson-plan-v1\.0\.pdf$/);
+        await axe(page, 'the second playbook'); assert.equal(await sideways(page), false); await shot(page, `playbook-talking-${w}`, true);
         await page.goto(`${base}/for-teachers/standards/`);
         await axe(page, 'standards'); assert.equal(await sideways(page), false); await shot(page, `standards-${w}`);
         assert.deepEqual(asked.filter((u) => /auth-core|firebase|identitytoolkit|firestore/.test(u)), [], 'no Firebase for a visitor');
@@ -136,6 +142,8 @@ for (const t of [FREE, PRO]) {
         }
         const [pdf] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="what-did-you-just-tell-it"] button').click()]);
         await pdf.close();
+        const [plan] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="talking-through-conflict"] button').click()]);
+        await plan.close();
         await page.locator('.ft-filters button', { hasText: 'Spanish' }).click();
         assert.deepEqual(await page.locator('.ft-kit:visible h2').allInnerTexts(), ['El Viaje', 'El Mundial', 'La selva', 'La Habana']);
         await page.locator('.ft-filters button', { hasText: 'All' }).click();
@@ -224,7 +232,7 @@ test('the bar fits at every width from 390 to 1440, for each reader', O, async (
             await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
             await page.waitForFunction(() => !document.getAnimations().length, null, { timeout: 5000 });
             const bad = await page.evaluate(() => {
-                const v = [...document.querySelectorAll('.ab a,.ab button')].filter((e) => e.offsetWidth), out = [], box = (e) => { const r = document.createRange(); const s = e.querySelector('.s'); r.selectNodeContents(s && getComputedStyle(s).display !== 'none' ? s : e.querySelector('.l') || e); const t = r.getBoundingClientRect(); return e.matches('.ab-brand') && innerWidth <= 420 ? e.getBoundingClientRect() : t; };
+                const v = [...document.querySelectorAll('.ab-bar a,.ab-bar button')].filter((e) => e.offsetWidth), out = [], box = (e) => { const r = document.createRange(); const s = e.querySelector('.s'); r.selectNodeContents(s && getComputedStyle(s).display !== 'none' ? s : e.querySelector('.l') || e); const t = r.getBoundingClientRect(); return e.matches('.ab-brand') && innerWidth <= 420 ? e.getBoundingClientRect() : t; };
                 v.forEach((a, i) => { const r = a.getBoundingClientRect(); if (r.left < -0.5 || r.right > innerWidth + 0.5) out.push(`${a.textContent.trim()} is off the screen`); v.slice(i + 1).forEach((b) => { const q = box(a), t = box(b); if (q.left < t.right - 1 && t.left < q.right - 1 && q.top < t.bottom - 1 && t.top < q.bottom - 1) out.push(`${a.textContent.trim()} / ${b.textContent.trim()}`); }); });
                 if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
                 return out;
@@ -256,7 +264,7 @@ test('200% zoom, and the standards page in black and white', O, async () => {
     for (const p of PAGES) { await page.goto(base + p); assert.equal(await sideways(page), false, p); }
     await page.goto(`${base}/for-teachers/standards/`);
     await page.setViewportSize({ width: 740, height: 960 }); await page.emulateMedia({ media: 'print' });
-    const p = await page.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { bg: c('body').backgroundColor, ink: c('.ft-stg td').color, bar: c('.ab').display, foot: c('.ab-foot').display, head: c('.ft-stg thead').display }; });
+    const p = await page.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { bg: c('body').backgroundColor, ink: c('.ft-stg td').color, bar: c('.ab-bar').display, foot: c('.ab-foot').display, head: c('.ft-stg thead').display }; });
     assert.deepEqual(p, { bg: 'rgba(0, 0, 0, 0)', ink: 'rgb(0, 0, 0)', bar: 'none', foot: 'none', head: 'table-header-group' });
     if (SHOTS) await page.pdf({ path: `${SHOTS}/standards.pdf`, format: 'Letter' });
     await ctx.close();

@@ -3,8 +3,8 @@
 //
 //   three sizes   every level played, axe on every kind of screen; the finish, the rating card, the first tries
 //   their levels  saved at the wrap, on another device; leaving halfway saves no place; a replay is practice
-//   a teacher     assigns it, links to one level, sees each level and skill; their own look saves nothing
-//   hidden        on no page for a visitor, a student or another teacher; a UAT-TEST teacher who asked can assign it
+//   a teacher     assigns it, links to one level, sees each level and skill; their own look saves no level or answer
+//   out           a visitor finds it from Simulations and from search and plays a level; every teacher has Teach it live and the PDF
 // LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member, device } from './helpers/live-walk.mjs';
 import { ID, PAGE, LEVELS, SLUGS, play, open, events, problems } from './helpers/talking-play.mjs';
 
+// Every simulation a visitor should see on the hub, so a new lesson doesn't break this count.
+const SHOWN = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.filter((m) => m.type === 'sim' && !m.shelf && !m.hidden && !m.retired).length;
 const ROW = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.find((m) => m.id === ID), ASSIGNED = { assignedSims: [ID] };
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
@@ -63,43 +65,51 @@ test('their levels follow them; halfway saves no place; a replay is practice', {
     assert.deepEqual((await events(p)).filter((e) => e.ev === 'sim_check').map((e) => [e.meta.item, e.meta.match, e.meta.firstTry]), [['l2-new', 1, false]]);
     await p.click('#lev'); await play(p, 0, { until: 'back', pick: best(0) }); await until(async () => (await rec(s.uid)).state.first['l1-know'], 'an answer is kept'); await open(p, base); await p.waitForSelector('.lv em');
     assert.deepEqual((await rec(s.uid)).state.done, { 2: 'Done' }, 'half a level is not a level'); assert.ok(await p.isVisible('#home'), 'and it starts over from the levels');
-    // Home: under their teacher's name, though the lesson is not out yet.
+    // Home: under their teacher's name, where the assigned lesson is.
     await home(p); await until(() => p.evaluate((id) => !!document.querySelector(`[data-id="${id}"]`), ID), 'the assigned lesson is on Home'); await shot(p, 'student-home');
     assert.deepEqual(s.errors, []); await s.ctx.close();
 });
 
 test('a teacher assigns it, links to one level, and sees each level and skill', { skip, timeout: 200000 }, async () => {
     const CODE = `TTT${RUN}`, T = await teacher('uat-test-talk', [CODE], LAPTOP, { assignedSims: [] }), t = T.page;
-    await t.goto(`${base}/?live=preview#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready && window.agShowcase && window.agShowcase.teacherHooks, null, { timeout: 30000 });
+    await t.goto(`${base}/#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready && window.agShowcase && window.agShowcase.teacherHooks, null, { timeout: 30000 });
     await t.evaluate((id) => window.agShowcase.teacherHooks().openDetail(id), ID); await t.waitForSelector('#sc-detail'); await axe(t, 'the lesson page'); await shot(t, 'teacher-lesson');
     assert.match(await t.textContent('#sc-detail'), /Link to one level/); for (const [i, L] of LEVELS.entries()) assert.ok((await t.textContent('#sc-detail')).includes(L.title), `level ${i + 1}`);
-    await t.goto('about:blank'); await t.goto(`${base}/?live=preview#class`); await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 30000 }); await t.waitForTimeout(1500);
+    await t.goto('about:blank'); await t.goto(`${base}/#class`); await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 30000 }); await t.waitForTimeout(1500);
     await t.click('#btn-assign-several'); await t.waitForSelector(`#pane-assign [data-item="${ID}"]`, { state: 'visible' }); await t.click(`#pane-assign [data-item="${ID}"]`); await t.click('#btn-save-assign');
     await until(async () => ((await D(`classrooms/${CODE}`).get()).data().assignedSims || []).includes(ID), 'it is assigned');
     const [a, b] = await Promise.all([member(CODE, LAPTOP), member(CODE, LAPTOP)]);
     await a.page.goto(`${base}${PAGE}?level=${SLUGS[3]}`); await a.page.waitForSelector('#app .r'); assert.equal(await a.page.textContent('#setup'), LEVELS[3].setup);
     await play(a.page, 3, { from: 'link', pick: best(3) }); await open(b.page, base); await play(b.page, 0, { pick: worst(0) });
     await Promise.all([a, b].map((x) => until(async () => (await rec(x.uid))?.completed, 'saved'))); await a.page.waitForTimeout(2500);
-    await t.goto('about:blank'); await t.goto(`${base}/?live=preview#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
+    await t.goto('about:blank'); await t.goto(`${base}/#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
     await t.waitForSelector('[data-levels]'); const levels = await t.textContent('[data-levels]'), skills = await t.textContent('[data-level-skills]');
     assert.match(levels, /Done means they played the level to its end/); assert.equal((levels.match(/Done(?! means)/g) || []).length, 2); assert.doesNotMatch(levels, /Quick check|big job/);
     assert.match(skills, /Made a clear ask \(1 of 1 right\)/); assert.match(skills, /Asked before deciding what happened \(0 of 1 right\)/); assert.doesNotMatch(skills, /Speak Up/);
     await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'teacher-report');
-    // Their own look: Present mode is theirs, and nothing is saved.
-    await open(t, base); await t.waitForSelector('#tbar [data-present]:not([hidden])'); await play(t, 2); await t.waitForTimeout(1000); assert.equal(await rec(T.uid), undefined);
-    await t.click('#pres'); assert.equal(await t.isVisible('.nav-shell'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.nav-shell'));
+    // Their own look: Present mode is theirs, and none of their levels or answers is saved. All that's kept is the site's own mark that they
+    // finished it, as for every simulation that's out (/js/game-finish.js).
+    await open(t, base); await t.waitForSelector('#tbar [data-present]:not([hidden])'); await play(t, 2); await t.waitForTimeout(1000); assert.deepEqual(Object.keys((await D(`users/${T.uid}/module_progress/${ID}`).get()).data() || {}).sort(), ['completed', 'finishedCount', 'lastFinishedAt', 'lastUpdated']);
+    await t.click('#pres'); assert.equal(await t.isVisible('.ab-bar'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.ab-bar'));
     assert.deepEqual([T, a, b].flatMap((x) => x.errors), []); await Promise.all([T, a, b].map((x) => x.ctx.close()));
 });
 
-test('hidden: no page names it to a visitor, a student or another teacher', { skip: skip || (ROW.hidden ? false : 'it is out') , timeout: 200000 }, async () => {
-    const CODE = `TTH${RUN}`, v = await device(LAPTOP), T = await teacher('talk_other', [CODE], LAPTOP, { assignedSims: ['the-dig'] }), s = await member(CODE, LAPTOP), t = T.page;
-    const quiet = async (p, where) => assert.doesNotMatch(await p.evaluate(() => document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '')), /Talking Through Conflict|talking-through-conflict/i, where);
-    for (const u of ['/simulations/', '/jsh/', '/for-teachers/', '/for-teachers/standards/', '/educational-games/', '/help/', '/how-i-build/', '/about/']) { await v.page.goto(`${base}${u}`); await v.page.waitForTimeout(1200); await quiet(v.page, `a visitor on ${u}`); }
-    await v.page.goto(`${base}/simulations/`); await v.page.waitForSelector('.simcard'); assert.equal(await v.page.locator('.simcard').count(), 8);
-    for (const x of [v, s, T]) { for (const q of ['', '?live=preview']) { await x.page.goto(`${base}/${q}#home`); await x.page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 }); await x.page.waitForTimeout(1500);
-        for (const h of ['#simulations', '#labs', '#games', '#home']) { await x.page.evaluate((k) => { location.hash = k; }, h); await x.page.waitForTimeout(250); await quiet(x.page, `${h} ${q}`); }
-        } }
-    const cat = await t.evaluate(async () => { const m = await import('/mission-control/derive.js'); const r = await (await fetch('/data/modules-registry.json')).json(); return JSON.stringify(m.buildCatalog(r.modules, { preview: window.AG_CONFIG.previewFor(window.AuthCore.auth.currentUser) })); }); assert.ok(!cat.includes(ID), 'another teacher can\'t assign it, even with the preview flag');
-    await v.page.goto(`${base}${PAGE}`); assert.equal(await v.page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
-    assert.deepEqual([v, s, T].flatMap((x) => x.errors), []); await Promise.all([v, s, T].map((x) => x.ctx.close()));
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) test(`out: a visitor finds it from Simulations and from search, and plays a level (${size.width}x${size.height})`, { skip, timeout: 200000 }, async () => {
+    const v = await device(size), p = v.page, tile = `#sc-sims-grid [data-id="${ID}"]`;
+    await p.goto(`${base}/simulations/`); await p.waitForSelector(tile); assert.equal(await p.locator('#sc-sims-grid [data-id]').count(), SHOWN);
+    await p.locator(tile).first().click(); await p.locator(`#sc-detail a[href="${PAGE}"]`).first().click(); await p.waitForURL(`**${PAGE}`); await p.waitForSelector('.lv [data-i="1"]'); assert.equal(await p.locator('meta[name="robots"]').count(), 0);
+    await home(p); await p.evaluate(() => { location.hash = '#simulations'; }); await p.locator(`[data-id="${ID}"]:visible`).first().waitFor(); await shot(p, `out-tile-${size.width}`);
+    if (size.width > 420) await p.keyboard.press('/'); else await p.click('#sc-srch-btn');
+    await p.waitForSelector('#sc-srch-pop:not([hidden])');
+    await p.fill('#sc-srch-q', 'conflict'); await p.locator('#sc-srch-list', { hasText: 'Talking Through Conflict' }).waitFor(); await shot(p, `out-search-${size.width}`);
+    await open(p, base); await play(p, 1, { pick: best(1) }); await p.waitForSelector('#ag-rating', { timeout: 20000 });
+    assert.deepEqual(v.errors, []); await v.ctx.close();
+});
+
+test('out: any teacher has Teach it live, Assign and the lesson plan on its page', { skip, timeout: 200000 }, async () => {
+    const T = await teacher('talk_other', [`TTH${RUN}`], LAPTOP, { assignedSims: ['the-dig'] }), t = T.page;
+    await home(t); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready && window.agShowcase && window.agShowcase.teacherHooks, null, { timeout: 30000 });
+    await t.evaluate((id) => window.agShowcase.teacherHooks().openDetail(id), ID); await t.waitForSelector('#sc-detail [data-guide-pdf$="talking-through-conflict-lesson-plan-v1.0.pdf"]');
+    assert.match(await t.textContent('#sc-detail'), /Assign…/); await axe(t, 'the lesson page, for any teacher'); await shot(t, 'out-teacher-lesson');
+    await open(t, base); await t.waitForSelector('[data-teach-live]:visible'); assert.deepEqual(T.errors, []); await T.ctx.close();
 });

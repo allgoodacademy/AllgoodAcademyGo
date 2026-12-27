@@ -59,6 +59,7 @@
 // localStorage ag_estampas_done counts only when there is no account at all (no session).
 
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
+import { HUBS, HOME_TITLE, addressOf, viewAt } from '/dashboard/hubs.js';
 import * as ST from '/dashboard/skill-tiles.js';
 import { dueLabel } from '/js/due-date.js';
 import { count as wlCount, preload as wlPreload, SIGN_UP } from '/dashboard/welcome-core.js';
@@ -191,7 +192,7 @@ function buildItems() {
         const r = regSim(s);
         // SKILLS LABS (AA-166): a sim on the shelf 'skills-labs' is its own kind here, so it has its own
         // row and is in no Simulations row, tab or filter.
-        return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
+        return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [], note: s.note || '',
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s,
             hidden: !!s.hidden && !d.preview,   // AA-255: not out yet: in BY (an assigned one opens), never in ITEMS
             levels: r.levels || [],   // AA-220: a link to each, for a teacher
@@ -396,7 +397,7 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
     // whole row and left a gap under the rest, so a row of mixed kinds draws every card the same size.
     const compact = new Set(items.map((x) => x.type)).size > 1;
     return `<section class="sc-shelf" aria-labelledby="${h}">
-        <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="#${all}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>${lead}
+        <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="${addr(all)}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>${lead}
         <button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
         <div class="sc-row${wide ? ' wide' : ''}${compact ? ' mixed' : ''}" id="${id}">${items.map((x) => card(x, { ...opts[x.id], compact })).join('')}</div>
         <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>
@@ -409,6 +410,8 @@ const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${item
 // menu, Profile and Comms link to it). ONE page, two sections: Skill badges (drawn by
 // /dashboard/mybadges.js, from first-try answers) and Milestone badges (drawn here, from finishing:
 // agDash.badges()). #skills, AA-141's separate My skills page, now lands here.
+// William's words for Jodi, under the simulations. A string of its own: the kid-safe check cleared this exact line.
+const SIMS_QUOTE = 'The best class I ever had started with my teacher asking us to guess, and then proving half of us wrong. Nobody felt dumb. We just wanted to know why.';
 const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'badges'];
 // The bar, tab by tab. The For teachers pages carry the same one, generated (nav/app-bar.js); a change
 // here is a change there too (tests/app-bar.test.mjs). 'teachers' is a page of its own (AA-261), so its tab is
@@ -425,9 +428,9 @@ function frame() {
     root.innerHTML = `
     <a class="sc-skip" href="#sc-main" data-skip>Skip to content</a>
     <header class="sc-top" id="sc-top">
-        <a class="sc-brand" href="#home" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
+        <a class="sc-brand" href="${addr('home')}" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
         <nav class="sc-tabs" aria-label="Dashboard">
-            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' || PAGE_TABS[v] ? ' sc-tonly' : ''}" ${PAGE_TABS[v] ? `href="${PAGE_TABS[v]}"` : `href="#${v}" data-sc-view="${v}"`}${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
+            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' || PAGE_TABS[v] ? ' sc-tonly' : ''}" ${PAGE_TABS[v] ? `href="${PAGE_TABS[v]}"` : `href="${addr(v)}" data-sc-view="${v}"`}${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
         </nav>
         <div class="sc-me">
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
@@ -461,17 +464,19 @@ function frame() {
             <div id="sc-class-host"></div>
         </section>
         <section class="sc-view" data-v="labs" aria-labelledby="sc-labs-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p>Short lessons with Jodi. Each Lab Pack ends in a Challenge. Nothing is locked: start anywhere. Times are our estimates.</p></div>
+            <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p><b>Short labs with Jodi. Real choices, real consequences.</b> Each Lab Pack is a few short labs, then a Challenge that shows where you actually land. Every choice plays out, and Jodi explains why without marking anyone wrong. Nothing is locked: start anywhere. Times are our estimates.</p></div>
             <div id="sc-labs-rows"></div>
         </section>
         <section class="sc-view" data-v="games" aria-labelledby="sc-games-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-games-t" tabindex="-1">Games</h1><p>Quick games, about 5 to 10 minutes (our estimate). Each one ends by pointing you at the lesson for whatever it found you need.</p></div>
+            <div class="sc-page-h"><h1 id="sc-games-t" tabindex="-1">Games</h1><p><b>Play. Practice. Actually get better.</b> Games that teach by doing, not by telling. Quick games, about 5 to 10 minutes (our estimate). Each one ends by pointing you at the lesson for whatever it found you need.</p></div>
             <div id="sc-games-grid"></div>
+            <div id="sc-games-ch"></div>
         </section>
         <section class="sc-view" data-v="sims" aria-labelledby="sc-sims-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-sims-t" tabindex="-1">Simulations</h1><p>Change one thing, watch what happens, and figure out why. Times are our estimates.</p></div>
+            <div class="sc-page-h"><h1 id="sc-sims-t" tabindex="-1">Simulations</h1><p><b>Guess first. Then find out why.</b> Change one thing, watch what happens, and figure out why. Times are our estimates.</p></div>
             <div class="sc-chips" id="sc-sim-chips" role="group" aria-label="Filter by subject"></div>
             <div id="sc-sims-grid"></div>
+            <figure class="sc-say"><img alt="" src="${JODI}" width="56" height="56"><blockquote><p>${SIMS_QUOTE}</p><p>That's what these are for. Guess out loud, test it, and figure it out together.</p></blockquote><figcaption>Jodi</figcaption></figure>
         </section>
         <section class="sc-view" data-v="espanol" aria-labelledby="sc-es-t" hidden>
             <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p><span lang="es">Juega, escucha y decide.</span> Quick games, short scenes and stories from real trips, all in Spanish. Times are our estimates. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
@@ -505,11 +510,33 @@ function frame() {
     </main>
     <div class="sc-live sr" id="sc-live" role="status" aria-live="polite"></div>`;
     document.body.insertBefore(root, document.body.firstChild);
+    // /jsh/ and the others come with a plain list of their lessons (build-hubs.js). It waits, unseen, under its tab's
+    // heading until the real rows are drawn (dropPlain). A network that blocks or stalls the database never gets
+    // rows, so after 6 seconds the list shows and every lesson can still be opened.
+    const plain = $('hub-plain'), view = plain && root.querySelector(`.sc-view[data-v="${html.dataset.hub}"]`);
+    if (view) {
+        const list = document.createElement('div'); list.id = 'hub-plain'; list.className = 'in-tab'; list.innerHTML = plain.innerHTML;
+        list.querySelectorAll('.hub-home, h1, h1 + p').forEach((e) => e.remove());
+        plain.remove(); view.querySelector('.sc-page-h').after(list);
+    }
     if (html.classList.contains('ag-welcome')) root.inert = true;
 }
 
 // ---------------------------------------------------------------- views --------------------
+// Each tab has an address (hubs.js): /jsh/, /educational-games/ and /simulations/ for three of them,
+// / with a hash for the rest. Moving to a tab puts its address in the bar as a step of its own, so Back
+// and Forward go tab by tab; ?query stays. replace: the move wasn't the person's own press.
+const BASE = new URL('..', import.meta.url).pathname;   // where the site starts: hubs.js
+const addr = (v) => addressOf(v, BASE);
+function go(v, { replace = false, ...opts } = {}) {
+    const [path, hash] = addr(v).split('#');
+    const to = path + location.search + (hash ? `#${hash}` : '');
+    if (to !== location.pathname + location.search + location.hash) history[replace ? 'replaceState' : 'pushState'](null, '', to);
+    show(v, opts);
+}
+let AT = '';   // the view asked for last, so one move is shown once
 function show(v, { focus = false, scroll = true } = {}) {
+    AT = v;
     // The Class tab's sections are hashes of their own (#class, #students, #reports,
     // #live), as they were in Mission Control; for a student they are just Home.
     let sub = null;
@@ -527,6 +554,9 @@ function show(v, { focus = false, scroll = true } = {}) {
     // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
     // listener, so this records nothing for them.
     try { window.dispatchEvent(new CustomEvent('ag:view', { detail: { view: VIEW, sub } })); } catch (e) { /* old browser */ }
+    // teacher.js reads tabTitle, and leaves the class's own title in classTitle.
+    if (HUBS[VIEW]) html.dataset.tabTitle = '1'; else delete html.dataset.tabTitle;
+    document.title = HUBS[VIEW] ? HUBS[VIEW].title : html.dataset.classTitle || HOME_TITLE;
     if (focus) {
         const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
         if (h) h.focus({ preventScroll: true });
@@ -535,6 +565,7 @@ function show(v, { focus = false, scroll = true } = {}) {
 }
 function viewFromHash() {
     const h = location.hash.replace(/^#/, '');
+    if (!h) return viewAt(location.pathname, BASE);
     // AA-154: My skills folded into My badges; an old #skills link lands there.
     if (h === 'skills') { history.replaceState(null, '', '#badges'); return 'badges'; }
     return { save: 'profile', packs: 'labs' }[h] || h;
@@ -833,6 +864,7 @@ function packItems(id) {
 }
 
 // ---------------------------------------------------------------- tabs ---------------------
+function dropPlain() { const p = $('hub-plain'); if (p && $('sc-labs-rows').children.length) p.remove(); }
 function renderLabs() {
     const d = D();
     $('sc-labs-rows').innerHTML = d.packs.map((p) => {
@@ -845,7 +877,7 @@ function renderLabs() {
         const h = `sc-pack-${p.id}`;
         return `<div class="sc-pack">
             <div class="sc-pack-h"><span class="sw" style="background:${art.c}" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[art.icon]}</svg></span>
-                <div><h2 id="${h}">${esc(p.name)}</h2><span class="pr">${labs.length} Labs${ch ? ' + a Challenge' : ''} · ${done} of ${labs.length} Labs done</span>
+                <div><h2 id="${h}">${esc(p.name)}</h2><span class="pr">${p.start ? `${esc(p.start)} · ` : ''}${labs.length} Labs${ch ? ' + a Challenge' : ''} · ${done} of ${labs.length} Labs done</span>
                 <span class="tag">${esc(p.tagline || '')} <a href="${esc(p.hub)}">About this pack<span class="sr">: ${esc(p.name)}</span></a></span></div>
                 <span class="mini" aria-hidden="true"><i style="width:${labs.length ? Math.round((done / labs.length) * 100) : 0}%"></i></span></div>
             ${row(p.name, items, { hid: h }).replace(/<div class="sc-shelf-h">[\s\S]*?<\/div>/, '')}
@@ -956,7 +988,7 @@ function openDetail(id, opener, keepFocus = false) {
             <div class="sc-art" aria-hidden="true">${stMedal ? ST.artHTML(i, { teacher: isT(), focus: stFocus, scale: 1.35 }) : artHTML(i)}</div>
         </div>
         <div class="sc-d-info">
-            <div>${learn.length ? `<div class="sc-learn"><h3>${learnH}</h3><ul>${learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}</div>
+            <div>${learn.length ? `<div class="sc-learn"><h3>${learnH}</h3><ul>${learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}${simLike && i.note ? `<p class="sc-simnote">${esc(i.note)}</p>` : ''}</div>
             <dl class="sc-facts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${es && (a === 'Level' || a === 'Focus') ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>
         </div>
         ${stMedal ? `<div class="sc-d-skills">${isT() ? (TCH ? TCH.skillSection(i) : '') : ST.studentSection(i)}</div>` : ''}
@@ -1295,7 +1327,9 @@ function render() {
         renderHome();
         renderLabs();
         $('sc-games-grid').innerHTML = grid(of('game'));
+        $('sc-games-ch').innerHTML = row('Challenges', of('challenge'), { note: 'A set of real situations, scored', hid: 'sc-games-ch-h' });
         renderSims();
+        dropPlain();
         renderEs();
         renderVideos();
         if (!isT() && !profileBusy()) renderProfile();
@@ -1359,8 +1393,7 @@ function wire() {
         if (t.dataset.scView) {
             e.preventDefault();
             const dlg = $('sc-detail'); if (dlg.open) dlg.close();
-            history.replaceState(null, '', `#${t.dataset.scView}`);
-            show(t.dataset.scView, { focus: true });
+            go(t.dataset.scView, { focus: true });
             return;
         }
         if (t.dataset.id) { openDetail(t.dataset.id, t); return; }
@@ -1411,8 +1444,7 @@ function wire() {
     document.addEventListener('comms:unread', (e) => setUnread((e.detail || {}).count || 0));
     document.addEventListener('comms:badges', () => {
         toBadges = true;
-        history.replaceState(null, '', '#badges');
-        show('badges');
+        go('badges');
         const h = $('sc-mil-h');
         if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     });
@@ -1425,7 +1457,15 @@ function wire() {
         if (h) { h.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }
     });
     window.addEventListener('ag:live', renderLive);
-    window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v) || CLASS_VIEWS.includes(v)) show(v, { focus: true }); });
+    // Back, Forward, or a hash typed or linked: a hash change fires both events, so AT keeps it to one.
+    const moved = () => {
+        const v = viewFromHash();
+        if (v === AT || !(VIEWS.includes(v) || CLASS_VIEWS.includes(v))) return;
+        const dlg = $('sc-detail'); if (dlg.open) dlg.close();
+        show(v, { focus: true });
+    };
+    window.addEventListener('popstate', moved);
+    window.addEventListener('hashchange', moved);
     window.addEventListener('resize', () => wireRows());
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -1472,10 +1512,10 @@ function setUnread(n) {
 function acctAction(a) {
     const d = D();
     closeAcct(true);
-    if (a === 'profile') { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
-    if (a === 'badges') { history.replaceState(null, '', '#badges'); show('badges', { focus: true }); return; }
+    if (a === 'profile') { go('profile', { focus: true }); return; }
+    if (a === 'badges') { go('badges', { focus: true }); return; }
     if (a === 'save') {
-        if (d.saveState) { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
+        if (d.saveState) { go('profile', { focus: true }); return; }
         d.openSave('save');
         return;
     }
@@ -1500,7 +1540,7 @@ function switchRole() {
     $('sc-live').textContent = role === 'teacher' ? 'Switched to teacher preview.' : 'Switched to the student dashboard.';
     window.scrollTo({ top: 0 });
     const h = $('sc-hero-title');
-    if (VIEW !== 'home') { history.replaceState(null, '', '#home'); show('home'); }
+    if (VIEW !== 'home') { go('home', { replace: true }); }
     requestAnimationFrame(() => { const h2 = $('sc-hero-title'); if (h2) h2.focus({ preventScroll: true }); else if (h) h.focus(); });
 }
 // TS1 (AA-122): the teacher preview's "See it as a student" pill and its way back. The same
@@ -1514,7 +1554,7 @@ function asStudent() {
     try { if (toStudent) sessionStorage.setItem(ASSTU_KEY, '1'); else sessionStorage.removeItem(ASSTU_KEY); } catch (e) { /* storage blocked */ }
     window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: toStudent ? 'student' : 'teacher', via: 'switch' } }));
     $('sc-live').textContent = toStudent ? 'Showing exactly what a student sees.' : 'Back to teacher preview.';
-    if (VIEW !== 'home') { history.replaceState(null, '', '#home'); show('home'); }
+    if (VIEW !== 'home') { go('home', { replace: true }); }
     window.scrollTo({ top: 0 });
 }
 // The ? panel is /help/help.js (loaded by index.html after this module).
@@ -1574,7 +1614,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, yourMoveRow, KIND, UI, show, render, closeAcct, dedupe,
+            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, yourMoveRow, KIND, UI, go, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;
@@ -1610,9 +1650,8 @@ function teacherHooks() {
             if (CLASS_VIEWS.includes(v)) show(v, { scroll: false });
         },
         showView(view, { focus = false } = {}) {
-            if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
             const dlg = $('sc-detail'); if (dlg && dlg.open) dlg.close();
-            show(view, { focus });
+            go(view, { focus, replace: true });
         },
         renderCatalog() { render(); },
         openAssign(id) { openDetail(id); loadTeacher().then(() => TCH && TCH.openAssign(id)); },   // a playbook's Assign it (AA-261)
@@ -1639,7 +1678,7 @@ function start() {
         progress: progressOf,
         keepGoing,
         openDetail(id, opener) { if (!BY.has(id)) return false; openDetail(id, opener); return true; },
-        show(v) { const dlg = $('sc-detail'); if (dlg.open) dlg.close(); history.replaceState(null, '', `#${v}`); show(v, { focus: true }); },
+        show(v) { const dlg = $('sc-detail'); if (dlg.open) dlg.close(); go(v, { focus: true }); },
     })).catch((e) => console.warn('[Showcase] search', e));
     if (isT()) loadTeacher();
     // Comms, in the drawer. Its button is the teacher's side only (AA-193: students can't write to us).

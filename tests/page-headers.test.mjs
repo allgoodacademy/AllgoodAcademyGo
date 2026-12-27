@@ -22,7 +22,7 @@ try { superstatic = require('superstatic').default; ({ configMatcher } = require
 const skip = superstatic ? false : 'superstatic is not installed (npm ci)';
 
 const REPORT = 'content-security-policy-report-only';
-const ACCOUNT = ['/', '/dashboard/index.html', ...['mission-control', 'insider', 'join'].flatMap((d) => [`/${d}/`, `/${d}/index.html`])];
+const ACCOUNT = ['/', '/dashboard/index.html', ...['mission-control', 'insider', 'join', 'jsh', 'educational-games', 'simulations'].flatMap((d) => [`/${d}/`, `/${d}/index.html`])];
 // Every other page in public/, by both of its addresses.
 const pages = readdirSync(join(ROOT, 'public'), { recursive: true }).map((f) => `/${f.split('\\').join('/')}`)
     .filter((f) => f.endsWith('.html') && !f.startsWith('/demo/') && f !== '/404.html');   // 404.html answers as 404: checked on its own

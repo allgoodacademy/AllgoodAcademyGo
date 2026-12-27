@@ -22,7 +22,7 @@ test('10 levels, 73 lessons, 219 skills, and the site says the same', () => {
 });
 test('public words: math practice by skill, and no claim we cannot back', () => {
     const row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi'), sim = json('public/data/simulations.json').simulations.find((m) => m.id === 'math-with-jodi');
-    const card = read('public/jsh/index.html').split('<article').find((a) => a.includes('/jsh/math-with-jodi/')).split('</article>')[0], head = read('public/jsh/math-with-jodi/index.html').split('</head>')[0].replace(/<!--[\s\S]*?-->/g, '');
+    const card = read('public/jsh/index.html').split('<li').find((a) => a.includes('/jsh/math-with-jodi/')).split('</li>')[0], head = read('public/jsh/math-with-jodi/index.html').split('</head>')[0].replace(/<!--[\s\S]*?-->/g, '');
     for (const t of [JSON.stringify(row.shareCopy), JSON.stringify(sim), card, head]) assert.doesNotMatch(t, /curriculum|master(ed|y)|score|research|proven|approved|checked by|family|farm/i);
     assert.equal(sim.blurb, '73 short math lessons, from whole numbers to right triangles. Practice that fits the student.');
 });

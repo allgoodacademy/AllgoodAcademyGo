@@ -121,7 +121,7 @@ test('the Privacy Policy says it, the footer links the policy, and the pages tha
     assert.ok(!text.includes('never loads unconditionally'), 'the sentence that was not true is gone');
     for (const s of ["We use Google Analytics to count visits on our public pages and for signed-in teachers.", "Its cookies can last up to 2 years, and its advertising features are off.", "It never runs on a lesson, game, simulation or story, or on a student's dashboard.", "If your browser sends Global Privacy Control, it's already off.", "We never sell personal data"]) assert.ok(text.includes(s), s);
     assert.match(p, /id="cookies"/);
-    for (const f of ['public/about/index.html', 'public/for-schools/index.html', 'public/how-i-build/index.html', 'public/privacy.html']) assert.match(read(f), /<a href="\/privacy\.html">Privacy<\/a><a href="\/terms\.html">Terms<\/a>/, f);
+    for (const f of ['public/about/index.html', 'public/for-schools/index.html', 'public/how-i-build/index.html', 'public/privacy.html']) assert.match(read(f), /<footer class="ab-foot">[\s\S]*?<a href="\/privacy\.html">Privacy<\/a>\s*<a href="\/terms\.html">Terms<\/a>/, f);
     const schools = read('public/for-schools/index.html');
     assert.ok(schools.includes('Visit counts on our public pages, the teacher sign-in page and for signed-in teachers. Never on the pages students learn on.'));
 });

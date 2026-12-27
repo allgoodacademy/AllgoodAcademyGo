@@ -89,7 +89,7 @@ let flow=null;
 function fit(){
  const st=$('stage'),onBoard=!!st.closest('.ll-board'),full=document.fullscreenElement===$('wrap');
  // Measured from the window and the two rows, not from the stage: on a phone the stage grows with its words.
- const rows=[...document.querySelectorAll('.nav-shell,.lr-row')].reduce((n,e)=>n+e.offsetHeight,0);
+ const rows=[...document.querySelectorAll('.ab-lesson,.lr-row')].reduce((n,e)=>n+e.offsetHeight,0);
  const w=full?innerWidth:onBoard?st.clientWidth:html.clientWidth,h=full?innerHeight:onBoard?(innerWidth>820?st.clientHeight:1e4):innerHeight-rows;if(!w||h<=0)return;
  let k=Math.min(w/1280,h/720);
  const f=!full&&!onBoard&&k<.5,side=f&&innerWidth>innerHeight;
@@ -101,7 +101,7 @@ function fit(){
   const n=document.querySelector('.note-c,.gcard');if(n)n.remove(),resume()}
 }
 addEventListener('resize',fit);document.addEventListener('fullscreenchange',fit);
-if(window.ResizeObserver){let was='';new ResizeObserver(()=>{const s=innerWidth+'x'+innerHeight+html.style.getPropertyValue('--site-h');if(s!==was){was=s;fit()}}).observe(document.querySelector('.nav-shell')||document.body)}
+if(window.ResizeObserver){let was='';new ResizeObserver(()=>{const s=innerWidth+'x'+innerHeight+html.style.getPropertyValue('--site-h');if(s!==was){was=s;fit()}}).observe(document.querySelector('.ab-lesson')||document.body)}
 
 /* ---------- the clock: waits that honor pause and skip ---------- */
 let skipNow=null;

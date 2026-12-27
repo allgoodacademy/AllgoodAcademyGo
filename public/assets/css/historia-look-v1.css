@@ -9,7 +9,7 @@
 --hl-ok:#2E7D4F;--hl-teal-d:#245866;--hl-bronze:#B0773A;--hl-orange:var(--color-orange);--hl-orange-d:#A8380F;
 --hl-card-shadow:0 1px 2px rgba(10,30,20,.12),0 10px 24px rgba(10,30,20,.22);
 --hl-frame-shadow:0 2px 4px rgba(0,0,0,.18),0 14px 34px rgba(0,0,0,.3);
---hl-gut:max(4vw,14px);--nav-fade:var(--hl-page);--nav-fade-end:var(--hl-page)}
+--hl-gut:max(4vw,14px)}
 body{background:var(--hl-page);background-image:none}
 
 /* Top bar: La selva's crumb on the left, Guía de Jodi + Pasaporte on the right */

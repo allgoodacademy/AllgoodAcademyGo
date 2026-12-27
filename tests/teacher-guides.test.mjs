@@ -28,3 +28,11 @@ test('What Did You Just Tell It?: For teachers and the lesson link the same guid
         assert.ok(read(p).toString().includes(`href="${pdfUrl}"`), p);
     }
 });
+
+test('Talking Through Conflict: For teachers and its playbook link the lesson and the same guide', () => {
+    const { pdfUrl } = hosted.find((g) => g.id === 'talking-through-conflict');
+    for (const p of ['for-teachers/index.html', 'for-teachers/talking-through-conflict/index.html']) {
+        const html = read(p).toString();
+        assert.ok(html.includes(`href="${pdfUrl}"`), p); assert.ok(html.includes('href="/simulations/talking-through-conflict/"'), p);
+    }
+});

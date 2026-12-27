@@ -14,7 +14,7 @@ export const problems = (page) => page.evaluate(() => {
     const wide = Math.max(0, ...[...root.querySelectorAll('*')].filter(vis).map((e) => Math.round(e.getBoundingClientRect().right - innerWidth)));
     if (wide > 1) out.push(`${wide}px wider than the window`);
     if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
-    const nav = document.querySelector('.nav-shell').getBoundingClientRect(), app = Q('#app').getBoundingClientRect();
+    const nav = document.querySelector('.ab-bar').getBoundingClientRect(), app = Q('#app').getBoundingClientRect();
     if (nav.top < 0 || !nav.height || Math.abs(app.top - nav.bottom) > 1) out.push(`the lesson starts at ${app.top}, the nav ends at ${nav.bottom}`);
     const cap = Q('#cap');
     if (!cap.hidden && Q('#say') && (Q('#say').getBoundingClientRect().bottom > cap.getBoundingClientRect().bottom + 1 || Q('#say').getBoundingClientRect().top < cap.getBoundingClientRect().top - 1)) out.push('her words are cut off');
