@@ -202,7 +202,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module">
-import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, myMembershipRows, goTarget, joinSourceOf, classCountLine } from '/js/classroom-join.js';
+import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, myMembershipRows, goTarget, joinSourceOf, classCountLine, loadAssignedItems } from '/js/classroom-join.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { looksLikeSaveCode, deviceIsFresh, neverHadSession, trackJoinQ, writeHandoff, DIDNT_SAVE_NOTE } from '/js/join-question.js';
 import { liveNow, watchLive } from '/js/live-watch.js';
@@ -325,6 +325,15 @@ const goRaw = params.get('go');
 const linkSource = joinSourceOf(params.get('src'));
 let goPromise = null;
 const goFor = () => (goRaw ? (goPromise || (goPromise = loadRegistry().then((reg) => goTarget(goRaw, reg)).catch(() => null))) : Promise.resolve(null));
+// A game assigned by level (Your Move, AA-262): the link opens the one level this class was asked for.
+async function atLevel(target, code) {
+    if (!target || !target.byLevel) return target;
+    try {
+        const user = await waitForAuthReady();
+        const it = ((await loadAssignedItems(code, user && user.uid)) || {}).items.find((x) => x.id === target.id && x.level);
+        return it ? { ...target, name: it.name, url: it.url } : target;
+    } catch (e) { return target; }
+}
 function goInto(target, countLine = '') {
     $('step-code').hidden = true;
     $('step-joined').hidden = false;
@@ -361,7 +370,7 @@ async function submit() {
         if (now) { goInto(now, result.alreadyMember ? '' : classCountLine(result.classCount)); return; }
     }
     if (result.ok && fromLink) {
-        const target = await goFor();
+        const target = await atLevel(await goFor(), code);
         if (target) { goInto(target, result.alreadyMember ? '' : classCountLine(result.classCount)); return; }
     }
     setBusy(false);
@@ -443,7 +452,7 @@ if (prefill) {
             const user = await waitForAuthReady();
             if (!user) return;
             const [mine, target] = await Promise.all([myMemberships(user.uid), goFor()]);
-            if (target && mine.includes(prefill) && !btn.disabled) goInto((await liveNow(prefill)) || target);
+            if (target && mine.includes(prefill) && !btn.disabled) goInto((await liveNow(prefill)) || await atLevel(target, prefill));
         } catch (e) { /* the form still works */ }
     })();
 } else {

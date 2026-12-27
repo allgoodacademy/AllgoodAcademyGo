@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public/data/search-index.json');
 const json = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
-const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', story: 'Historia', estampa: 'Estampa', video: 'Video' };
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', 'your-move': 'Decision-making game', story: 'Historia', estampa: 'Estampa', video: 'Video' };
 const plain = (s) => String(s || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s+/g, ' ').trim();
 
 // The Lab Pack names are the dashboard's (index.html PACKS); read, not retyped.
@@ -82,7 +82,7 @@ export async function build() {
         }
         if (m.type === 'video' && m.series) kw.push(m.series.name, `Episode ${m.series.episode}`);
         if (m.practiceFor) kw.push('Spanish', 'Español', 'práctica');
-        lessonDoc({ id: m.id, name: m.name, type: m.shelf === 'skills-labs' ? 'skill-lab' : m.type, pack: m.pack, minutes, url: m.url, blurb, kw, sk: skillsOf(m) });
+        lessonDoc({ id: m.id, name: m.name, type: m.shelf === 'skills-labs' ? 'skill-lab' : m.shelf || m.type, pack: m.pack, minutes, url: m.url, blurb, kw, sk: skillsOf(m) });
     }
     // One Estampa per series place, as the dashboard shows it (its id is the series row's id).
     for (const s of es.series || []) {
@@ -92,7 +92,7 @@ export async function build() {
         lessonDoc({ id: s.id, name: s.name, type: 'estampa', pack: '', minutes: s.minutes || '', url: s.url, blurb: s.blurb || '',
             kw: [s.place, s.level, 'Spanish', 'Español', ...rows.map((r) => r.name)], sk });
     }
-    for (const a of help.ARTICLES) {
+    for (const a of help.ARTICLES.filter((x) => !x.waits)) {   // `waits`: its lesson isn't open yet (AA-262)
         const tour = a.tour && help.TOURS[a.tour];
         docs.push({
             g: 'help', id: a.id, who: a.who, title: a.title, read: a.read || '',

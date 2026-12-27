@@ -56,6 +56,7 @@ public/
                                                     # testing, your-digital-identity
   jsh/                                             # finding-yourself, rage-revenue, math-with-jodi/ (73 lessons, docs/math-with-jodi.md)
   simulations/                                     # Simulations hub (cards from data/simulations.json) + watercycle/, seasons/, wolves-and-deer/, snowball/, the-dig/, what-did-you-just-tell-it/, the-whole-computer/, talking-through-conflict/ (hidden until TC2)
+  your-move/                                       # Your Move, a decision-making game in five levels; hidden until YM2 (docs/your-move.md)
   404.html, privacy.html, terms.html, favicon.png
 ```
 

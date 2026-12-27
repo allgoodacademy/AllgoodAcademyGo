@@ -255,6 +255,19 @@ export const ARTICLES = [
         words: 'computer basics chromebook laptop tabs files download copy paste email attach turn in google classroom slides technology skills beginner level link quick check',
     },
     {
+        id: 'your-move', who: 'teacher', group: 'Your class', read: '30-second read',
+        waits: 'your-move',
+        title: 'Use Your Move, the decision-making game',
+        steps: [
+            'Find **Your Move** on **Home**, right after Skills Labs. It has five short levels, 5 to 8 minutes each (our estimate). Any level works first. Save Level 5 for last.',
+            'Press **Assign…** on a level. Then pick that level or **The whole game**.',
+            'To play it with the class, press **Present**. The films fill the screen, and every choice waits for the class. Nothing is saved.',
+            'To see results, open **Class**, then **Reports**. You see which levels each student finished, and what they got right on the first try with no help.',
+        ],
+        tip: 'which move a student plays is never marked right or wrong. The report leaves it out.',
+        words: 'your move decisions decide choices choose cards levels price plan present social emotional advisory',
+    },
+    {
         id: 'more-classes', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Run more than one class (switch, rename or delete)',
         steps: [
