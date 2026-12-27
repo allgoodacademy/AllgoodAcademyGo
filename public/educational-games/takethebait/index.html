@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Take the Bait — Allgood Academy</title>
-<link rel="preload" as="image" href="/assets/jodi/jodi-neutral.svg">
+<link rel="preload" as="image" href="/assets/jodi/jodi-neutral-v2.svg">
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/canvas-fonts.js"></script>
@@ -266,7 +266,7 @@ body.present .ab-bar.ab-bar{display:none}
   </div>
 
   <div id="home" class="ov">
-    <img src="/assets/jodi/jodi-neutral.svg" alt="Jodi" style="width:120px;height:120px;margin-bottom:-8px">
+    <img src="/assets/jodi/jodi-neutral-v2.svg" alt="Jodi" style="width:120px;height:120px;margin-bottom:-8px">
     <div class="logo"><small>JODI’S SCHOOLHOUSE ARCADE</small><b>Take the <span class="hook">Bait</span>?</b></div>
     <p class="tag">Blast your crew through the gates, smash Scam HQ, then see if you can spot its bait.</p>
     <button class="btn big" id="play">Play</button>
@@ -303,7 +303,7 @@ const $=id=>document.getElementById(id);
 const K=(()=>{const cs=getComputedStyle(document.documentElement),g=(n,f)=>(cs.getPropertyValue(n)||"").trim()||f;
   return{teal:g("--color-teal","#357889"),tealDeep:g("--color-teal-deep","#2D6473"),tealWash:g("--color-teal-wash","#E3EDEF"),orange:g("--color-orange","#CF4616"),orangeDeep:g("--color-orange-deep","#B23A0F"),
     cream:g("--color-cream","#FBF6EE"),creamBorder:g("--color-cream-border","#E8DFCE"),ink:g("--color-ink","#17272C"),inkSoft:g("--color-ink-soft","#5C6E75"),dark:g("--color-dark","#0F1923"),darkCard:g("--color-dark-card","#1C2E3A"),ui:g("--font-ui","Verdana, Geneva, sans-serif"),disp:g("--font-display","Georgia, serif")};})();
-const JODI={neutral:"/assets/jodi/jodi-neutral.svg",happy:"/assets/jodi/jodi-happy.svg",concerned:"/assets/jodi/jodi-concerned.svg",thinking:"/assets/jodi/jodi-thinking.svg"};
+const JODI={neutral:"/assets/jodi/jodi-neutral-v2.svg",happy:"/assets/jodi/jodi-happy-v2.svg",concerned:"/assets/jodi/jodi-concerned-v2.svg",thinking:"/assets/jodi/jodi-thinking-v2.svg"};
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

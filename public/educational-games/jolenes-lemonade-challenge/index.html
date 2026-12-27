@@ -242,7 +242,7 @@ details.deep p{margin:.35rem 0}
 .hook img{width:3.4rem;margin:0 auto .6rem}
 .hook p{font-family:var(--font-display);font-size:clamp(1.3rem,3.2vw,2.3rem);margin:0;max-width:22ch}
 .cap{position:absolute;left:1rem;right:1rem;bottom:.9rem;background:rgba(23,39,44,.86);color:#fff;border-radius:14px;padding:.6rem 1rem;font-size:clamp(.95rem,1.7vw,1.3rem);display:flex;gap:.8rem;align-items:center;pointer-events:auto}
-/* Jodi in the caption bar (AA-155, The Dig's pattern): jodi-avatar.svg is jodi-neutral.svg cropped to
+/* Jodi in the caption bar (AA-155, The Dig's pattern): jodi-avatar-v2.svg is jodi-happy-v2.svg cropped to
    70 0 260 260, so the talk frames get the same crop and her face never jumps while she talks. */
 .fjodi{flex:none;width:3rem;height:3rem;border-radius:50%;overflow:hidden;background:#F5E6D3}
 .fjodi img{display:block;width:100%;height:100%}
@@ -616,7 +616,7 @@ body.present .ab-bar.ab-bar{display:none}
         <div class="walkcap" id="walkcap" hidden>Each walker stands for about 5 people</div>
         <div class="film" id="film" hidden>
           <div class="hook" id="hook"><div><img src="/assets/brand/allgood-lightbulb.svg" alt=""><p>Could a kid earn $200 in one week with a lemonade stand?</p></div></div>
-          <div class="cap" id="cap"><span class="fjodi" id="fjodi"><img src="/assets/jodi/jodi-avatar.svg" alt="Jodi" width="48" height="48"></span><span id="captxt"></span>
+          <div class="cap" id="cap"><span class="fjodi" id="fjodi"><img src="/assets/jodi/jodi-avatar-v2.svg" alt="Jodi" width="48" height="48"></span><span id="captxt"></span>
             <span class="ctrl"><button class="hear" id="fhear" type="button" data-line="intro.1" aria-label="Hear Jodi say this" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button><button type="button" id="fpause">Pause</button><button type="button" id="fskip">Skip</button></span></div>
         </div>
       </div>
@@ -638,7 +638,7 @@ body.present .ab-bar.ab-bar{display:none}
 var $=function(s,r){return (r||document).querySelector(s)};
 var NS='http://www.w3.org/2000/svg';
 var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-var IMG={happy:'/assets/jodi/jodi-happy.svg',enc:'/assets/jodi/jodi-encouraging.svg',proud:'/assets/jodi/jodi-proud.svg'};
+var IMG={happy:'/assets/jodi/jodi-happy-v2.svg',enc:'/assets/jodi/jodi-encouraging-v2.svg',proud:'/assets/jodi/jodi-proud-v2.svg'};
 function svg(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 function money(v){return '$'+(Math.round(v*100)%100===0?Math.round(v).toString():v.toFixed(2))}
 function cents(v){return Math.round(v*100)+'¢'}
@@ -997,7 +997,7 @@ function guessText(c,v){if(c.type==='slider')return fmt(v,c.fmt);if(c.type==='ti
    No manifest, or one that fails to load: Read mode, and nothing audio-related shows.
    The choice is the student's, per device, shared with The Dig and the Labs (aa_jodi_voice).
    One <audio> plays everything, so a new line always stops the last one. */
-var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/jolenes-lemonade/manifest.json',JODI_AV='/assets/jodi/jodi-avatar.svg';
+var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/jolenes-lemonade/manifest.json',JODI_AV='/assets/jodi/jodi-avatar-v2.svg';
 /* Who hears a line on their own in Listen mode ('35' = Level 1, '68' = Level 2, 'mix' = Mixed class).
    A line not listed here plays for everyone. Everyone gets the Hear button on every line. */
 var VOICE_GROUPS={'setup.profit':['35','mix'],'setup.taste':['35','mix'],'setup.sugar':['35','mix'],'setup.price':['35','mix'],'setup.rival':['35','mix']};
@@ -1021,7 +1021,7 @@ function vMark(on){document.querySelectorAll('.hear').forEach(function(b){b.clas
 function vMouth(on){var f=$('#fjodi'),img=$('img',f);clearInterval(V.timer);V.timer=null;
   if(!on||RM||!V.id||!/^intro\./.test(V.id)){f.classList.remove('talk');if(img.getAttribute('src')!==JODI_AV)img.src=JODI_AV;return}
   var seq=['talk-ah','talk-ee','talk-oo','talk-ah','neutral','talk-oo','talk-ee','talk-ah','neutral'],i=0;f.classList.add('talk');
-  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'.svg'},150)}
+  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'-v2.svg'},150)}
 function vHalt(){try{V.el.pause()}catch(e){/* nothing playing */}V.id=null;V.done=null;vMark(false)}
 function vStop(){if(!V.el)return;V.blocked=null;vHalt()}
 function vPause(){if(V.id&&!V.el.paused){V.el.pause();vMouth(false)}}
@@ -1048,7 +1048,7 @@ function vLoad(){if(!window.fetch)return;
     var saved=null;try{saved=localStorage.getItem(VOICE_KEY)}catch(e){/* storage blocked */}
     vSet(saved!=='read');
     if(S.step==='start'&&$('#vrow'))$('#vrow').hidden=false;
-    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'.svg'})})}
+    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'-v2.svg'})})}
 
 /* ---------- START ---------- */
 function start(){$('#ledgerh').firstChild.textContent='Jolene’s ledger ';S.step='start';mode('start');resetScene();dogAt('film',true);setTime(.05);hud('Monday · 91°',null);jar(null);jolSays('Help me earn that bike?');watchTag(null);

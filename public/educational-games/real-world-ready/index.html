@@ -593,7 +593,7 @@ body.present .ab-bar.ab-bar{display:none}
       <p class="lede" id="startlede"></p>
       <!-- Returning students only (renderStart): the main button. -->
       <button type="button" class="btn" id="startbtn" hidden><span id="startlabel">Pick up where you left off</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <div class="jodi-hello"><div class="jav"><img src="/assets/jodi/jodi-avatar.svg" alt=""></div><div>No trick questions. Go with your gut, and I'll show you what's underneath it.</div></div>
+      <div class="jodi-hello"><div class="jav"><img src="/assets/jodi/jodi-avatar-v2.svg" alt=""></div><div>No trick questions. Go with your gut, and I'll show you what's underneath it.</div></div>
       <ul class="tcards" id="tcards" aria-label="Topics"></ul>
       <p class="meta-line" id="startmeta">Want all three? <button type="button" class="linkbtn" id="fullbtn">24 situations</button>. Your place is saved.</p>
     </div>
@@ -1403,7 +1403,7 @@ const MINUTES_A_TOPIC = 10;   // the same time the tile and the registry's `minu
 // ?topic=<id> opens a topic's first situation, with nothing in between: reading-room
 // (the registry topic's id) or reading_room. Anything else shows the start screen.
 const linkedTopic = () => { const k = (new URLSearchParams(location.search).get('topic') || '').trim().toLowerCase().replace(/-/g,'_'); return ORDER.includes(k) ? k : null; };
-const JODI_IMG = '<img src="/assets/jodi/jodi-avatar.svg" alt="">';
+const JODI_IMG = '<img src="/assets/jodi/jodi-avatar-v2.svg" alt="">';
 const ICON = {
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   half:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>',

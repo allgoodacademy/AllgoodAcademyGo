@@ -1,6 +1,6 @@
 const IMG='/assets/simulations/the-whole-computer/',$=s=>document.querySelector(s);
 // Jodi and the bulb are the site's own art, never redrawn. Every photo is William's or the site's.
-const A={happy:'/assets/jodi/jodi-happy.svg',ah:'/assets/jodi/jodi-talk-ah.svg',oo:'/assets/jodi/jodi-talk-oo.svg',bulbw:'/assets/brand/allgood-lightbulb.svg',...Object.fromEntries(['ocean','mountain','palms','street','frog','frogr','frogg','toucan','toucanb','ocean2'].map(n=>[n,IMG+n+'.jpg']))};
+const A={happy:'/assets/jodi/jodi-happy-v2.svg',ah:'/assets/jodi/jodi-talk-ah-v2.svg',oo:'/assets/jodi/jodi-talk-oo-v2.svg',bulbw:'/assets/brand/allgood-lightbulb.svg',...Object.fromEntries(['ocean','mountain','palms','street','frog','frogr','frogg','toucan','toucanb','ocean2'].map(n=>[n,IMG+n+'.jpg']))};
 const still=()=>!!window.AG_REDUCED_MOTION||window.__fast,wait=ms=>new Promise(r=>{const g=GEN;setTimeout(()=>g==GEN&&r(),still()?0:ms)});
 // GEN goes up when a student leaves a level, so nothing from the old level can keep running
 let GEN=0;
