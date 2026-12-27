@@ -2022,7 +2022,7 @@
     {
       "id": "math-with-jodi",
       "name": "Math with Jodi",
-      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:f628007db911"},
+      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:77fd0f108883"},
       "type": "sim",
       "classFormat": "live",
       "liveStopsFrom": "/data/math-with-jodi-live.json",

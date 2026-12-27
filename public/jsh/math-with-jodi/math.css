@@ -157,5 +157,6 @@ html.lk-live body>#pats#pats#pats{display:block!important}   /* the drawings use
 @media(max-height:720px){.mj-try .pad button{height:40px}.mj-try .disp button{height:48px}.mj-try .stk button{height:42px}.mj-try .stage{min-height:90px}}
 @media(min-width:760px) and (max-height:600px){.lk-seat #lk-scr{padding-block:10px;gap:9px}.lk-seat #lk-scr h1{font-size:1.3rem}.lk-seat .lk-opts button{min-height:50px;padding-block:6px}.mj-try h2{font-size:19px}}
 html.ab-student #app [data-go$="teach"]{display:none}   /* Teach it live is for a teacher; its link still works */
+@container (min-width:540.1px) and (max-width:700px){.ll-scene .tb:has(th:nth-child(5)){font-size:22px}.ll-scene .tb:has(th:nth-child(5)) :is(td,th){padding:7px 12px}}
 @container (max-width:540px){.ll-scene .tb{font-size:19px}.ll-scene .tb :is(td,th){padding:6px 9px}.ll-scene .gridwrap{flex-direction:column;gap:8px}.ll-scene .tapgrid{flex:none;width:100%;max-width:340px}.ll-scene .nudge{grid-template-columns:repeat(4,48px)}.ll-scene .nudge :nth-child(n){grid-area:auto}}
 .mj-try .bigm{font-size:26px}

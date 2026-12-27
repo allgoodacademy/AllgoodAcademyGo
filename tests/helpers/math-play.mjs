@@ -20,7 +20,7 @@ export const liveProblems = (page, { tall = false } = {}) => page.evaluate((tall
     const out = [], seat = document.querySelector('.lk-seat:not([hidden])'), sides = seat ? [seat.querySelector('#lk-scr')] : ['#ll-scene', '#ll-body'].map((s) => document.querySelector(s)).filter((e) => e.offsetHeight);
     if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
     for (const e of sides) {
-        const n = e.id, r = e.getBoundingClientRect(), all = [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr') && !x.parentElement.closest('svg') && x.getClientRects().length);
+        const n = e.id, box = e.getBoundingClientRect(), css = getComputedStyle(e), r = { left: box.left + parseFloat(css.paddingLeft), right: box.right - parseFloat(css.paddingRight) }, all = [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr') && !x.parentElement.closest('svg') && x.getClientRects().length);
         if (!tall && e.scrollHeight - e.clientHeight > 1) out.push(`${n} is cut by ${e.scrollHeight - e.clientHeight}`);
         if (all.some((x) => { const b = x.getBoundingClientRect(); return b.width && (b.right > r.right + 1 || b.left < r.left - 1); })) out.push(`${n}: something is wider than its side`);
         if (all.some((x) => x.matches('svg.v') && x.getBoundingClientRect().height < 24)) out.push(`${n}: a picture is squashed`);
