@@ -70,6 +70,22 @@
       }
     },
     {
+      "id": "the-figure-it-out-fair",
+      "name": "The Figure-It-Out Fair",
+      "url": "/simulations/the-figure-it-out-fair/",
+      "steps": ["1 ribbon won", "2 ribbons won", "3 ribbons won", "4 ribbons won", "5 ribbons won", "6 ribbons won", "7 ribbons won", "8 ribbons won", "All 9 ribbons won"],
+      "subject": "Reasoning",
+      "topic": "Find the rule",
+      "grades": "Grades 3–5",
+      "minutes": "About 10 min a booth",
+      "added": "2026-12-26",
+      "standard": "",
+      "blurb": "Nine reasoning games that teach kids to find the rule. Win a ribbon at each booth and light up the Ferris wheel.",
+      "learn": ["How two words go together, and how to find a pair that matches", "What a number pattern will do next", "What a group of words or shapes has in common"],
+      "note": "Play any booth first. Jodi explains each one, and the questions adjust as you play. Nothing is typed.",
+      "hub": {"icon": "lesson"}
+    },
+    {
       "id": "snowball",
       "name": "The Snowball",
       "url": "/simulations/snowball/",
@@ -158,22 +174,6 @@
       "hub": {"icon": "laptop"}
     },
     {
-      "id": "the-figure-it-out-fair",
-      "name": "The Figure-It-Out Fair",
-      "url": "/simulations/the-figure-it-out-fair/",
-      "steps": ["1 ribbon won", "2 ribbons won", "3 ribbons won", "4 ribbons won", "5 ribbons won", "6 ribbons won", "7 ribbons won", "8 ribbons won", "All 9 ribbons won"],
-      "subject": "Reasoning",
-      "topic": "Find the rule",
-      "grades": "Grades 3–5",
-      "minutes": "About 10 min a booth",
-      "added": "2026-12-26",
-      "standard": "",
-      "blurb": "Nine reasoning games that teach kids to find the rule. Win a ribbon at each booth and light up the Ferris wheel.",
-      "learn": ["How two words go together, and how to find a pair that matches", "What a number pattern will do next", "What a group of words or shapes has in common"],
-      "note": "Play any booth first. Jodi explains each one, and the questions adjust as you play. Nothing is typed.",
-      "hub": {"icon": "lesson"}
-    },
-    {
       "id": "jolenes-lemonade",
       "name": "Jolene's Lemonade",
       "url": "/educational-games/jolenes-lemonade-challenge/",
@@ -250,6 +250,27 @@
         "What you know and what you're only guessing",
         "What a choice costs, and who pays",
         "When a new fact should change your plan"
+      ]
+    },
+    {
+      "id": "math-with-jodi",
+      "name": "Math with Jodi",
+      "url": "/jsh/math-with-jodi/",
+      "shelf": "skills-labs",
+      "steps": [
+        "A lesson or practice opened",
+        "A practice set of ten finished"
+      ],
+      "subject": "Math practice by skill",
+      "grades": "Grades 3–8",
+      "minutes": "About 10 min a lesson",
+      "added": "2026-12-26",
+      "standard": "Common Core Math, grades 3 to 8",
+      "blurb": "73 short math lessons, from whole numbers to right triangles. Practice that fits the student.",
+      "learn": [
+        "One skill at a time, with pictures that show how it works",
+        "What to do when you miss one, right when you miss it",
+        "Skills you showed before, back again later"
       ]
     },
     {
