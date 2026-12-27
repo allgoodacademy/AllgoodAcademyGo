@@ -4,3 +4,4 @@ LEVELS[0].gr = 'Grades 3 to 5'; LEVELS[1].gr = 'Grades 3 to 6'; LEVELS.push(...M
   const after = { bignum: 'place', facts: 'multiply', longer: 'bigger', fracstory: 'divfrac' };
   for (const id in after) MODS.splice(MODS.findIndex(m => m.id === after[id]) + 1, 0, made(id));
   for (const id in MAP) if (!after[id]) MODS.push(made(id)); }
+MODS.forEach(m => { m.topic = LESSON_TOPICS[m.id]; });

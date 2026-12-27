@@ -13,12 +13,15 @@ public: false
 
 Math with Jodi is math practice by skill: 73 short lessons in 10 levels, free, no sign-in. Every question has a flag. When someone presses it, we get that exact question, a reason and the answer on their screen. If a lesson has a real problem, one switch takes it off the site for the next person who opens the page, with no deploy. In Level 1, Jodi also says her line out loud on the first and last question of each lesson.
 
+The math topic is the name: "Level 2: Fractions", "Equivalent fractions and simplest form". Say that to teachers. A level's farm name is only decoration, small under the topic.
+
 It is the first subject in **Jodi's Schoolhouse**, the row for core subjects: right after Up next on a student's Home, right after what's assigned on a teacher's, and first on the Labs page. It is no longer in Skills Labs. The lab packs are just called Labs.
 
 ## Steps
 
 - Find it: **Home**, then **Jodi's Schoolhouse**. Press the card for the whole thing or a level (Fractions, Decimals…) to start there. A student's card shows how many lessons they practiced in each level.
 - Assign it: **Assign…** on the card gives the whole thing. Results are in **Class** → **Reports** → **Jodi's Schoolhouse**.
+- Send one level or one lesson: **Details** on the card, then **Link to a level or one lesson**. Each level says its topic and usual grades. The line under a level ("See the 8 lessons") opens its lessons, what each one teaches first and the student's title under it. **Copy link** works with no sign-in. A lesson that is switched off isn't listed.
 - See reports: Insider, then **Ops**, then **Feedback**. On the Math questions card, press **Load math questions**.
 - Reported puts the questions flagged by the most different people first. Press **Open this question** to see the same question with the same numbers. That page saves and sends nothing.
 - Most missed lists skills that 10 or more students tried and fewer than 40% got right the first time. Those are starting cut-offs. It means "look here", not "this is wrong".

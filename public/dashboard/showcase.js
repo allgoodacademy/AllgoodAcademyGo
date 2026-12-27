@@ -411,12 +411,11 @@ function coreCard(i, where) {
     const got = (!t && (D().status.get(i.statusId) || {}).lessons) || {};
     const badge = o.assigned ? `<span class="sc-badge due">${esc(o.assigned)}</span>` : !p && isNew(i) ? '<span class="sc-badge new">New</span>' : '';
     const levels = i.levels.map((l) => {
-        const name = l.name.replace(/^Level \d+: /, '');
         const n = got[l.key] || 0;
         const all = n > 0 && n >= l.lessons;
         const count = n && l.lessons ? `${n} of ${l.lessons} practiced` : l.lessons ? `${l.lessons} lessons` : '';
         return `<li><a class="sc-lv${n ? all ? ' done' : ' on' : ''}" id="${id}-${esc(l.key)}" href="${esc(i.url)}?level=${esc(l.slug)}" ${nm}>
-            <span class="n"><span class="sr">Level </span>${esc(l.key)}${all ? '<i aria-hidden="true">✓</i>' : ''}<span class="sr">: </span></span><b>${esc(l.topic || name)}</b><small>${l.topic ? `<span class="pl">${esc(name)}<span class="sr">, </span></span>` : ''}${count ? `<span>${esc(count)}</span>` : ''}</small></a></li>`;
+            <span class="n"><span class="sr">Level </span>${esc(l.key)}${all ? '<i aria-hidden="true">✓</i>' : ''}<span class="sr">: </span></span><b>${esc(l.topic || l.name.replace(/^Level \d+: /, ''))}</b><small>${l.place ? `<span class="pl">${esc(l.place)}<span class="sr">, </span></span>` : ''}${count ? `<span>${esc(count)}</span>` : ''}</small></a></li>`;
     }).join('');
     return `<article class="sc-core" aria-labelledby="${id}-t"><div class="sc-core-in">
         <div class="sc-core-l">
@@ -1025,6 +1024,7 @@ function openDetail(id, opener, keepFocus = false) {
     const learn = simLike ? i.learn || [] : (i.topic ? [i.topic] : []);
     const learnH = simLike ? "You'll figure out" : 'The topic';
     const linksOpen = keepFocus && !!dlg.querySelector('.sc-levels[open]');   // a redraw underneath her keeps the level links open (AA-220)
+    const lessonsOpen = linksOpen && dlg.querySelector('.sc-lvmore[aria-expanded="true"]'), openLevel = lessonsOpen ? lessonsOpen.id : '';   // and the level whose lessons she is reading (AA-281)
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head">
             <div class="sc-d-txt">
@@ -1046,6 +1046,7 @@ function openDetail(id, opener, keepFocus = false) {
         ${stMedal ? `<div class="sc-d-skills">${isT() ? (TCH ? TCH.skillSection(i) : '') : ST.studentSection(i)}</div>` : ''}
         <div class="sc-d-more">${row(moreTitle, more, { lang: es ? 'es' : '' })}</div>`;
     if (linksOpen && dlg.querySelector('.sc-levels')) dlg.querySelector('.sc-levels').open = true;
+    if (openLevel && TCH) TCH.showLessons($(openLevel));
     dlg.dataset.id = id;
     if (!dlg.open) dlg.showModal();
     if (!keepFocus) dlg.scrollTop = 0;
@@ -1393,7 +1394,7 @@ function render() {
         const det = $('sc-detail');
         if (isT() && det.open && det.dataset.id) {
             const f = det.contains(document.activeElement) ? document.activeElement : null;
-            const sel = f && (f.dataset.t ? `[data-t="${f.dataset.t}"]` : (f.dataset.id ? `[data-id="${CSS.escape(f.dataset.id)}"]` : ''));
+            const sel = f && (f.id ? `#${CSS.escape(f.id)}` : f.dataset.t ? `[data-t="${f.dataset.t}"]` : (f.dataset.id ? `[data-id="${CSS.escape(f.dataset.id)}"]` : ''));
             openDetail(det.dataset.id, null, true);
             const again = sel && det.querySelector(sel);
             if (again) again.focus({ preventScroll: true });
