@@ -52,6 +52,13 @@ export const navProblem = (page) => page.evaluate(() => {
         if (!top || !(e === top || e.contains(top))) return `the nav is covered (${name} is under ${top ? `<${top.tagName.toLowerCase()}${top.id ? ` id="${top.id}"` : ''} class="${top.getAttribute('class') || ''}">` : 'nothing'})`;
         if (e.disabled || e.closest('[inert]')) return `the nav can't be pressed (${name} is inert)`;
     }
+    // One logo and one Home on top (AA-264): nothing in the row right under the menu repeats them. An Español page's own
+    // name goes back to /espanol/, which is not this.
+    const line = shell.getBoundingClientRect().bottom;
+    for (const e of document.querySelectorAll('a[href="/"], a[href="/dashboard/"], img[src*="/assets/brand/"], [aria-label="Home"]')) {
+        const r = e.getBoundingClientRect();
+        if (!e.closest('.ab-bar, .ab-foot') && r.width && r.bottom > line && r.top < line + 48 && e.checkVisibility({ visibilityProperty: true })) return `the row under the menu has its own ${e.matches('img') ? 'logo' : 'Home link'} (${e.outerHTML.slice(0, 90)})`;
+    }
     return '';
 });
 
@@ -59,12 +66,14 @@ export const navProblem = (page) => page.evaluate(() => {
    lit) or with a reduced-motion rule. Two pages at one size must give the same answer (tests/nav-walk.test.mjs). */
 export const barLook = (page) => page.evaluate(async () => {
     const out = {}, seen = {}, bar = document.querySelector('.ab-bar');
+    bar.querySelectorAll('*').forEach((e) => e.style.setProperty('transition', 'none', 'important'));   // read where a style lands, not its way there
     bar.querySelectorAll('[aria-current]').forEach((e) => e.removeAttribute('aria-current'));
     if (document.activeElement && bar.contains(document.activeElement)) document.activeElement.blur();
-    await new Promise((r) => setTimeout(r, 60));   // a page's reduced-motion rule can leave a 0.01ms transition
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (const e of [bar, ...bar.querySelectorAll('*:not(svg *)')]) {
         const name = (e.className.baseVal === undefined ? e.className : 'svg') || e.tagName.toLowerCase(), key = `${name} ${(seen[name] = (seen[name] || 0) + 1)}`, cs = getComputedStyle(e), o = {};
         for (const p of cs) if (!/^(transition|animation|scroll-|--|perspective-origin|transform-origin|(max-|min-)?(block|inline)-size)/.test(p)) o[p] = cs.getPropertyValue(p);
+        for (const p of ['min-width', 'min-height']) if (o[p] === 'auto') o[p] = '0px';   // the same thing, said by a flex parent
         out[key] = o;
     }
     return out;

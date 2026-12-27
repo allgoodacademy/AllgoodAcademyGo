@@ -70,6 +70,8 @@ const ACTIVITY_PAGES = [
 ];
 // slug: what the page is. tab: the tab it belongs to, when its address or its registry row doesn't say
 // (tabOf, below). activity: a lesson, so the slim bar that never leaves. footer: the slim footer too.
+// row: the shared row 2 (nav/lesson-bar.js). Every new lesson has it; the ones that don't are listed in
+// tests/page-top.test.mjs, and that list only gets shorter.
 const PAGES = [
     // Site pages: the bar sticks to the top as you scroll.
     { file: 'public/about/index.html', slug: 'about', footer: true },

@@ -592,7 +592,7 @@
     {
       "id": "ddc",
       "name": "Digital Decisions Challenge",
-      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:38c8bdd6cb35"},
+      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:19a28161cb61"},
       "telemetryModule": "digital-decisions",
       "launchNames": ["Digital Decisions"],
       "topics": [
@@ -653,7 +653,7 @@
     {
       "id": "social-intelligence",
       "name": "Social Intelligence",
-      "shareCopy": {"what": "you'll see how one group chat moment lands on different people.", "lookFor": "who a message reaches, not just who it's for.", "shareQuestion": "What is a good way to fix a problem with a friend?", "reviewedFor": "sha256:76867e17f25f"},
+      "shareCopy": {"what": "you'll see how one group chat moment lands on different people.", "lookFor": "who a message reaches, not just who it's for.", "shareQuestion": "What is a good way to fix a problem with a friend?", "reviewedFor": "sha256:9d9d47afda9c"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -734,7 +734,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:d6537f8a655c"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:19ceab2da95a"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -803,7 +803,7 @@
     {
       "id": "digital-citizenship",
       "name": "Digital Citizenship",
-      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:75bc492ce8de"},
+      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:210f4b9a879e"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -881,7 +881,7 @@
     {
       "id": "professional-brand",
       "name": "Professional Brand",
-      "shareCopy": {"what": "you'll see what turns up when someone looks you up.", "lookFor": "who can see a post besides the people you sent it to.", "shareQuestion": "What would you want someone to find if they looked you up?", "reviewedFor": "sha256:e72a848a3ed8"},
+      "shareCopy": {"what": "you'll see what turns up when someone looks you up.", "lookFor": "who can see a post besides the people you sent it to.", "shareQuestion": "What would you want someone to find if they looked you up?", "reviewedFor": "sha256:fbd50226a403"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -942,7 +942,7 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
-      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:0a43185920a9"},
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:e44d49d5bfc3"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1040,7 +1040,7 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
-      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:528fa6392fa3"},
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:eaadd1040c41"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1099,7 +1099,7 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
-      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:d24072276b8f"},
+      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:4c7ef52b24ed"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1154,7 +1154,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:569ce2b304d3"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:e81e290b76af"},
       "topics": [
         { "id": "money", "name": "Money as a Skill" },
         { "id": "conflict", "name": "Conflict Has a Winner" },
@@ -1211,7 +1211,7 @@
     {
       "id": "ten-voices-one-source",
       "name": "Ten Voices, One Source",
-      "shareCopy": {"what": "you'll trace a claim that many people repeat back to where it started.", "lookFor": "how many sources there really are.", "shareQuestion": "Why can ten posts still be just one source?", "reviewedFor": "sha256:b5087e882aab"},
+      "shareCopy": {"what": "you'll trace a claim that many people repeat back to where it started.", "lookFor": "how many sources there really are.", "shareQuestion": "Why can ten posts still be just one source?", "reviewedFor": "sha256:141b962cad0f"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1251,7 +1251,7 @@
     {
       "id": "the-question-decides-the-answer",
       "name": "The Question Decides the Answer",
-      "shareCopy": {"what": "you'll ask the same question two ways and compare what comes back.", "lookFor": "words in a question that push toward one answer.", "shareQuestion": "How can the way you ask change the answer you get?", "reviewedFor": "sha256:786d838b9579"},
+      "shareCopy": {"what": "you'll ask the same question two ways and compare what comes back.", "lookFor": "words in a question that push toward one answer.", "shareQuestion": "How can the way you ask change the answer you get?", "reviewedFor": "sha256:ba1db4f9d971"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1291,7 +1291,7 @@
     {
       "id": "where-you-say-it",
       "name": "Where You Say It",
-      "shareCopy": {"what": "you'll say the same thing in four places and see how it lands.", "lookFor": "who really needs to hear it.", "shareQuestion": "Where is the best place to raise a problem, and why?", "reviewedFor": "sha256:d5e236870bfb"},
+      "shareCopy": {"what": "you'll say the same thing in four places and see how it lands.", "lookFor": "who really needs to hear it.", "shareQuestion": "Where is the best place to raise a problem, and why?", "reviewedFor": "sha256:7357ca98fe47"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1331,7 +1331,7 @@
     {
       "id": "the-cost-of-later",
       "name": "The Cost of Later",
-      "shareCopy": {"what": "you'll plan a project and see what waiting costs.", "lookFor": "when your choices start to run out.", "shareQuestion": "What is one thing you could start today instead of later?", "reviewedFor": "sha256:a9ea8eaf2ff5"},
+      "shareCopy": {"what": "you'll plan a project and see what waiting costs.", "lookFor": "when your choices start to run out.", "shareQuestion": "What is one thing you could start today instead of later?", "reviewedFor": "sha256:bd579bfd8a21"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1371,7 +1371,7 @@
     {
       "id": "rtt-challenge",
       "name": "Room to Think Challenge",
-      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:70946d8ac593"},
+      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:a6b9dc7bd3a4"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
@@ -1666,7 +1666,7 @@
     {
       "id": "start-it",
       "name": "Start It, Plan It, Finish It",
-      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:48d23815658f"},
+      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:2973917b10d0"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",
@@ -1709,7 +1709,7 @@
     {
       "id": "make-the-call",
       "name": "Make the Call",
-      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:3aa2512627a0"},
+      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:fe9d702b7d0f"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",

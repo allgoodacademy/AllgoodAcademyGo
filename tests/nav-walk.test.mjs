@@ -16,11 +16,12 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { serve, student, navProblem, barLook, stroll } from './helpers/nav-walk.mjs';
 
 const require = createRequire(import.meta.url);
 const { PAGES, renderNav } = require('../nav/nav.js');
+const { renderRow } = require('../nav/lesson-bar.js');
 const MODULES = require('../public/data/modules-registry.json').modules;
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { chromium = null; }
@@ -29,6 +30,8 @@ const skip = chromium ? false : 'Playwright with Chromium is not installed';
 const SIZES = [{ width: 1366, height: 650 }, { width: 1024, height: 768 }, { width: 1000, height: 560 }, { width: 390, height: 844 }];
 const MAX_HEIGHT = { '1366x650': 48, '1024x768': 57, '1000x560': 56, '390x844': 62 };   // what a lesson gave the old bar at its slimmest
 const SCREENS = 3;   // the start control, then two more screens in
+const AXE = (() => { try { return readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { return ''; } })();
+const [part, parts] = (process.env.NAV_PART || '1/1').split('/').map(Number);   // CI splits the pages: NAV_PART=2/3
 const only = process.env.NAV_ONLY || '', SHOTS = process.env.NAV_SHOTS || '';
 const urlOf = (p) => (p.slug === 'dashboard' ? '/' : `/${p.file.replace(/^public\//, '').replace(/index\.html$/, '')}`);
 
@@ -69,8 +72,54 @@ describe('the nav stays on every screen', { skip, concurrency: Math.max(2, Math.
     before(async () => { ({ srv, base } = await serve()); browser = await chromium.launch(); if (SHOTS) mkdirSync(SHOTS, { recursive: true }); });
     after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
-    for (const p of PAGES) {
+    // The shared row 2 (nav/lesson-bar.js) on a page of its own, driven as a lesson would drive it, and the rule that a made-up
+    // top fails: the same page with a Home link of its own, then with its own CSS on the menu.
+    const row = { name: 'A Made-Up Lesson With a Long Name', step: 'Case', sound: true, present: true, jump: true };
+    const lesson = (own = '') => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Made up</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/design-tokens.css"><link rel="stylesheet" href="/assets/css/fonts.css"></head><body style="margin:0">
+${renderNav({ slug: 'activity', activity: true, tab: 'sims' })}
+${own}${renderRow(row)}
+<main style="height:2000px"><h1>Hi</h1></main></body></html>`;
+    if (part === 1 && (!only || only === 'row')) for (const size of SIZES) test(`the shared row 2 at ${size.width}x${size.height}`, { timeout: 60000 }, async () => {
+        const { ctx, page } = await student(browser, base, size);
+        try {
+            let own = '';
+            await page.route(`${base}/__lesson`, (r) => r.fulfill({ contentType: 'text/html', body: lesson(own) }));
+            await page.goto(`${base}/__lesson`);
+            assert.equal(await page.locator('.lr-row button:visible').count(), 0, 'a button shows once the lesson says so');
+            await page.evaluate(() => { window.heard = []; LessonBar.progress(2, 7); LessonBar.sound(false, (on) => heard.push(['sound', on])); LessonBar.present(false, (on) => { heard.push(['present', on]); document.body.classList.toggle('present', on); });
+                LessonBar.jump([{ name: 'One' }, { name: 'Two', here: true }, { name: 'Three', open: false }], (i) => heard.push(['jump', i])); });
+            await page.waitForTimeout(500);
+            const box = await page.locator('.lr-row').boundingBox(), bar = await page.locator('.ab-bar').boundingBox();
+            assert.equal(box.y, bar.y + bar.height, 'right under the site menu'); assert.ok(box.x === 0 && box.width >= size.width - 16 && box.height <= 64, JSON.stringify(box));
+            for (const b of await page.locator('.lr-row button:visible').all()) { const r = await b.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44 && r.x + r.width <= size.width, JSON.stringify(r)); }
+            assert.match(await page.locator('.lr-step').innerText(), /Case\s*2 \/ 7/);
+            await page.locator('.lr-sound').focus(); await page.keyboard.press('Enter'); assert.equal(await page.getAttribute('.lr-sound', 'aria-pressed'), 'true');
+            await page.locator('.lr-jump').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Tab');
+            assert.equal(await page.evaluate(() => document.activeElement.textContent), 'One');
+            await page.keyboard.press('Escape'); assert.ok(await page.locator('.lr-list').isHidden()); assert.ok(await page.evaluate(() => document.activeElement.matches('.lr-jump')), 'Escape goes back to the button');
+            await page.click('.lr-jump'); assert.ok(await page.locator('.lr-list button', { hasText: 'Three' }).isDisabled());
+            if (AXE) for (const open of [true, false]) { if (!open) await page.keyboard.press('Escape');
+                await page.evaluate(AXE); const found = await page.evaluate(() => axe.run('.lr-row', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })); assert.deepEqual(found.violations.map((v) => `${v.id}: ${v.nodes[0].html}`), []); }
+            if (SHOTS) await page.screenshot({ path: `${SHOTS}/_row${size.width}.png` });
+            await page.click('.lr-jump').catch(() => {}); await page.locator('.lr-list button', { hasText: 'One' }).click();
+            await page.evaluate(() => window.scrollTo(0, 900)); assert.equal((await page.locator('.lr-row').boundingBox()).y, bar.height, 'it stays as you scroll');
+            await page.click('.lr-present'); assert.ok(await page.locator('.ab-bar').isHidden(), 'Present puts the site menu away'); await page.waitForTimeout(100);
+            assert.equal((await page.locator('.lr-row').boundingBox()).y, 0, 'and the row takes its place, so Present can be turned off');
+            await page.click('.lr-present'); assert.ok(await page.locator('.ab-bar').isVisible());
+            assert.deepEqual(await page.evaluate(() => heard), [['sound', true], ['jump', 0], ['present', true], ['present', false]]);
+            assert.equal(await navProblem(page), '');
+            own = '<a href="/" style="display:block;padding:20px">Home</a>'; await page.goto(`${base}/__lesson`);
+            assert.match(await navProblem(page), /its own Home link/);
+            own = '<style>div{letter-spacing:2px}nav{display:none}</style>'; await page.goto(`${base}/__lesson`); await page.waitForTimeout(200);
+            assert.equal(await navProblem(page), '', "a page's plain rules can't reach the menu");
+            own = '<style>html body .ab-bar.ab-bar a.ab-brand{letter-spacing:2px}</style>'; await page.goto(`${base}/__lesson`); await page.waitForTimeout(200);
+            assert.equal((await barLook(page))['ab-brand 1']['letter-spacing'], '2px', 'and one aimed at it shows in its look, which the walk compares');
+        } finally { await ctx.close(); }
+    });
+
+    for (const [i, p] of PAGES.entries()) {
         const url = urlOf(p);
+        if (i % parts !== part - 1) continue;
         if (NOT_WALKED[url] || !url.includes(only)) continue;
         const play = p.activity && !CANNOT_PLAY[url];
         for (const size of SIZES) {

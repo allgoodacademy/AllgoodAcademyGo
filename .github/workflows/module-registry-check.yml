@@ -56,6 +56,8 @@ jobs:
       - run: node scripts/stamp-asset-versions.js --check
       - run: node --test tests/asset-versions.test.mjs
       - run: node scripts/build-nav.js --check
+      # AA-264: one site menu, one logo and one Home on every page, and the shared row 2 on a new lesson.
+      - run: node --test tests/page-top.test.mjs tests/app-bar.test.mjs
       - run: node scripts/build-how-i-build.js --check
       - run: node --test tests/how-i-build.test.mjs
       - run: node scripts/build-founder.js --check
