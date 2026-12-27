@@ -58,13 +58,8 @@ function parseStandard(text) {
 }
 const skillIdsOf = (m) => [...new Set(Object.values(m.items || {}).flatMap((it) => it.skills || []))];
 const itemStandards = (m) => [...new Set(skillIdsOf(m).flatMap((s) => SKILLS[s].standards || []))].sort();
-// The codes a registry row's skillTags claim, in skills.json's words ("2b" is ISTE 1.2.b).
-function taggedStandards(m) {
-    return (m.skillTags || []).filter((t) => t.framework !== 'internal').map((t) => {
-        const fw = t.framework.toUpperCase();
-        return `${fw} ${fw === 'ISTE' && /^\d[a-z]$/.test(t.code) ? `1.${t.code[0]}.${t.code[1]}` : t.code}`;
-    });
-}
+// The codes a registry row's skillTags claim, in skills.json's words.
+const taggedStandards = (m) => (m.skillTags || []).filter((t) => t.framework !== 'internal').map((t) => `${t.framework.toUpperCase()} ${t.code}`);
 // Do our own files agree about this module? '' when they do, otherwise what differs.
 function disagreement(m) {
     const items = itemStandards(m);

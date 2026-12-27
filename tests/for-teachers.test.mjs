@@ -99,6 +99,18 @@ test('the standards page is the data: each lesson once, with its codes, or in a 
     assert.doesNotMatch(plain(html), /(every|all) lessons? (is|are|meet)/i);
 });
 
+// AA-261: four labs once carried ISTE 2b and 2c in their 2016 sense, which the current standards give to something else.
+test('every ISTE code a registry row claims is a current one, and one of its items teaches it', () => {
+    for (const m of REG) {
+        const claims = (m.skillTags || []).filter((t) => t.framework.toUpperCase() === 'ISTE').map((t) => t.code);
+        const taught = new Set(Object.values(m.items || {}).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []));
+        for (const c of claims) {
+            assert.match(c, /^1\.[1-7]\.[a-d]$/, `${m.id}: write ISTE "${c}" in the current form, 1.x.y (iste.org/standards/students)`);
+            assert.ok(taught.has(`ISTE ${c}`), `${m.id}: the registry claims ISTE ${c}, but no item's skill carries it. Fix the tag, or the skill in skills.json`);
+        }
+    }
+});
+
 test("what's new: the three launch entries, newest first; links work", () => {
     assert.equal(WHATS_NEW[0].title, 'A free lesson plan for What Did You Just Tell It?');
     for (const n of WHATS_NEW) { assert.ok(n.title && n.text); if (n.href) assert.ok(has(`public${n.href}index.html`), n.href); }

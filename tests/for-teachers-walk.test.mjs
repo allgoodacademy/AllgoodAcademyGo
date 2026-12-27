@@ -220,7 +220,9 @@ test('the bar fits at every width from 390 to 1440, for each reader', O, async (
         await page.goto(`${base}/for-teachers/standards/`); await page.evaluate(() => document.fonts.ready);
         for (let w = 390; w <= 1440; w += 15) {
             await page.setViewportSize({ width: w, height: 800 });
+            // Less motion makes every style change a 0.01ms transition (design-tokens.css), so measure once those are done.
             await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            await page.waitForFunction(() => !document.getAnimations().length, null, { timeout: 5000 });
             const bad = await page.evaluate(() => {
                 const v = [...document.querySelectorAll('.ab a,.ab button')].filter((e) => e.offsetWidth), out = [], box = (e) => { const r = document.createRange(); const s = e.querySelector('.s'); r.selectNodeContents(s && getComputedStyle(s).display !== 'none' ? s : e.querySelector('.l') || e); const t = r.getBoundingClientRect(); return e.matches('.ab-brand') && innerWidth <= 420 ? e.getBoundingClientRect() : t; };
                 v.forEach((a, i) => { const r = a.getBoundingClientRect(); if (r.left < -0.5 || r.right > innerWidth + 0.5) out.push(`${a.textContent.trim()} is off the screen`); v.slice(i + 1).forEach((b) => { const q = box(a), t = box(b); if (q.left < t.right - 1 && t.left < q.right - 1 && q.top < t.bottom - 1 && t.top < q.bottom - 1) out.push(`${a.textContent.trim()} / ${b.textContent.trim()}`); }); });
