@@ -7,6 +7,7 @@
 //   on or off       Insider switches a lesson off: its link, search, the path and mixed practice follow; then back on.
 //   whose progress  two students on one device; a teacher's look around saves nothing; a failed read never overwrites.
 //   other ways      keyboard only (open, flag, close, answer, go on), axe on each kind of screen, 200% zoom, the paper sheet.
+//   the row         Jodi's Schoolhouse on Home and Labs (AA-237): a guest, a student with progress, a teacher; search; keys; zoom.
 //   a teacher       Mission Control names the levels, with no quick check and no empty box.
 // Every lesson and every practice set, right and wrong, at three sizes: tests/math-with-jodi-sweep.test.mjs.
 // LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
@@ -154,7 +155,61 @@ test('a teacher: Mission Control names the levels, with no quick check and no em
     await go(s.page, '#place-practice'); await known(s.page); await player(s.page).set(); await until(async () => state(await record(s.uid)).done, 'saved'); await s.page.waitForTimeout(1000); await s.ctx.close();
     const t = T.page; await t.goto(`${base}/#home`); await t.reload(); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID); await t.waitForSelector('[data-levels]', { timeout: 20000 }); const says = (await t.innerText('[data-levels]')).replace(/\s+/g, ' ');
     assert.match(says, /lessons the student practiced to the end/); assert.match(says, /1 of 10/); assert.doesNotMatch(says, /quick check/i); assert.doesNotMatch(await t.innerText('main'), /Present mode|Worth five minutes/i); assert.equal(await t.locator('h3', { hasText: 'Predictions' }).count(), 0); assert.equal(await t.locator('[data-level-skills]').count(), 0); await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'mission-control');
+    await t.goto('about:blank'); await t.goto(`${base}/#reports`); await t.locator('#rtab-schoolhouse').click(); await t.waitForFunction(() => /Math with Jodi/.test((document.querySelector('#rpanel') || {}).innerText || '')); await axe(t, 'its Reports tab');
     assert.deepEqual(T.errors, []); await T.ctx.close();
+});
+
+// JODI'S SCHOOLHOUSE (AA-237): one card, right after the first row, never twice in a row nor in another one, nothing cut off.
+const TOPICS = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/data/math-with-jodi.json', import.meta.url), 'utf8')).levels.map((l) => l.topic);
+const SIZE = [[1366, 650], [390, 844], [683, 325], [768, 900]];   // 683 wide is a 1366 laptop at 200% zoom
+const theRow = (page, view) => page.evaluate((v) => {
+    const root = document.querySelector(`.sc-view[data-v="${v}"]`), rows = [...root.querySelectorAll('.sc-shelf')], at = rows.findIndex((r) => r.querySelector('h2').textContent === "Jodi's Schoolhouse"), r = rows[at], c = r.querySelector('.sc-core');
+    const box = c.getBoundingClientRect(), cut = [...c.querySelectorAll('a.sc-lv, b, small, h3, .sc-btn')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < box.left || b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.right > innerWidth || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.trim());
+    const small = [...c.querySelectorAll('a.sc-lv, .sc-btn')].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim());
+    return { at, before: at ? rows[at - 1].querySelector('h2').textContent : '', cards: r.querySelectorAll('.sc-core').length, topics: [...c.querySelectorAll('.sc-lv b')].map((b) => b.textContent), hrefs: [...c.querySelectorAll('.sc-lv')].map((a) => a.getAttribute('href')), kind: c.querySelector('.sc-kind').textContent,
+        says: c.innerText.replace(/\s+/g, ' '), cut, small, elsewhere: rows.filter((x) => x !== r && x.querySelector('[data-id="math-with-jodi"]')).map((x) => x.querySelector('h2').textContent) };
+}, view);
+const home = async (page, hash = '#home') => { await page.goto('about:blank'); await page.goto(`${base}/${hash}`); await page.waitForFunction(() => window.agDash && window.agDash.settled && document.querySelector('.sc-core'), null, { timeout: 30000 }); await page.waitForTimeout(600); };
+async function rowAt(page, who, { before, elsewhere = [] }) {
+    for (const [w, h] of SIZE) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const view of ['home', 'labs']) {
+            await home(page, `#${view}`); if (view === 'home') await page.waitForFunction((b) => [...document.querySelectorAll('#sc-home-rows .sc-shelf h2')].some((h) => h.textContent === b), before, { timeout: 30000 }); const r = await theRow(page, view), at = `${who} ${view} ${w}`;
+            assert.deepEqual([r.cards, r.kind, r.topics, r.cut, r.small], [1, 'Math', TOPICS, [], []], at); assert.equal(r.hrefs[1], `${PAGE}?level=barn-workshop`);
+            if (view === 'home') { assert.equal(r.before, before, at); assert.deepEqual(r.elsewhere, elsewhere, at); } else { assert.equal(r.at, 0, at); assert.deepEqual(r.elsewhere, [], at); }
+            if (w === 1366 || w === 390) { const later = page.locator('#save-modal [data-a="close"]').first(); if (await later.isVisible()) await later.click(); await axe(page, at); await page.evaluate((v) => document.querySelector(`.sc-view[data-v="${v}"] .sc-core`).scrollIntoView({ block: 'center' }), view); await shot(page, `row-${who}-${view}-${w}`); }
+        }
+    }
+    await page.setViewportSize(LAPTOP);
+}
+test('the row, a guest: after Up next, a level opens at that level, by keyboard too, and search finds it', { timeout: 240000 }, async () => {
+    const g = await guest(), p = g.page; await rowAt(p, 'guest', { before: 'Up next' });
+    await home(p); const r = await theRow(p, 'home'); assert.match(r.says, /10 lessons/); assert.doesNotMatch(r.says, /practiced|Assign/);
+    await p.focus('#sc-core-home-math-with-jodi'); await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.id), 'sc-core-home-math-with-jodi-more');
+    await p.keyboard.press('Enter'); await p.waitForSelector('#sc-detail[open]'); assert.match(await p.innerText('#sc-detail'), /Math with Jodi/); await p.keyboard.press('Escape'); await p.waitForFunction(() => document.activeElement.id === 'sc-core-home-math-with-jodi-more'); await p.waitForTimeout(300);   // the dialog's own close event gives the focus back a moment later
+    await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.id), 'sc-core-home-math-with-jodi-2');
+    await p.keyboard.press('Enter'); await p.waitForURL('**/jsh/math-with-jodi/?level=barn-workshop'); await p.waitForFunction(() => window.MathJodi); assert.match(await p.innerText('body'), /The Barn Workshop/);
+    await home(p); await p.locator('.sc-view[data-v="home"] .sc-core h3 a').click({ position: { x: 5, y: 5 } }); await p.waitForURL((u) => u.pathname === PAGE && !u.search);
+    await home(p); await p.locator('.sc-shelf', { has: p.locator('#sc-core-home-h') }).locator('a.all').click(); await p.waitForFunction(() => { const h = document.querySelector('#sc-core-labs-h'); return h && h.checkVisibility() && h.getBoundingClientRect().top < innerHeight; });
+    for (const q of ['math', 'fractions', 'percent']) { await home(p); await p.locator('#sc-srch input').fill(q); await p.waitForFunction(() => /Math with Jodi/.test(document.querySelector('#sc-srch').innerText), null, { timeout: 10000 }).catch(() => assert.fail(`search: ${q}`)); }
+    assert.deepEqual(g.errors, []); await g.ctx.close();
+});
+test('the row, a student: what they practiced in each level, assigned or not', { timeout: 240000 }, async () => {
+    const code = await room('R'), s = await member(code, LAPTOP), p = s.page;
+    await D(`users/${s.uid}/module_progress/${ID}`).set({ completed: true, step: 2, stepsTotal: 2, state: JSON.stringify({ done: { 1: '3 of 10', 2: '1 of 8' } }), lastUpdated: new Date() });
+    await rowAt(p, 'student', { before: 'Up next' }); const n = TOPICS.length && (await theRow(p, 'home')).says;
+    assert.match(n, /4 of 73 lessons practiced/); assert.match(n, /3 of 10 practiced/);
+    await D(`classrooms/${code}`).set({ assignedSims: [ID] }, { merge: true }); await home(p); assert.deepEqual((await theRow(p, 'home')).elsewhere, ['Up next'], 'assigned: in Up next once, and its own row');
+    assert.deepEqual(s.errors, []); await s.ctx.close();
+});
+test('the row, a teacher: after what is assigned, Assign from the card, a preview too', { timeout: 240000 }, async () => {
+    const code = `MJT${RUN}`, T = await teacher('mjrow', [code]), t = T.page; await t.goto(`${base}/#home`); await t.reload();
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready && document.querySelector('#sc-core-home-math-with-jodi-assign'), null, { timeout: 30000 });
+    await rowAt(t, 'teacher', { before: await t.evaluate(() => [...document.querySelectorAll('#sc-home-rows .sc-shelf h2')].map((h) => h.textContent).find((x) => /^Assigned to/.test(x))) });
+    await home(t); await t.waitForSelector('#sc-core-home-math-with-jodi-assign'); await t.click('#sc-core-home-math-with-jodi-assign'); await t.waitForSelector('#sc-assign[open], dialog.sc-sheet[open]'); assert.match(await t.innerText('dialog.sc-sheet[open]'), /Math/); assert.doesNotMatch(await t.innerText('dialog.sc-sheet[open]'), /Skills Lab/); await shot(t, 'row-assign');
+    await t.locator('dialog.sc-sheet[open] .sc-btn.go').first().click(); await until(async () => ((await D(`classrooms/${code}`).get()).data().assignedSims || []).includes(ID), 'assigned');
+    await t.waitForFunction(() => /Assigned/.test(document.querySelector('#sc-core-home-math-with-jodi-assign').innerText)); await shot(t, 'row-assigned'); assert.deepEqual(T.errors, []); await T.ctx.close();
+    const v = await device(LAPTOP, { role: 'teacher' }); await v.ctx.addInitScript(() => { try { localStorage.removeItem('ag_account'); } catch (e) { /* */ } }); await v.page.goto(`${base}/privacy/`); await home(v.page); assert.match((await theRow(v.page, 'home')).says, /Assign… \(make a class first\)/); assert.deepEqual(v.errors, []); await v.ctx.close();
 });
 
 // Side by side: each test has its own people, and the lesson the switch test turns off is in no other test.

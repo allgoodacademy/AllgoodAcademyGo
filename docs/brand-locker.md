@@ -390,7 +390,9 @@ Real photos are rare and purposeful: the orbit background (`assets/Backgrounds/o
 
 Each product line shares the brand core (orange action, teal structure, Gelasio + Atkinson Hyperlegible Next, pill buttons) but has its own world. The shared chassis is plumbing only: present mode, A–D votes, telemetry, accessibility, filter-safe loading. **The look, layout and metaphor are new for every simulation.**
 
-## Jodi's Schoolhouse (GoodBlocks / Labs)
+## Jodi's Schoolhouse (core subjects) and Labs
+
+Since AA-237 the name "Jodi's Schoolhouse" on a screen means core subjects (Math with Jodi first). The lab packs are called Labs. Jodi teaches both, and both keep this look.
 
 - **Feels like:** a cozy classroom after the bell.
 - **Surfaces:** `schoolhouse-cream` sidebar and bubbles, `jodi-frame` behind her portrait, `brand-light` page.

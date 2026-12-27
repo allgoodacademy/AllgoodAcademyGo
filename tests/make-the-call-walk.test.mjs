@@ -182,7 +182,7 @@ for (const [w, h] of [[1366, 650], [390, 780]]) {
         if (!((await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data().assignedSims || []).includes('make-the-call')) await assign(t);
         await dashboard(page);
         const row = await tile(page);
-        assert.deepEqual(row.ids, ['start-it', 'make-the-call', 'math-with-jodi'], 'second on the Skills Labs shelf');
+        assert.deepEqual(row.ids, ['start-it', 'make-the-call'], 'second on the Skills Labs shelf');
         assert.equal(row.before, 'AI Decisions', 'the shelf comes right after the Lab Packs');
         assert.ok(!row.sims.includes('make-the-call'), 'not among the Simulations');
         await showRow(page, `${w}-row-new`);

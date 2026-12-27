@@ -37,6 +37,9 @@ function lists(dash) {
     return {
         labs: `<h1>Labs</h1>
 <p>Short labs with Jodi. Real choices, real consequences.</p>
+<h2>Jodi's Schoolhouse</h2>
+<p>Core subjects, one skill at a time</p>
+${list(sims.filter((s) => s.shelf === 'schoolhouse'))}
 ${packs.map((p) => `<h2><a href="${esc(p.hub)}">${esc(p.name)}</a></h2>
 <p>${esc(p.tagline)}</p>
 ${list([...live.filter((m) => m.pack === p.id && m.type === 'lab'), ...challenges.filter((m) => m.pack === p.id)])}`).join('\n')}

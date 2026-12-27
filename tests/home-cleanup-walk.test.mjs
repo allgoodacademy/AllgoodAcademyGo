@@ -85,7 +85,9 @@ for (const id of ['s-new', 's-return', 't-preview']) {
                 line: parseFloat(getComputedStyle(r.querySelector('.sc-cap .t')).lineHeight),
                 heights: [...r.children].map((c) => c.querySelector('.sc-cap').getBoundingClientRect().bottom - c.getBoundingClientRect().top),
             })));
-            if (id !== 't-preview') assert.ok(rows.some((r) => /^(New on|Up next)/.test(r.title)), `${where}: Up next (a student) or New on Allgood Academy (a teacher) is a mixed row`);
+            // A Lab Pack's row is always mixed (Labs and a Challenge). Up next is mixed only while its new lessons are of two kinds, which
+            // changes with the date (AA-237), so its cards are measured whenever it is and it isn't asked to be.
+            assert.ok(rows.length > 0, `${where}: Home has a row of mixed kinds`);
             for (const r of rows) {
                 const gap = Math.max(...r.heights) - Math.min(...r.heights);
                 assert.ok(gap <= r.line + 1, `${where}: "${r.title}" has a card ${Math.round(gap)}px taller than its neighbours`);

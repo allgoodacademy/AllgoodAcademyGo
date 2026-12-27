@@ -1007,9 +1007,19 @@ try {
   }
   // `shelf` (AA-166): a sim that shows on a shelf of its own instead of the Simulations surfaces.
   for (const m of REGISTRY.filter((x) => x.shelf !== undefined)) {
-    if (!['skills-labs', 'your-move'].includes(m.shelf)) fail(`registry: "${m.id}" shelf ${JSON.stringify(m.shelf)} is not a shelf ("skills-labs" or "your-move")`);
+    if (!['skills-labs', 'your-move', 'schoolhouse'].includes(m.shelf)) fail(`registry: "${m.id}" shelf ${JSON.stringify(m.shelf)} is not a shelf ("skills-labs", "your-move" or "schoolhouse")`);
     if (m.type !== 'sim') fail(`registry: "${m.id}" has a \`shelf\` but is type "${m.type}"; only a sim may carry one`);
     if (m.shelf === 'skills-labs' && m.url && !m.retired && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: the Skills Labs section has no card for "${m.id}" (${m.url})`);
+    // Jodi's Schoolhouse (AA-237): a core subject says its subject, and its levels' topics come from its own file.
+    if (m.shelf === 'schoolhouse') {
+      if (!m.subject) fail(`registry: "${m.id}" is in Jodi's Schoolhouse, so it needs a \`subject\` (its label: "Math")`);
+      const core = (/const CORE_SUBJECTS = \[([^\]]*)\]/.exec(read('public/dashboard/index.html')) || [])[1] || '';
+      if (!core.includes(`'${m.id}'`)) fail(`public/dashboard/index.html: CORE_SUBJECTS does not list "${m.id}", so its card has no topics`);
+      let topics = [];
+      try { topics = JSON.parse(read(`public/data/${m.id}.json`)).levels; } catch (e) { fail(`public/data/${m.id}.json: missing or unreadable; "${m.id}" gets its levels' topics from it`); }
+      for (const l of m.levels || []) if (!(topics.find((t) => String(t.n) === l.key) || {}).topic) fail(`public/data/${m.id}.json: level ${l.key} has no \`topic\``);
+      if (m.url && !m.retired && !m.hidden && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: Jodi's Schoolhouse has no link to "${m.id}" (${m.url})`);
+    } else if (m.subject !== undefined) fail(`registry: "${m.id}" has a \`subject\`, which only a "schoolhouse" row carries`);
   }
   // Every simulation the site lists must be assignable.
   for (const row of simsList) {

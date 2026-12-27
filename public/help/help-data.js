@@ -221,7 +221,7 @@ export const ARTICLES = [
         id: 'skills-labs', who: 'teacher', group: 'Your class', read: '20-second read',
         title: 'What a Skills Lab is, and how to use one',
         steps: [
-            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level (our estimate). **Math with Jodi** is there too, and has its own article.',
+            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level (our estimate).',
             'Find them on **Home**, in the **Skills Labs** row, or in **Labs**. Press **Assign…** like anything else.',
             'Students practice in one story, then try a new story on their own. Finished levels and badges are there when they come back.',
             'To see results, open **Class**, then **Reports**, then **Skills Labs**. It shows how many got each part right on the first try, on their own.',
@@ -233,15 +233,16 @@ export const ARTICLES = [
         id: 'math-with-jodi', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Find one math skill with Math with Jodi',
         steps: [
-            'Open **Math with Jodi** from **Labs**. Type a skill in the search box, like factors or percent, and open the lesson. Nothing is locked.',
+            'On **Home** or in **Labs**, find **Jodi\'s Schoolhouse**, our row for core subjects. Press **Math with Jodi**, or go straight to a level like Fractions.',
+            'Type a skill in the search box, like factors or percent, and open the lesson. Nothing is locked.',
             'To send that one lesson to a student, press **Copy the link to this lesson** and paste it wherever your class gets its work. No sign-in is needed.',
             'To teach the whole class, press **Teach it together**. It runs on the board with raised hands. We think it takes about 10 minutes.',
             'For paper, press **Paper sheet**, then **Download this sheet**. The answer key prints with it.',
             'In Level 1, Jodi says her part of the lesson out loud. Press the speaker at the top to turn her voice off or on. Her words are always on the screen.',
             'See something wrong? Press the flag at the top of any question and pick what looks off. It sends us that exact question, with no name and nothing typed.',
         ],
-        tip: '**Assign…** gives the class all of Math with Jodi. In **Class**, then **Reports**, then **Skills Labs**, you see how many lessons each student practiced in each level.',
-        words: 'math jodi voice speaker sound listen read aloud practice skill fractions decimals percent ratios equations slope factors multiply divide integers geometry worksheet printable paper answer key one student stuck wrong question report flag link board whole class grade 3 4 5 6 7 8',
+        tip: '**Assign…** gives the class all of Math with Jodi. In **Class**, then **Reports**, then **Jodi\'s Schoolhouse**, you see how many lessons each student practiced in each level.',
+        words: 'math jodi schoolhouse core subject level voice speaker sound listen read aloud practice skill fractions decimals percent ratios equations slope factors multiply divide integers geometry worksheet printable paper answer key one student stuck wrong question report flag link board whole class grade 3 4 5 6 7 8',
     },
     {
         id: 'whole-computer', who: 'teacher', group: 'Your class', read: '30-second read',

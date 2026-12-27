@@ -33,6 +33,8 @@ A round in no key (its scenario untagged and its category untagged) counts nowhe
 
 ## Skills Labs (AA-166)
 
+(Math with Jodi is not one of them since AA-237: it is on the `schoolhouse` shelf, with no `items`.)
+
 A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page's item ids and give each its skills and level: `"l1-start": { "skills": ["sel.self.first-step"], "level": 1 }`. Start It, Plan It, Finish It feeds three: `sel.self.first-step`, `sel.self.order-and-time`, `sel.self.finish-check`, at Levels 1 and 2. Make the Call (AA-168) feeds three more at Level 1: `sel.decide.know-or-guess` (`l1-know`), `sel.decide.name-the-cost` (`l1-call`) and `sel.decide.change-course` (`l1-change`). `l1-call` is right only when the choice and its cost are both right; `l1-change` only when the new fact and the new plan are both right.
 
 - **What counts:** the student's first try at an **on-your-own** story (`sim_check`, `firstTry: true`), right or not. Practice answers (`sim_predict`) and replays never count.
