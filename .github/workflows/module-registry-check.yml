@@ -75,3 +75,6 @@ jobs:
       - run: node --test tests/policies.test.mjs tests/for-schools.test.mjs
       # AA-260: the old homepage is retired, and nothing links to it. (Its redirects are followed in cache-bust-walk.yml.)
       - run: node --test tests/retired-home.test.mjs
+      # The For teachers pages: words, guides, standards and the app bar (AA-261).
+      - run: node scripts/build-for-teachers.js --check
+      - run: node --test tests/for-teachers.test.mjs tests/app-bar.test.mjs tests/teacher-guides.test.mjs

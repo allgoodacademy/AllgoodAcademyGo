@@ -106,11 +106,15 @@ ${c.links.map(([label, href, attr]) => `        <a href="${esc(href)}"${attr ? `
 const FOOTER_BEGIN = '<!-- BEGIN GENERATED FOOTER -->';
 const FOOTER_END = '<!-- END GENERATED FOOTER -->';
 
-// The full generated region (markers included).
-function renderFooter() {
+const NOTE = `<!-- Generated from nav/footer.js by \`npm run build:nav\`. Do NOT hand-edit: the next
+     build overwrites it, and \`npm run check:nav\` fails CI when it drifts. -->`;
+
+// The full generated region (markers included). A page with the app bar (skin 'app') gets the
+// slim footer that goes with it (nav/app-bar.js).
+function renderFooter(page) {
+    if (page && page.skin === 'app') return `${FOOTER_BEGIN}\n${NOTE}\n${require('./app-bar.js').renderAppFooter()}\n${FOOTER_END}`;
     return `${FOOTER_BEGIN}
-<!-- Generated from nav/footer.js by \`npm run build:nav\`. Do NOT hand-edit: the next
-     build overwrites it, and \`npm run check:nav\` fails CI when it drifts. -->
+${NOTE}
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot">

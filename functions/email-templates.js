@@ -12,7 +12,7 @@
 const SITE = 'https://allgoodacademy.com';
 const LINKS = {
     dashboard: `${SITE}/dashboard/`,
-    guides: `${SITE}/dashboard/#guides`,
+    guides: `${SITE}/for-teachers/`,
     classView: `${SITE}/dashboard/#class`,
     join: `${SITE}/join`,
     digitalDecisions: `${SITE}/jsh/digital-decisions-lab/`,
@@ -66,7 +66,7 @@ function welcomeEmail({ firstName }) {
         + list(li(`${a(LINKS.digitalDecisions, 'Digital Decisions')}: the class makes the call on a real situation online, like a private text screenshotted into the group chat, then sees how it plays out.`)
             + li(`${a(LINKS.simulations, 'A science simulation')}, like getting rain to the valley.`)
             + li(`${a(LINKS.espanol, 'A Spanish story')}, where the class votes on each choice in Spanish.`))
-        + p(`Facilitator guides and lesson plans are in your teacher dashboard, under ${a(LINKS.guides, 'Teacher guides')}.`)
+        + p(`Facilitator guides and lesson plans are under ${a(LINKS.guides, 'For teachers')}.`)
         + signoff();
     const text = [
         `Hi ${name},`, '',
@@ -77,7 +77,7 @@ function welcomeEmail({ firstName }) {
         `· Digital Decisions: the class makes the call on a real situation online, like a private text screenshotted into the group chat, then sees how it plays out. (${LINKS.digitalDecisions})`,
         `· A science simulation, like getting rain to the valley. (${LINKS.simulations})`,
         `· A Spanish story, where the class votes on each choice in Spanish. (${LINKS.espanol})`, '',
-        `Facilitator guides and lesson plans are in your teacher dashboard, under Teacher guides. (${LINKS.guides})`, '',
+        `Facilitator guides and lesson plans are under For teachers. (${LINKS.guides})`, '',
         ...signoffText, '', '--',
         ADDRESS, "You're getting this because you created a teacher account.",
     ].join('\n');
@@ -97,14 +97,14 @@ function classCodeEmail({ firstName, code, className }) {
         + p(`Your class ${esc(cls)} is ready. Here's the code to put on the board:`)
         + `<p style="margin:4px 0 18px 0;${FONT}font-size:26px;line-height:1.3;font-weight:bold;letter-spacing:6px;color:#1f2933;">${esc(c)}</p>`
         + p(`Students go to ${a(LINKS.join, 'allgoodacademy.com/join')} and type it in, plus a nickname. That's it.`)
-        + p(`You'll see who joined and how far each student got in ${a(LINKS.dashboard, 'Mission Control')}. Facilitator guides and lesson plans are there too, under Teacher guides.`)
+        + p(`You'll see who joined and how far each student got in ${a(LINKS.dashboard, 'Mission Control')}. Facilitator guides and lesson plans are under ${a(LINKS.guides, 'For teachers')}.`)
         + signoff();
     const text = [
         `Hi ${name},`, '',
         `Your class ${cls} is ready. Here's the code to put on the board:`, '',
         `    ${c}`, '',
         "Students go to allgoodacademy.com/join and type it in, plus a nickname. That's it.", '',
-        `You'll see who joined and how far each student got in Mission Control (${LINKS.dashboard}). Facilitator guides and lesson plans are there too, under Teacher guides.`, '',
+        `You'll see who joined and how far each student got in Mission Control (${LINKS.dashboard}). Facilitator guides and lesson plans are under For teachers (${LINKS.guides}).`, '',
         ...signoffText, '', '--',
         ADDRESS, "You're getting this because you created a class on Allgood Academy.",
     ].join('\n');

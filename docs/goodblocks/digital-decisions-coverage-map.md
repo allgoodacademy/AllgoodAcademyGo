@@ -14,6 +14,18 @@
 
 **Privacy & Security CSTA re-map (AA-53, 2026-12-11).** The Privacy & Security standards table drops the 2017 CSTA codes 2-NI-05 and 2-IC-23 for the 2026 codes MS-SYS-SE-33, MS-DAT-IM-28 and MS-SOC-HU-43. Claims unchanged.
 
+**ISTE codes moved to the current standards (AA-261, 2026-12-27).** This map was written against the 2016 ISTE Standards for Students, and its Case tables keep that wording. The current standards (iste.org/standards/students, read 2026-12-27) reuse two of the old letters for something else, so the registry and `/for-teachers/standards/` now carry the current codes only:
+
+| 2016 code in this map | What it meant | Current code | In the registry now |
+|---|---|---|---|
+| 2a | Digital identity and reputation | 1.2.a Digital Footprint | Professional Brand |
+| 2b | Positive, safe, legal and ethical behavior | 1.2.b is now Online Interactions: empathetic, inclusive interactions, and contributing responsibly to a community | Social Intelligence, Digital Citizenship and Professional Brand keep it, because their items' skills carry 1.2.b in its new sense. **Privacy & Security drops it.** |
+| 2c | Intellectual property | 1.2.c is now Safeguard Well-being; crediting and reusing work is 1.6.b Original and Remixed Works | **Digital Citizenship and Professional Brand drop it.** Their credit-and-permission Cases are covered by 1.6.b on that item's skill. |
+| 2d | Digital privacy and security | 1.2.d Digital Privacy | Privacy & Security |
+| 3b | Evaluating information | 1.3.b Evaluate Information | Digital Citizenship |
+
+Digital Citizenship's row still shows 1.2.c, in its new sense: it comes from Case 6 (the lobby), where the student reports and blocks a hateful player, and the takeaway is to take a break and tell an adult. Curriculum & Learning Science made the call on the tags; William asked for the fix on 2026-12-26. Quote the current codes to a teacher, not the 2016 ones below.
+
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
 - **ISTE Standards for Students (2016)**, Standards 2 and 3 — *Digital Citizen* (2a–2d) and *Knowledge Constructor* (3b, evaluating accuracy, perspective, credibility and relevance of information). The For Teachers page now says "maps to ISTE Standards 2 and 3": four Digital Citizenship items (DC-1, DC-4, DC-5, DC-7 in the v2 Challenge bank) are 3b work, not 2-series work, and the claim has to cover them. The edition matters: ISTE renumbered in later revisions, so this document states which edition it means.

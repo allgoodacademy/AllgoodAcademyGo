@@ -135,7 +135,7 @@ test('the For teachers form still sends, never from the student session in that 
     await page.evaluate(() => window.AuthCore.startSession());
     const student = await uidOf(page);
     const before = (await messages()).length;
-    await page.goto(`${base}/for-teachers/`);
+    await page.goto(`${base}/for-teachers/#message`);
     await page.waitForSelector('.cf textarea');
     await page.waitForTimeout(2700);   // form-guard.js's minimum fill time
     await page.fill('.cf textarea', 'UAT-TEST: can we pilot this?');

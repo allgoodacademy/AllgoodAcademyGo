@@ -63,7 +63,7 @@ for (const page of PAGES) {
             problems.push(`${page.file} — more than one generated footer region.`);
             continue;
         }
-        next = next.slice(0, fs0) + renderFooter() + next.slice(fe0 + FOOTER_END.length);
+        next = next.slice(0, fs0) + renderFooter(page) + next.slice(fe0 + FOOTER_END.length);
     } else if (fs0 !== -1) {
         problems.push(`${page.file} — has a generated footer region but is not listed with footer: true in nav/nav.js.`);
         continue;
