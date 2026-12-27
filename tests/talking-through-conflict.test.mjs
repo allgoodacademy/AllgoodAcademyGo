@@ -34,7 +34,8 @@ test('the registry row: five levels, live, on its own stream, five votes with no
     assert.deepEqual([ROW.type, ROW.pack, ROW.classFormat, ROW.stream, ROW.eventPrefix, ROW.stepsTotal], ['sim', null, 'live', 'talk', 'sim', 5]);
     assert.deepEqual(ROW.levels.map((l) => [l.key, l.slug, l.name]), ['ask-first', 'called-a-name', 'speak-up', 'ask-for-it', 'take-feedback'].map((s, i) => [String(i + 1), s, LEVELS[i].title]));
     assert.deepEqual(ROW.liveStops, LEVELS.map((l) => ({ id: l.id, title: l.title, choices: ['line-1', 'line-2', 'line-3'], answer: null, words: Object.fromEntries(l.n.hi.r.map((r, i) => [`line-${i + 1}`, r[0]])), skill: null })));
-    assert.deepEqual([SIM.topic, SIM.grades, SIM.steps.length], ['Conflict resolution', 'Grades 6–10', 5]); assert.equal(SIM.minutes, 'About 5 min a level');   // the page adds "(our estimate)"
+    assert.deepEqual([SIM.subject, SIM.topic, SIM.grades, SIM.steps.length], ['Conflict resolution', undefined, 'Grades 6–10', 5]);   // no topic: it would repeat the subject on the lesson's card
+    assert.equal(SIM.minutes, 'About 5 min a level');   // the page adds "(our estimate)"
     assert.match(file('index.html'), /<title>Talking Through Conflict: A Simulation for Middle and High School<\/title>/);
 });
 test('what counts: six questions, first try; level 3 is never right or wrong', () => {
