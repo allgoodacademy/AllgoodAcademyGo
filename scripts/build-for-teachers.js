@@ -25,7 +25,7 @@ const { renderFooter } = require('../nav/footer.js');
 const json = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const REG = json('public/data/modules-registry.json').modules.filter((m) => !m.retired);
+const REG = json('public/data/modules-registry.json').modules.filter((m) => !m.retired && !m.hidden);   // a hidden lesson isn't out yet (AA-255, AA-262)
 const SKILLS = json('public/data/skills.json').skills;
 const SIMS = new Map(json('public/data/simulations.json').simulations.map((s) => [s.id, s]));
 const DATA = json('content/standards.json');

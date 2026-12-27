@@ -29,10 +29,12 @@
  *     ('ag:track', detail { name }); a success within 10 minutes of an article or tour
  *     about that job is recorded as help_success.
  */
-import { ARTICLES, GROUPS, ON_VIEW, POLICY_GROUP, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
+import { ARTICLES as ALL_ARTICLES, GROUPS, ON_VIEW, POLICY_GROUP, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
 import { point, stop as stopPoint, active as pointing } from '/help/pointer.js';
 import { eventMeta as searchEventMeta } from '/js/search-core.js';
 
+// An article about a lesson that waits for its launch (`waits`: its lesson id, AA-262) is written, and shown to nobody until the lesson opens.
+const ARTICLES = ALL_ARTICLES.filter((a) => !a.waits);
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 const PAGE = document.getElementById('agh-page');
 const MODE = PAGE ? 'page' : 'panel';

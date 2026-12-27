@@ -1,11 +1,12 @@
 {
   "_": "What /for-teachers/standards/ needs that no other file holds (AA-261). The codes themselves come from public/data/skills.json, through each module's items in modules-registry.json, and from public/data/simulations.json; scripts/build-for-teachers.js puts them together. Every module must land in exactly one place: a row, `casel`, `noneYet` or `held` (tests/for-teachers.test.mjs).",
   "casel": {
-    "_": "The Room to Think labs have no item tags, so their CASEL competencies are named here. Moved from the table the For teachers page carried until AA-261.",
+    "_": "The Room to Think labs have no item tags, so their CASEL competencies are named here. Your Move's are too (AA-262): it is tagged with CASEL only, though one skill it shares also carries an ISTE code. Moved from the table the For teachers page carried until AA-261.",
     "ten-voices-one-source": ["CASEL Responsible Decision-Making", "CASEL Social Awareness"],
     "the-question-decides-the-answer": ["CASEL Responsible Decision-Making"],
     "where-you-say-it": ["CASEL Relationship Skills", "CASEL Social Awareness"],
-    "the-cost-of-later": ["CASEL Self-Management", "CASEL Responsible Decision-Making"]
+    "the-cost-of-later": ["CASEL Self-Management", "CASEL Responsible Decision-Making"],
+    "your-move": ["CASEL Relationship Skills", "CASEL Responsible Decision-Making", "CASEL Self-Management"]
   },
   "noneYet": ["pattern-lab", "the-figure-it-out-fair"],
   "held": {

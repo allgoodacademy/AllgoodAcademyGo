@@ -1349,6 +1349,30 @@
         "step": "l1-change"
       }
     },
+    "sel.decide.mine-or-not": {
+      "name": "Tell what's mine to decide",
+      "studentName": "Mine or not",
+      "canDo": "I can tell what's mine to decide and what isn't.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "your-move",
+        "step": "l1-mine"
+      }
+    },
+    "sel.self.plan-for-blockers": {
+      "name": "Plan for what's in my way",
+      "studentName": "Plan for it",
+      "canDo": "I can name what's in my way and plan what I'll do when it happens.",
+      "standards": [
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "your-move",
+        "step": "l4-plan"
+      }
+    },
     "es.grammar.past.background-event": {
       "name": "Scene or event (imperfect or preterite)",
       "studentName": "Scene or event: cantaban · falló",

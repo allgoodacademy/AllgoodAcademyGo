@@ -155,15 +155,15 @@
       ],
       "standards": {
         "form": "table",
-        "framework": "Built around CASEL competencies and mapped to ISTE Standards for Students (2016), Digital Citizen. Each mapping is tied to specific Cases in that Lab.",
+        "framework": "Built around CASEL competencies and mapped to the current ISTE Standards for Students. Each mapping is tied to specific Cases in that Lab.",
         "columns": ["Lab", "CASEL", "ISTE"],
         "rows": [
-          ["Social Intelligence", "Social Awareness, Relationship Skills", "2b"],
-          ["Privacy & Security", "Responsible Decision-Making", "2b, 2d"],
-          ["Digital Citizenship", "Responsible Decision-Making, Social Awareness", "2b, 2c"],
-          ["Professional Brand", "Self-Awareness, Responsible Decision-Making", "2a, 2b, 2c"]
+          ["Social Intelligence", "Social Awareness, Relationship Skills", "1.2.a, 1.2.b"],
+          ["Privacy & Security", "Responsible Decision-Making", "1.2.c, 1.2.d"],
+          ["Digital Citizenship", "Responsible Decision-Making, Social Awareness", "1.2.a, 1.2.b, 1.2.c, 1.3.b, 1.6.b"],
+          ["Professional Brand", "Self-Awareness, Responsible Decision-Making", "1.2.a, 1.2.b, 1.6.b"]
         ],
-        "footnote": "The Challenge also covers ISTE 3b, judging whether a source or screenshot can be trusted. Need the Case-by-Case mapping for your department? Email me and I'll send it."
+        "footnote": "The Challenge also covers ISTE 1.3.b, judging whether a source or screenshot can be trusted. Need the Case-by-Case mapping for your department? Email me and I'll send it."
       },
       "sources": [
         "Universal Service Administrative Co. <a href=\"https://www.usac.org/e-rate/applicant-process/starting-services/cipa/\">CIPA requirements for E-Rate applicants</a>.",

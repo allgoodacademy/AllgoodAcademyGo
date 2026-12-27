@@ -260,6 +260,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/the-whole-computer/index.html',
     'public/simulations/the-figure-it-out-fair/index.html',
     'public/simulations/talking-through-conflict/index.html',
+    'public/your-move/index.html',
     'public/educational-games/jolenes-lemonade-challenge/index.html',
     'public/jsh/digital-decisions-lab/digital-citizenship/index.html',
     'public/jsh/digital-decisions-lab/privacy-security/index.html',

@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member, device } from './helpers/live-walk.mjs';
 import { ID, PAGE, LEVELS, SLUGS, play, open, events, problems } from './helpers/talking-play.mjs';
 
+// Every simulation a visitor should see on the hub, so a new lesson doesn't break this count.
+const SHOWN = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.filter((m) => m.type === 'sim' && !m.shelf && !m.hidden && !m.retired).length;
 const ROW = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.find((m) => m.id === ID), ASSIGNED = { assignedSims: [ID] };
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
@@ -95,7 +97,7 @@ test('hidden: no page names it to a visitor, a student or another teacher', { sk
     const CODE = `TTH${RUN}`, v = await device(LAPTOP), T = await teacher('talk_other', [CODE], LAPTOP, { assignedSims: ['the-dig'] }), s = await member(CODE, LAPTOP), t = T.page;
     const quiet = async (p, where) => assert.doesNotMatch(await p.evaluate(() => document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '')), /Talking Through Conflict|talking-through-conflict/i, where);
     for (const u of ['/simulations/', '/jsh/', '/for-teachers/', '/for-teachers/standards/', '/educational-games/', '/help/', '/how-i-build/', '/about/']) { await v.page.goto(`${base}${u}`); await v.page.waitForTimeout(1200); await quiet(v.page, `a visitor on ${u}`); }
-    await v.page.goto(`${base}/simulations/`); await v.page.waitForSelector('.simcard'); assert.equal(await v.page.locator('.simcard').count(), 8);
+    await v.page.goto(`${base}/simulations/`); await v.page.waitForSelector('.simcard'); assert.equal(await v.page.locator('.simcard').count(), SHOWN);
     for (const x of [v, s, T]) { for (const q of ['', '?live=preview']) { await x.page.goto(`${base}/${q}#home`); await x.page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 }); await x.page.waitForTimeout(1500);
         for (const h of ['#simulations', '#labs', '#games', '#home']) { await x.page.evaluate((k) => { location.hash = k; }, h); await x.page.waitForTimeout(250); await quiet(x.page, `${h} ${q}`); }
         } }

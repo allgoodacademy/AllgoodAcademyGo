@@ -247,10 +247,11 @@ export function mySkillsList(states = [], near = new Set(), itemsBySkill = null)
     return [...has, ...notYet];
 }
 
-/* skill id -> [module ids] whose counted items name it, registry order. */
+/* skill id -> [module ids] whose counted items name it, registry order. A hidden lesson is not one to be
+   sent to, so it makes no skill earnable and is never offered (AA-262). */
 export function modulesBySkill(registry = []) {
     const out = new Map();
-    for (const [k, ids] of itemSkills(registry)) {
+    for (const [k, ids] of itemSkills(registry.filter((m) => m && !m.hidden))) {
         const mod = k.slice(0, k.indexOf('|'));
         for (const id of ids) {
             const l = out.get(id) || out.set(id, []).get(id);

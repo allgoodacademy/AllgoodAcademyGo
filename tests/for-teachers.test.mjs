@@ -90,7 +90,8 @@ test('the standards page is the data: each lesson once, with its codes, or in a 
         if (off.has(m.id)) { assert.equal(row, undefined, `${m.id} is held back, so it has no row`); continue; }
         assert.ok(B.standardsOf(m).length && row, `${m.id} has no standards: tag its items, or add it to noneYet in content/standards.json`);
         // Every code an item's skill carries is in the row, read here straight from skills.json.
-        const codes = Object.values(m.items || {}).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
+        // A lesson content/standards.json tags by hand shows those codes instead.
+        const codes = STD.casel[m.id] || Object.values(m.items || {}).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
         for (const c of new Set(codes)) assert.ok(row.includes(c.replace(/^\S+ /, '')), `${m.id}: ${c}`);
     }
     for (const id of STD.noneYet) assert.equal(B.standardsOf(REG.find((m) => m.id === id)).length, 0, `${id} has standards now: take it off noneYet`);
@@ -109,6 +110,15 @@ test('every ISTE code a registry row claims is a current one, and one of its ite
             assert.ok(taught.has(`ISTE ${c}`), `${m.id}: the registry claims ISTE ${c}, but no item's skill carries it. Fix the tag, or the skill in skills.json`);
         }
     }
+});
+
+test('the article and the teacher sheet name the same ISTE codes as the standards page', () => {
+    const B = require('../scripts/build-for-teachers.js');
+    const iste = (id) => B.standardsOf(REG.find((m) => m.id === id)).filter((c) => c.startsWith('ISTE ')).map((c) => c.slice(5));
+    const a = json('content/articles.json').articles.find((x) => x.slug === 'digital-citizenship-lessons').standards;
+    for (const [lab, , codes] of a.rows) assert.deepEqual(codes.split(', '), iste(REG.find((m) => m.name === lab).id), `content/articles.json: ${lab}`);
+    assert.deepEqual(iste('ddc'), ['1.2.a', '1.2.b', '1.2.c', '1.2.d', '1.3.b', '1.6.b'], 'the sheet writes these as a range: change its footer too');
+    assert.match(read('public/for-teachers/digital-decisions-teacher-sheet/index.html'), /ISTE Standards for Students 1\.2\.a&ndash;1\.2\.d, 1\.3\.b and 1\.6\.b ·/);
 });
 
 test("what's new: the three launch entries, newest first; links work", () => {
