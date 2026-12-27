@@ -18,7 +18,7 @@ const uidOf = async (p) => { await p.waitForFunction(() => window.AuthCore && wi
 const done = (p) => p.evaluate(async () => { const A = window.AuthCore, { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js'); const s = await getDoc(doc(A.db || getFirestore(A.auth.app), 'artifacts/allgood-academy/users', A.auth.currentUser.uid, 'module_progress/your-move')); return s.exists() ? JSON.parse(s.data().state || '{}').done || {} : null; });
 const wipe = (p) => p.evaluate(async () => { const A = window.AuthCore, { doc, deleteDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js'), u = A.auth.currentUser; await deleteDoc(doc(A.db, 'artifacts/allgood-academy/users', u.uid, 'module_progress/your-move')).catch(() => {}); await u.delete(); return true; });
 
-const live = await openLive(); let T, code = ''; const people = [];
+const live = await openLive(); let T, code = '', kept = false; const people = [];
 const size = { viewport: { width: 1366, height: 650 }, reducedMotion: 'reduce' };
 try {
     // A visitor with no test tag: read with plain requests, which make no account.
@@ -45,7 +45,7 @@ try {
         await T.evaluate(() => window.agShowcase.teacherHooks().openDetail('your-move:the-price')); await T.locator('[data-t="assign"][data-tid="your-move:the-price"]').first().click(); await T.waitForSelector('[data-asuse="the-price"][aria-pressed="true"]'); await T.screenshot({ path: `${out}/teacher-assign.png` }); await T.click('[data-asdone]'); await T.waitForTimeout(2500);
 
         const sb = await live.browser(size), p = watch(await sb.visit(`/join/?c=${code}`), 'student'); people.push(p);
-        await p.fill('#code', code); await p.fill('#nickname', 'UAT-TEST Ana'); await p.click('#join-btn'); await p.waitForTimeout(6000); await uidOf(p);
+        if (await p.locator('#ask').isVisible()) await p.click('[data-ans="new"]'); await p.fill('#code', code); await p.fill('#nickname', 'UAT-TEST Ana'); await p.click('#join-btn'); await p.waitForTimeout(6000); await uidOf(p);
         await sb.visit('/', p); check('assigned: Home asks for The Price only', await until(() => p.evaluate(() => { const s = [...document.querySelectorAll('.sc-shelf')].find((x) => x.querySelector('[data-id="your-move:the-price"]') && !/^Your Move/.test(x.querySelector('h2').textContent)); return s && s.querySelectorAll('[data-id^="your-move"]').length === 1; }))); await p.screenshot({ path: `${out}/student-asked.png` });
         await sb.visit('/your-move/?level=the-price', p); check('assigned: the page opens on Level 2', /Play Level 2/.test(await p.locator('#play').innerText())); await p.click('#play'); await p.waitForSelector('#cover', { state: 'hidden' }); await play(p, 2, { from: 'here' });
         check('assigned: Level 2 is saved', await until(async () => (await done(p) || {})[2])); await p.waitForTimeout(2000);
@@ -61,12 +61,13 @@ try {
         if (code) {
             await T.goto('https://allgoodacademy.com/?src=test'); await T.waitForFunction(() => window.AuthCore && window.AuthCore.auth.currentUser);
             const gone = await T.evaluate(async (c) => { const f = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js'); return (await f.httpsCallable(f.getFunctions(window.AuthCore.auth.app, 'us-central1'), 'teacherDeleteClass')({ code: c, dryRun: false, confirm: c })).data; }, code);
-            check('the class is deleted', !!gone, code);
+            kept = !gone; check('the class is deleted', !!gone, code);
         }
-    } catch (e) { check('the class is deleted', false, e.message); }
+    } catch (e) { kept = true; check('the class is deleted', false, e.message); }
     // live-visit marks and checks accounts with their own sign-ins, so the sign-ins go after its check has what it needs.
     const uids = []; for (const p of people) uids.push(await uidOf(p).catch(() => '?'));
-    for (const p of [...people, ...(failed && code ? [] : T ? [T] : [])]) await wipe(p).then(() => check('a sign-in is deleted', true), (e) => check('a sign-in is deleted', false, e.message));
+    for (const p of [...people, ...(kept || !T ? [] : [T])   // a class still there needs its teacher to delete it
+    ]) await wipe(p).then(() => check('a sign-in is deleted', true), (e) => check('a sign-in is deleted', false, e.message));
     console.log('students', uids.join(' ')); console.log('page errors', errors.length, errors.join(' | '));
     try { console.log(await live.close()); } catch (e) { check('every account is marked as a test', false, e.message); }
 }
