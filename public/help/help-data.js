@@ -234,8 +234,9 @@ export const ARTICLES = [
         title: 'Find one math skill with Math with Jodi',
         steps: [
             'On **Home** or in **Labs**, find **Jodi\'s Schoolhouse**, our row for core subjects. Press **Math with Jodi**, or go straight to a level like Fractions.',
-            'Type a skill in the search box, like factors or percent, and open the lesson. Nothing is locked.',
-            'To send that one lesson to a student, press **Copy the link to this lesson** and paste it wherever your class gets its work. No sign-in is needed.',
+            'Type a skill in the search box, like factors or equivalent fractions, and open the lesson. Each result says what it teaches. Nothing is locked.',
+            'To send one lesson or a whole level, press **Details** on the card, then **Link to a level or one lesson**. Each one says what it teaches. Press **Copy link** and paste it wherever your class gets its work. No sign-in is needed.',
+            'Already on the lesson? Press **Copy the link to this lesson**.',
             'To teach the whole class, press **Teach it together**. It runs on the board with raised hands. We think it takes about 10 minutes.',
             'For paper, press **Paper sheet**, then **Download this sheet**. The answer key prints with it.',
             'In Level 1, Jodi says her part of the lesson out loud. Press the speaker at the top to turn her voice off or on. Her words are always on the screen.',

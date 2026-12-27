@@ -12,7 +12,7 @@ export const FEW = 10;
 export const LOW = 40;
 
 export function catalogue(data) {
-    const levels = new Map(((data && data.levels) || []).map((l) => [l.n, l.name]));
+    const levels = new Map(((data && data.levels) || []).map((l) => [l.n, l.topic]));   // what it teaches, not the page's farm name (AA-281)
     const lessons = new Map(((data && data.lessons) || []).map((l) => [l.id, l]));
     const skills = new Map(((data && data.skills) || []).map((s) => [s.id, s]));
     return { levels, lessons, skills };
@@ -74,5 +74,5 @@ export function mostMissed(events, cat, { since = 0, ms = (e) => e.ms, few = FEW
 // ON OR OFF: every lesson under its level. An id the page does not have is dropped, as the page itself drops it.
 export function switches(offDoc, cat) {
     const off = new Set((offDoc && Array.isArray(offDoc.off) ? offDoc.off : []).filter((x) => cat.lessons.has(x)));
-    return [...cat.levels].map(([n, name]) => { const lessons = [...cat.lessons.values()].filter((l) => l.level === n).map((l) => ({ id: l.id, name: l.name, on: !off.has(l.id) })); return { n, name, lessons, off: lessons.filter((l) => !l.on).length }; });
+    return [...cat.levels].map(([n, name]) => { const lessons = [...cat.lessons.values()].filter((l) => l.level === n).map((l) => ({ id: l.id, name: l.name, topic: l.topic, on: !off.has(l.id) })); return { n, name, lessons, off: lessons.filter((l) => !l.on).length }; });
 }
