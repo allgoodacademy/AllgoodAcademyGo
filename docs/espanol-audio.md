@@ -134,6 +134,8 @@ and the test both drop a leading "(…)". The transfer has no blank to read alou
 clips). Same player as La selva (one shared `Audio`, stop-before-play, manifest fetched on load);
 there is no queued line, so no `sayQ()`.
 
+**La Habana V2** (`la-habana-v2`, AA-269): 132 lines, 3,647 characters (first render 2026-12-27, `eleven_v4`, files start `lh2-`), rendered before its page for the V2 prototype; nothing on the site plays them yet, so every line is in `HELD`.
+
 ### El amanecer
 
 164 lines, 5,132 characters (first render 2026-12-10, `eleven_v4`, AA-92). Files start `ea-`.
