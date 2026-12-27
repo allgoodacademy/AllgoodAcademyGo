@@ -69,6 +69,7 @@ test('out: on every public surface, for every teacher; hiding it again takes it 
     assert.doesNotMatch(file('index.html'), /noindex/);
     const ids = (reg, o) => JSON.stringify(buildCatalog(reg, o)); assert.ok(ids(REG).includes(ID)); assert.ok(!ids(REG, { preview: true }).includes('pattern-lab'));
     const off = REG.map((m) => (m.id === ID ? { ...m, hidden: true } : m)); assert.ok(!ids(off).includes(ID)); assert.ok(ids(off, { preview: true }).includes(ID));
+    assert.match(/<main id="hub-plain">[\s\S]*?<\/main>/.exec(read('public/simulations/index.html'))[0], /talking-through-conflict/, 'and in the plain list on /simulations/');
 });
 test('who may preview it: an admin or a UAT-TEST teacher who asked', () => {
     const src = readFileSync(new URL('../public/js/site-config.js', import.meta.url), 'utf8');

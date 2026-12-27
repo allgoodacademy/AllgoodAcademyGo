@@ -1389,7 +1389,6 @@ let navigatingTo = null; // the tab setTab() asked for, while the dashboard swit
 function setTab(tab, { focus = false } = {}) {
     const view = VIEW_OF_TAB[tab] || 'class';
     navigatingTo = tab;
-    if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
     if (api) api.showView(view, { focus });
     else renderView(view);
     navigatingTo = null;

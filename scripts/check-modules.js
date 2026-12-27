@@ -637,22 +637,10 @@ for (const g of games) {
   }
 }
 
-// --- /jsh/ (AA-42): the Labs page's module chips are the registry's labs, in order
-// The page is static (no fetch), so the chips are written into it; this fails the build when
-// a pack's lab titles or order in modules-registry.json no longer match them, or a card
-// stops linking to its pack's hub.
-{
-  const JSH = 'public/jsh/index.html';
-  const jsh = read(JSH);
-  const cards = [...jsh.matchAll(/<article class="(flag|pack[^"]*)">([\s\S]*?)<\/article>/g)].map(m => m[2]);
-  const decode = (t) => t.replace(/&amp;/g, '&').trim();
-  for (const [packId, cfg] of Object.entries(PACKS)) {
-    const card = cards.find(c => c.includes(`href="${cfg.hubPrefix}"`));
-    if (!card) { fail(`${JSH}: no Lab Pack card links ${cfg.hubPrefix}`); continue; }
-    const chips = [...card.matchAll(/<li(?: class="ch")?>([^<]*)<\/li>/g)].filter(m => !/class="ch"/.test(m[0])).map(m => decode(m[1]));
-    const labs = REGISTRY.filter(m => m.pack === packId && m.type === 'lab' && !m.retired && !m.hidden).map(m => m.name);
-    if (JSON.stringify(chips) !== JSON.stringify(labs)) fail(`${JSH}: the ${packId} card lists ${JSON.stringify(chips)}, but the registry's labs for that pack are ${JSON.stringify(labs)}. Update the card's chips to match.`);
-  }
+// --- /jsh/, /educational-games/ and /simulations/ (AA-264): the dashboard's page, open on one tab,
+// each with a plain list of its lessons. All of it is written by scripts/build-hubs.js.
+for (const [file, html] of require('./build-hubs.js').build()) {
+  if (read(file) !== html) fail(`${file}: out of step with the dashboard, the registry or simulations.json. Run npm run build:hubs.`);
 }
 
 // --- HIDDEN MODULES: the absence is asserted, on every surface, by url
@@ -670,9 +658,9 @@ const HIDDEN_SURFACES = [
   ['public/mission-control/teacher.js', 'Mission Control in the dashboard'],
   ['public/insider/index.html', "Insider's COURSES"],
   ...Object.values(PACKS).map(cfg => [cfg.hub, 'a Lab Pack hub']),
-  // AA-42: the Labs page and the Español hub (now in the nav); /jsh/ also carries the
-  // rendered shared footer (nav/footer.js), so this covers the footer too.
-  ['public/jsh/index.html', 'the Labs page (/jsh/) or the shared footer'],
+  ['public/jsh/index.html', 'the Labs page (/jsh/)'],
+  ['public/educational-games/index.html', 'the Games page'],
+  ['public/simulations/index.html', 'the Simulations page'],
   ['public/espanol/index.html', 'the Español hub'],
   ['public/simulations/index.html', 'the Simulations hub'],
 ];

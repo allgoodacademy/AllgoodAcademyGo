@@ -1,9 +1,9 @@
 {
   "_comment": [
-    "Every simulation under public/simulations/, for the student dashboard (public/dashboard/)",
-    "and the Simulations hub (public/simulations/), which renders its cards from this list in",
-    "this order. subject, grades, minutes and standard are the hub card's labels.",
-    "learn and note are optional extra lines on the hub card.",
+    "Every simulation under public/simulations/, for the dashboard (public/dashboard/), which draws",
+    "its Simulations tab and /simulations/ from this list in this order (AA-264). Run",
+    "npm run build:hubs after a change. subject, grades, minutes and standard are facts on a",
+    "simulation's page there; learn and note are optional extra lines on it.",
     "Each simulation ALSO has a type 'sim' entry in modules-registry.json (since 2026-11-25), so",
     "Mission Control can assign and track it; `simulationId` there names the row here. Cards",
     "still render from this list. Simulations do no skill routing. scripts/check-modules.js",
@@ -14,11 +14,11 @@
     "steps (AA-58): each step's name in order, step 1 first (the intro is step 0 and has none),",
     "so Mission Control's reports say how far a student got by name, never a bare \"Step 3\".",
     "Keep them in step with the simulation's own step titles.",
-    "topic (optional, AA-63): a short subtitle under the subject (\"Fossils and rock layers\"). The hub",
-    "card shows it as a tag, the dashboard card's line and product page use it; subject stays the",
+    "topic (optional, AA-63): a short subtitle under the subject (\"Fossils and rock layers\"). The",
+    "dashboard card's line and product page use it; subject stays the",
     "filter chip, so a Science sim with a topic still files under Science.",
     "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days.",
-    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (dashboard and /jsh/) and off the hub; same value as its registry row. 'your-move' (AA-262) is Your Move's own row on the dashboard, one tile per level."
+    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (Home and the Labs tab) and off Simulations; same value as its registry row. 'your-move' (AA-262) is Your Move's own row on Home, one tile per level."
   ],
   "simulations": [
     {
