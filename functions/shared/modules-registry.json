@@ -97,7 +97,9 @@
     "  skillTags   [{ framework, code }]. framework 'internal' is the ROUTING vocabulary —",
     "              the category system Read the Signal proved out. 'CASEL' / 'ISTE' ride along",
     "              for reporting and are ported verbatim from the coverage-map docs in",
-    "              docs/goodblocks/ — nothing here was invented. A tag may carry its own",
+    "              docs/goodblocks/ — nothing here was invented. ISTE codes are the current",
+    "              Standards for Students (1.x.y), and each must also be on one of the module's",
+    "              items' skills (tests/for-teachers.test.mjs). A tag may carry its own",
     "              \"status\": \"draft\" when that ONE tag is new this sprint and unreviewed,",
     "              even on an entry whose other tags are signed off.",
     "              An `alias_of` on a tag means the scenario bank spells that category two",
@@ -717,7 +719,7 @@
         },
         {
           "framework": "ISTE",
-          "code": "2b"
+          "code": "1.2.b"
         }
       ],
       "status": "reviewed",
@@ -786,11 +788,7 @@
         },
         {
           "framework": "ISTE",
-          "code": "2d"
-        },
-        {
-          "framework": "ISTE",
-          "code": "2b"
+          "code": "1.2.d"
         }
       ],
       "status": "reviewed",
@@ -864,15 +862,11 @@
         },
         {
           "framework": "ISTE",
-          "code": "2c"
+          "code": "1.2.b"
         },
         {
           "framework": "ISTE",
-          "code": "2b"
-        },
-        {
-          "framework": "ISTE",
-          "code": "3b"
+          "code": "1.3.b"
         }
       ],
       "status": "reviewed",
@@ -929,15 +923,11 @@
         },
         {
           "framework": "ISTE",
-          "code": "2a"
+          "code": "1.2.a"
         },
         {
           "framework": "ISTE",
-          "code": "2c"
-        },
-        {
-          "framework": "ISTE",
-          "code": "2b"
+          "code": "1.2.b"
         }
       ],
       "status": "reviewed",
@@ -1906,7 +1896,7 @@
     {
       "id": "math-with-jodi",
       "name": "Math with Jodi",
-      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:04eafda5b90f"},
+      "shareCopy": {"what": "you'll pick one math skill and practice it your way.", "lookFor": "the picture you get when you miss one.", "shareQuestion": "Which picture helped you see how the math works?", "reviewedFor": "sha256:2c3ba090822d"},
       "type": "sim",
       "classFormat": "solo",
       "shelf": "skills-labs",

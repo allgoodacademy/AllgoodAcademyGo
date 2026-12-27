@@ -137,3 +137,4 @@ h1 b.cw,b.cw{color:var(--ink)!important;text-decoration:underline;text-decoratio
 @media(max-height:620px) and (min-width:761px){.present .vis .v{max-height:26vh}.present .card h1{font-size:26px}.present .board>div{padding-block:6px}}
 /* On a phone the board's own buttons keep their size and the title gives way */
 @media(max-width:760px){.present .top{gap:8px;padding-inline:12px}.present .top .btn{padding-inline:10px}.present .top .btn:last-child{flex:none}}
+@media(max-height:620px) and (min-width:761px){body:not(.present) .wl{gap:8px}body:not(.present) .wl div{padding-top:8px}}

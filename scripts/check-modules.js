@@ -908,7 +908,6 @@ const countRe = new RegExp(`\\b${NUM}\\s+(?:(?:free|interactive|more|other|twent
 // "Three more Lab Packs", "four packs", "15, in 4 Lab Packs".
 const packTotalRe = new RegExp(`\\b${NUM}\\s+(?:more\\s+|other\\s+)?(?:Lab\\s+)?Packs\\b`, 'gi');
 const toNum = raw => /^\d+$/.test(raw) ? Number(raw) : NUM_WORD.indexOf(raw.toLowerCase());
-const teachers = read('public/for-teachers/index.html');
 for (const page of ['public/for-teachers/index.html', 'public/about/index.html']) {
   const src = read(page);
   for (const m of src.matchAll(countRe)) {
@@ -921,24 +920,10 @@ for (const page of ['public/for-teachers/index.html', 'public/about/index.html']
     fail(`${page}: copy says "${m[0].trim()}", a count of packs. Public copy stays evergreen: say it without a number`);
   }
 }
-for (const [pack, cfg] of Object.entries(PACKS)) {
-  const head = (teachers.match(new RegExp(`<h3>${cfg.displayName || ''}</h3>\\s*<span class="pack-meta">([^<]*)<`)) || [])[1];
-  if (head === undefined) continue;
-  const n = Number((head.match(/(\d+)\s*(?:labs|GoodBlocks)/) || [])[1]);
-  if (n && n !== labsPerPack[pack]) fail(`public/for-teachers/index.html: "${cfg.displayName}" pack meta says ${n} labs but the registry has ${labsPerPack[pack]}`);
-}
-// The hero glance row is where the two totals contradicted each other, so it is asserted directly.
-const glance = (teachers.match(/<dt>Lessons live<\/dt><dd>([^<]*)<\/dd>/) || [])[1];
-if (glance !== undefined && /\d/.test(glance)) fail(`public/for-teachers/index.html: "Lessons live" reads "${glance}". Public copy stays evergreen: no count`);
 // One grade band, everywhere. The site said 6–9 while the running ad and the TPT facilitator
 // guide both said 6–12, so a high school teacher who clicked the ad was told on the first
 // screen that this was not for them. Any other band in public copy is a build failure.
 const GRADE_BAND = '6–12';
-// The glance row is where the contradiction actually shipped, and it was phrased
-// "Middle school (6–9)" — no "grades" anywhere in it, so the prose scan below cannot see it.
-const bandRow = (teachers.match(/<dt>Grade band<\/dt><dd>([^<]*)<\/dd>/) || [])[1];
-if (bandRow === undefined) fail('public/for-teachers/index.html: the "Grade band" glance row is gone');
-else if (bandRow.trim() !== `Grades ${GRADE_BAND}`) fail(`public/for-teachers/index.html: "Grade band" reads "${bandRow}" — expected "Grades ${GRADE_BAND}"`);
 for (const page of ['public/404.html', 'public/about/index.html', 'public/for-teachers/index.html']) {
   const src = read(page);
   for (const m of src.matchAll(/grades?\s*(\d{1,2})\s*(?:[–—-]|through|to)\s*(\d{1,2})/gi)) {

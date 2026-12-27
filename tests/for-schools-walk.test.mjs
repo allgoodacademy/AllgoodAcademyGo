@@ -58,7 +58,8 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
     test(`P-04 at ${w}px: from For teachers, readable, keyboard, axe`, { skip, timeout: 60000 }, async () => {
         const { ctx, page, outside } = await open(w, h);
         await page.goto(`${base}/for-teachers/`);
-        await page.locator('.privacy a[href="/for-schools/"]').click();
+        await page.locator('summary', { hasText: 'principal or IT' }).click();
+        await page.locator('.ft-faq a[href="/for-schools/"]').click();
         await page.waitForURL('**/for-schools/');
         await page.evaluate(() => document.fonts.ready);
         outside.length = 0;

@@ -320,10 +320,9 @@ test('Mission Control: new lab choices, and an old Challenge answer in its old w
     assert.ok(text.includes(MODULE_DATA['rwr-challenge'].versions[1].steps[0].choices[1].text), 'the old answer in its old words');
     assert.ok(!text.includes(MODULE_DATA['rwr-challenge'].steps[0].choices[1].text), 'and never the new option at that index');
     await shot(t, 'mission-control-student');
-    // The guide tile links to the paper version.
-    await t.goto(`${base}/#guides`);
-    await t.reload();
-    const link = t.locator('#pane-guides a[href="/for-teachers/real-world-ready-paper/"]');
+    // Its row in For teachers links to the paper version (AA-261).
+    await t.goto(`${base}/for-teachers/`);
+    const link = t.locator('.ft-kit a[href="/for-teachers/real-world-ready-paper/"]');
     await link.waitFor({ state: 'visible', timeout: 15000 });
     await link.scrollIntoViewIfNeeded(); await shot(t, 'mission-control-guide-tile');
     assert.deepEqual([...s.errors, ...t.errors], []);
@@ -345,13 +344,9 @@ test('a lab by keyboard only', { skip, timeout: 120000 }, async () => {
     }
 });
 
-test('the teacher sheet and the paper version, linked from /for-teachers/; the paper prints 12 Letter pages', { skip, timeout: 120000 }, async () => {
+test('the teacher sheet and the paper version; the paper prints 12 Letter pages', { skip, timeout: 120000 }, async () => {
     for (const [w, h] of [[1366, 650], [390, 844]]) {
         const page = await open(w, h);
-        await page.goto(`${base}/for-teachers/`);
-        for (const p of ['teacher-sheet', 'paper']) assert.equal(await page.locator(`.sheet a[href="/for-teachers/real-world-ready-${p}/"]`).count(), 1, p);
-        await page.locator('.sheet a[href="/for-teachers/real-world-ready-paper/"]').scrollIntoViewIfNeeded();
-        await noSideScroll(page, '/for-teachers/'); await shot(page, `for-teachers-${w}`);
         for (const p of ['teacher-sheet', 'paper']) {
             await page.goto(`${base}/for-teachers/real-world-ready-${p}/`);
             await axe(page, p); await noSideScroll(page, p); await shot(page, `${p}-${w}`);

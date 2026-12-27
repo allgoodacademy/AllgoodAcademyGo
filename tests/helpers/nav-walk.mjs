@@ -40,9 +40,10 @@ export async function student(browser, base, size) {
 
 /* Where the nav is right now: '' when a student can see and press it, or what's wrong. */
 export const navProblem = (page) => page.evaluate(() => {
-    const shell = document.querySelector('.nav-shell');
+    const shell = document.querySelector('.nav-shell, .ab');   // .ab: the app bar (nav/app-bar.js), where Home is the way to the dashboard
     if (!shell) return 'there is no site nav on the page';
-    for (const [name, s] of [['its My dashboard button', '.nav-cta'], ['the Allgood Academy link', '.wordmark']]) {
+    const app = shell.matches('.ab');
+    for (const [name, s] of app ? [['its Home tab', '.ab-tab[href="/"]'], ['the Allgood Academy link', '.ab-brand']] : [['its My dashboard button', '.nav-cta'], ['the Allgood Academy link', '.wordmark']]) {
         const e = shell.querySelector(s), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
         if (!r.width || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return `the nav is hidden (${name})`;
         if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth + 1) return `the nav is off the screen (${name} is at ${Math.round(r.left)}, ${Math.round(r.top)}, page scrolled ${Math.round(scrollY)})`;

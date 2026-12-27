@@ -34,7 +34,8 @@ async function context() {
 }
 const sentCount = (page) => page.evaluate(() => (window.__sent || []).length);
 
-async function openForm(page, url) { await page.goto(base + url); await page.waitForSelector('.cf textarea'); }
+// AA-261: on For teachers the form opens from "Write a message".
+async function openForm(page, url) { await page.goto(base + url); if (url === '/for-teachers/') await page.click('#message .ask a'); await page.waitForSelector('.cf textarea'); }
 
 test('For teachers: the honeypot is there, hidden, and a filled one writes nothing', opts, async () => {
     const { ctx, page, errors } = await context();

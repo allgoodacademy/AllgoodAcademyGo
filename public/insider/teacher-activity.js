@@ -34,7 +34,7 @@ const VIEW_NAME = {
     dashboard: 'Home',
     settings: 'Profile & settings',
     'dashboard:labs': 'Labs', 'dashboard:games': 'Games', 'dashboard:sims': 'Simulations', 'dashboard:espanol': 'Español',
-    'mc:assign': 'Assign', 'mc:students': 'Students', 'mc:reports': 'Reports', 'mc:guides': 'Teacher guides',
+    'mc:assign': 'Assign', 'mc:students': 'Students', 'mc:reports': 'Reports', 'mc:guides': 'For teachers (guides)',
     'mc:student': "a student's panel", 'mc:billing': 'the Pro panel', 'mc:classes': 'class settings', 'mc:poster': 'Show on screen',
     'mc:class': 'Class overview', 'mc:live': 'the live view', help: 'Help', 'help-page': 'the Help Center',
 };

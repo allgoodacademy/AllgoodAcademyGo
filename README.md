@@ -41,7 +41,7 @@ original local folder, added separately).
 ```
 public/
   index.html                                     # Marketing landing page — zero third-party requests on the render path
-  for-teachers/index.html                        # Marketing: teacher-facing page
+  for-teachers/                                  # For teachers: public page, signed-in hub, standards, playbooks (docs/architecture.md)
   about/index.html                               # Marketing: about + contact
   dashboard/index.html                           # The dashboard at / (the Showcase, drawn by dashboard/showcase.js; teachers: showcase-teacher.js + Mission Control in the Class tab): every lesson, Challenge, game, simulation and story, with progress; optional save + join a class
   join/index.html                                # Join a class: class code + nickname
@@ -73,7 +73,7 @@ until the founder clears it — `check:invariants` (`[founder-employer]`) enforc
 
 ## The site nav
 
-The top bar on `/`, `/about/`, `/for-teachers/`, `/educational-games/`, `/privacy.html` and
+The top bar on `/about/`, `/for-teachers/` (the dashboard's bar, `nav/app-bar.js`), `/educational-games/`, `/privacy.html` and
 `/terms.html` is generated from one definition:
 
 ```

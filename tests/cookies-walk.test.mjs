@@ -152,7 +152,7 @@ test('turned off: the video and the links on the public pages still work, with n
     await page.goto(`${base}/for-teachers/`);
     await page.locator('[data-welcome-video]').first().click();
     await page.keyboard.press('Escape');
-    await page.locator('footer.site-footer a', { hasText: 'About us' }).click();
+    await page.locator('footer a', { hasText: 'About' }).click();
     await page.waitForURL('**/about/');
     await page.locator('footer.site-footer a', { hasText: 'For teachers' }).click();
     await page.waitForURL('**/for-teachers/');

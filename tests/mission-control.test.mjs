@@ -2141,21 +2141,21 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
         assert.equal(k.right, 5); assert.equal(k.checks, 10);
     });
 
-    test('AA-143: the 23 new skills carry the CASEL competency the live For Teachers table names for their GoodBlock, and reteach a tagged item', () => {
-        const page = readFileSync(new URL('../public/for-teachers/index.html', import.meta.url), 'utf8');
-        const live = (lab) => (page.match(new RegExp(`<div class="nm">${lab.replace(/[,]/g, '\\$&')}</div><div class="tr">[^<]*</div><div class="cs">([^<]*)</div>`)) || [])[1].split(' · ').map((c) => `CASEL ${c}`).sort();
-        const want = { 'money-as-a-skill': 'Money as a Skill', 'conflict-has-a-winner': 'Conflict Has a Winner', 'reading-the-room': 'Reading the Room',
-            'ten-voices-one-source': 'Ten Voices, One Source', 'the-question-decides-the-answer': 'The Question Decides the Answer',
-            'where-you-say-it': 'Where You Say It', 'the-cost-of-later': 'The Cost of Later' };
+    test('AA-143: the 23 new skills carry the CASEL competency named for their GoodBlock, and reteach a tagged item', () => {
+        // The CASEL row each lab had in the For teachers table until AA-261. The Room to Think ones live in content/standards.json.
+        const RWR = { 'money-as-a-skill': ['CASEL Responsible Decision-Making', 'CASEL Self-Management'], 'conflict-has-a-winner': ['CASEL Relationship Skills', 'CASEL Self-Management'], 'reading-the-room': ['CASEL Social Awareness'] };
+        const { _, ...rtt } = JSON.parse(readFileSync(new URL('../content/standards.json', import.meta.url), 'utf8')).casel;
+        const want = { ...RWR, ...rtt };
+        assert.equal(Object.keys(want).length, 7);
         let n = 0;
-        for (const [lab, title] of Object.entries(want)) {
+        for (const [lab, casel] of Object.entries(want)) {
             // AA-204: a Real World Ready lab proves its skills itself, so each is retaught in its own Case.
             const proves = RWR_LABS.includes(lab);
             for (const k of proves ? [...new Set(Object.values(B[lab].items).flatMap((it) => it.skills))] : B[lab].practicesSkills) {
                 if (k === 'sel.social.right-room') continue;   // existing skill (AA-130), standards from Social Intelligence
                 n += 1;
                 // AA-159 (C&LS standards pass): the CASEL codes are the live row; ISTE, CSTA and CCSS may sit beside them.
-                assert.deepEqual(SKILL_CAT[k].standards.filter((c) => /^CASEL /.test(c)).sort(), live(title), `${k}: ${title}'s live CASEL row`);
+                assert.deepEqual(SKILL_CAT[k].standards.filter((c) => /^CASEL /.test(c)).sort(), [...casel].sort(), `${k}: ${lab}'s CASEL row`);
                 const r = SKILL_CAT[k].reteach;
                 assert.equal(r.module, proves ? lab : 'rtt-challenge', `${k}: where to reteach it`);
                 assert.ok(ITEMS_OF[r.module][r.step].skills.includes(k), `${k}: that item feeds it`);
