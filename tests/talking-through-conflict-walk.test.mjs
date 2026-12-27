@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member, device } from './helpers/live-walk.mjs';
 import { ID, PAGE, LEVELS, SLUGS, play, open, events, problems } from './helpers/talking-play.mjs';
 
+// Every simulation a visitor should see on the hub, so a new lesson doesn't break this count.
+const SHOWN = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.filter((m) => m.type === 'sim' && !m.shelf && !m.hidden && !m.retired).length;
 const ROW = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.find((m) => m.id === ID), ASSIGNED = { assignedSims: [ID] };
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
@@ -94,7 +96,7 @@ test('a teacher assigns it, links to one level, and sees each level and skill', 
 
 for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) test(`out: a visitor finds it from Simulations and from search, and plays a level (${size.width}x${size.height})`, { skip, timeout: 200000 }, async () => {
     const v = await device(size), p = v.page, tile = `a[href="${PAGE}"]`;
-    await p.goto(`${base}/simulations/`); await p.waitForSelector('.simcard'); assert.equal(await p.locator('.simcard').count(), 9);
+    await p.goto(`${base}/simulations/`); await p.waitForSelector('.simcard'); assert.equal(await p.locator('.simcard').count(), SHOWN);
     await p.locator(tile).first().click(); await p.waitForURL(`**${PAGE}`); await p.waitForSelector('.lv [data-i="1"]'); assert.equal(await p.locator('meta[name="robots"]').count(), 0);
     await home(p); await p.evaluate(() => { location.hash = '#simulations'; }); await p.locator(`[data-id="${ID}"]:visible`).first().waitFor(); await shot(p, `out-tile-${size.width}`);
     if (size.width > 420) await p.keyboard.press('/'); else await p.click('#sc-srch-btn');
