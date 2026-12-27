@@ -1982,7 +1982,7 @@
     {
       "id": "the-figure-it-out-fair",
       "name": "The Figure-It-Out Fair",
-      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:b911cea71ecc"},
+      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:e06f979de038"},
       "type": "sim",
       "classFormat": "solo",
       "icon": "lesson",
