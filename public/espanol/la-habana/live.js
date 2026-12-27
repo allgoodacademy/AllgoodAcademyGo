@@ -16,6 +16,8 @@ const STOPS=ORDER.map(p=>{const P=S.puertas[p];return{id:LIVE_ID[p],p,title:TITL
  opts:[['estar',P.opts[0].es,1],['ser',P.opts[1].es,0]],
  head:P.opts[0].es,body:`<p class="lk-q" lang="es">${P.lens.note}</p><p lang="en">${P.lens.noteEn}</p>`,
  before:{setup:'Watch the next part of the story together. It stops at the question.',todo:'What would you say?',note:'Tap the words under the picture to skip a line.'}}});
+// On the board the picture side changes size as the kit draws, so the film is fitted again each time.
+if(window.ResizeObserver)new ResizeObserver(()=>{if(stage.closest('.ll-board'))LH.fit()}).observe(stage);
 const byId=id=>STOPS.find(s=>s.id===id);
 const back=()=>{LH.onStop(null);LH.clear();if(stage.previousSibling!==home)home.after(stage);LH.fit()};
 const deal=()=>Object.fromEntries(STOPS.map(s=>[s.id,Math.random()<.5?['estar','ser']:['ser','estar']]));
@@ -28,7 +30,7 @@ LabLive.init({id:'la-habana',name:'La Habana',
  voice:{available:false,on:false,set(){},saved:()=>'read',stop(){},queue(){}},
  begin(){back();LH.begin()},clear(){back()},
  lesson:{takeaway:{head:'¿Cómo es? ¿Cómo está ahora?',line:'Es: what something is. Está: where it is, or how it is right now.'},
-  ownHead:'The last chapter is theirs',ownLine:'No more votes. Each of them finishes the story alone.',
+  ownHead:'The rest of the story is theirs',ownLine:'No more votes. Each of them finishes the story alone.',
   stopWord:'Vote',checkWord:'Show what they really mean',answerWord:'What William wants to say',agreeWord:'That\'s it',hitWord:'said it',
   talkAsk:'What does each sentence really say?',talkSeat:'Tell someone what each sentence really says.',
   paceWords:['In the story','At customs'],aloneButton:'Let them finish on their own',

@@ -111,6 +111,17 @@ test('a Puerta counts once, its first answer; forks never count', () => {
     assert.equal(k.right, 0);
 });
 
+test('La Habana V2: every id keeps its meaning; a retired Puerta still counts for who answered it, and is never offered again (AA-267)', () => {
+    const items = ROW['la-habana'].items;
+    assert.deepEqual(Object.keys(items).sort(), ['puerta:1', 'puerta:2', 'puerta:3', 'puerta:4', 'puerta:5', 'puerta:6']);
+    assert.deepEqual(Object.keys(items).filter((k) => items[k].retired).sort(), ['puerta:1', 'puerta:2']);
+    for (const it of Object.values(items)) assert.deepEqual(it.skills, ['es.grammar.ser-estar']);
+    const v2 = (n, score) => ({ ...gate('la-habana', n, score), meta: { ...gate('la-habana', n, score).meta, v: 2 } });
+    const old = stu('a', [gate('la-habana', 1, 1), gate('la-habana', 2, 0)]), now = stu('b', [v2(5, 1), v2(6, 1), v2(3, 0), v2(4, 1)]);
+    const k = skillOf(skillSplits(MODULE_DATA, { 'la-habana': items }, [old, now]), 'es.grammar.ser-estar');
+    assert.deepEqual([k.right, k.checks], [4, 6]);
+});
+
 test('El amanecer: each pause question counts by chapter and question, its first try', () => {
     assert.equal(questionSlug('¿Qué tenemos que hacer con la basura?'), 'que-tenemos-que-hacer-con-la-basura');
     const s = stu('a', [

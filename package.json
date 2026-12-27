@@ -74,6 +74,7 @@
     "test:live-assignments": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/live-assignments-walk.test.mjs\"",
     "test:teacher-preview": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teacher-preview-walk.test.mjs tests/lead-walk.test.mjs\"",
     "test:teach-live": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teach-live-walk.test.mjs\"",
+    "test:la-habana-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/la-habana-walk.test.mjs\"",
     "test:privacy-live": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/privacy-live-walk.test.mjs\"",
     "test:rwr-live": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rwr-live-walk.test.mjs\"",
     "test:tell-it-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/tell-it-walk.test.mjs\"",

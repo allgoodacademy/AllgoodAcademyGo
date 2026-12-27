@@ -1,0 +1,157 @@
+// LA HABANA V2, THE WALK (AA-267, HV2): the real page, Mission Control and a live class, against the LOCAL
+// Firebase emulators.
+//
+//   npm run test:la-habana-walk
+//
+//   1. A new student plays it to the end: what is saved, the rating box, what the teacher sees.
+//   2. A student who finished the first version: nothing of theirs changes, even if they play the new one.
+//   3. A student who was halfway through the first version: a fresh start, no error, the old answers kept.
+//   4. A student who leaves the new one comes back to the same chapter.
+//   5. A live class: Embarque alone in the lobby, a split vote, the talk, the second vote, the answer, raised
+//      hands, out on their own, the end. No vote ever reaches a student's own answers.
+// Skips (does not fail) without Playwright or the emulator. LIVE_SHOTS=<dir> saves screenshots.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { skip, setUp, tearDown, base, db, APP, LAPTOP, PHONE, RUN, D, teacher, member, tap, seatSays, boardSays, shot, axe, until, counted, live, ballots, nameless, boardEnd } from './helpers/live-walk.mjs';
+
+before(async () => { if (!skip) await setUp(); });
+after(tearDown);
+const URL_ = '/espanol/la-habana/', ASSIGNED = { assignedSims: [], assignedModules: [], assignedStories: ['la-habana'] };
+const doc = async (uid) => (await D(`users/${uid}/module_progress/la-habana`).get()).data();
+const scores = async (uid) => (await db.collection(`artifacts/${APP}/users/${uid}/game_scores`).get()).docs.map((d) => d.data());
+const events = async (uid) => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((d) => d.data()).filter((e) => e.module === 'la-habana');
+const choices = async (uid) => (await events(uid)).filter((e) => e.event === 'choice').sort((a, b) => a.clientTs - b.clientTs).map((e) => e.meta);
+const open = async (d) => { await d.page.goto(`${base}${URL_}`); await d.page.waitForSelector('#b-start'); await d.page.waitForFunction(() => window.LaHabana.PL.ready, null, { timeout: 30000 }); };
+
+/* Plays on until `stop(state)` says so: every line skipped, every question answered. pick(stopName) → 0 (estar) or 1. */
+async function play(page, { pick = () => 0, until: stop = (s) => s === 'end' } = {}) {
+    for (const t0 = Date.now(); Date.now() - t0 < 150000;) {
+        const s = await page.evaluate(() => {
+            const q = (x) => document.querySelector(x), v = (e) => e && !e.hidden && e.getClientRects().length;
+            if (v(q('.card.end'))) return 'end';
+            if (v(q('.lens .go'))) return 'go:.lens .go';
+            if (q('.panel .fb.ok, .panel .fb.no')) return 'go:.panel .go';
+            if (q('.chip .go')) return 'go:.chip .go';
+            if (q('.panel .opt:not([disabled])')) return q('.want') ? `stop:${q('.panel .q').textContent}` : 'pick';
+            if (q('.chip') && q('.hot:not(.found)')) return 'go:.hot:not(.found)';
+            window.LaHabana.skipTo(); return 'film';
+        });
+        const at = await page.evaluate(() => (document.querySelector('.lr-step b') || { textContent: '' }).textContent);
+        if (stop(s, at)) return s;
+        if (s.startsWith('go:')) await page.evaluate((x) => { const e = document.querySelector(x); if (e) e.click(); }, s.slice(3));
+        else if (s.startsWith('stop:') || s === 'pick') await page.evaluate((k) => { const e = document.querySelector(`.panel .opt[data-k="${k}"]:not([disabled])`); if (e) e.click(); }, s === 'pick' ? 0 : pick(s.slice(5)));
+        await page.waitForTimeout(60);
+    }
+    assert.fail(`the story never got there: ${await page.evaluate(() => document.getElementById('stage').innerText.slice(0, 200))}`);
+}
+const oldAnswers = { done: { 1: 1, 2: 0, 3: 1, 4: 1 }, conf: {}, path: { f1: 'carro' } };
+const oldChecks = { v: 1, form: 'A', emb: [1, 0, 0, 1], adu: [1, 1, 1, 1], tr: [1, 1], embDone: true, aduDone: true, trDone: true };
+/* What the first version left behind for a student: their place, their answers and, if finished, their score. */
+async function firstVersion(code, uid, finished) {
+    const at = new Date(Date.now() - 5 * 864e5), sid = `v1_${uid}`;
+    await D(`users/${uid}/module_progress/la-habana`).set({ v: '1.1', finished, step: finished ? 14 : 6, stepsTotal: 14, state: JSON.stringify(finished ? oldAnswers : { done: { 1: 1, 2: 0 }, path: { f1: 'playa' } }), checks: finished ? oldChecks : { v: 1, form: 'A', emb: [1, 0, 0, 1], adu: [], embDone: true, aduDone: false }, lastUpdated: at });
+    const gates = finished ? oldAnswers.done : { 1: 1, 2: 0 };
+    await D(`sessions/${sid}`).set({ schema: 1, uid, role: 'student', isGuest: true, module: 'la-habana', gameName: 'La Habana', stream: 'espanol', sessionId: sid, classroomCode: code, stepsTotal: 14, startedAt: at, lastSeenAt: at, activeMs: 900000, maxStep: finished ? 14 : 6, completed: finished, summary: { gates, path: { f1: finished ? 'carro' : 'playa' }, mode: 'solo' } });
+    for (const [n, score] of Object.entries(gates)) await D(`events/${sid}_${n}`).set({ uid, classroomCode: code, sessionId: sid, module: 'la-habana', stream: 'espanol', event: 'choice', ts: at, clientTs: at.getTime() + Number(n), meta: { scenarioIndex: Number(n), choiceIndex: score ? 0 : 1, score, category: 'gate', choice: `p${n}:x` } });
+    if (finished) await D(`users/${uid}/game_scores/${sid}`).set({ uid, gameName: 'La Habana', sessionId: sid, completed: true, score: 3, finalScore: 3, maxScore: 4, firstTryPuertas: 3, lastUpdated: at });
+}
+
+test('a new student, the first version finished, the first version halfway: each one is right, for them and for the teacher', { skip, timeout: 420000 }, async () => {
+    const CODE = `LH1${RUN}`, T = await teacher('LH_one', [CODE], LAPTOP, ASSIGNED);
+    const [neu, fin, half] = await Promise.all([member(CODE, LAPTOP), member(CODE, LAPTOP), member(CODE, PHONE)]);
+    await firstVersion(CODE, fin.uid, true); await firstVersion(CODE, half.uid, false);
+    const before_ = await doc(fin.uid);
+
+    await Promise.all([
+        (async () => {
+            await open(neu); await axe(neu.page, 'the opening'); await neu.page.click('#b-start');
+            await play(neu.page);
+            await neu.page.waitForSelector('.card.end [data-star]', { timeout: 15000 });
+            await axe(neu.page, 'the ending'); await shot(neu.page, 'end-with-rating');
+            await neu.page.click('.card.end [data-star="4"]');
+            await until(async () => (await db.collection(`artifacts/${APP}/course_feedback`).where('uid', '==', neu.uid).get()).size === 1, 'the stars are saved');
+        })(),
+        (async () => { await open(fin); assert.doesNotMatch(await fin.page.textContent('#start'), /Seguir/); await fin.page.click('#b-start'); await play(fin.page, { pick: () => 1 }); })(),
+        (async () => {
+            await open(half); assert.match(await half.page.textContent('#b-start'), /Empezar/, 'a fresh start');
+            await half.page.click('#b-start');
+            await play(half.page, { until: (s, at) => /^3/.test(at) });
+            await until(async () => ((await doc(half.uid)) || {}).v === '2.0', 'their new place is saved');
+        })(),
+    ]);
+
+    // 1. The new student.
+    await until(async () => (await scores(neu.uid)).length === 1, 'one score');
+    const [s] = await scores(neu.uid), c = await choices(neu.uid), d = await doc(neu.uid);
+    assert.deepEqual([s.v, s.score, s.maxScore, s.firstTryPuertas, s.completed], [2, 4, 4, 4, true]);
+    assert.deepEqual(c.map((m) => [m.v, m.scenarioIndex, m.choice, m.score]), [[2, 5, 'p5:estar', 1], [2, 6, 'p6:estar', 1], [2, 3, 'p3:estar', 1], [2, 4, 'p4:estar', 1]]);
+    assert.deepEqual([d.v, d.finished, d.checks.v, d.checks.emb.length, d.checks.adu.length, d.checks.tr.length], ['2.0', true, 2, 4, 4, 2]);
+
+    // 2. Finished before: byte for byte the same place, and their first result is still the first.
+    const same = await doc(fin.uid); delete same.rated;
+    assert.deepEqual(same, before_, 'the finished student\'s place is untouched');
+    assert.equal((await scores(fin.uid)).filter((x) => x.firstTryPuertas === 3 && !x.v).length, 1, 'the first result is still there');
+
+    // 3. Halfway: a new place, with the old one kept inside it.
+    const h = await doc(half.uid);
+    assert.equal(h.v, '2.0'); assert.equal(h.finished, false); assert.deepEqual(h.v1.checks.emb, [1, 0, 0, 1]); assert.match(h.v1.state, /"2":0/);
+    assert.deepEqual(Object.keys(JSON.parse(h.state).done), [], 'no old answer is taken for a new one');
+    await half.page.waitForTimeout(1500);
+    // 4. Back again: the same chapter.
+    await open(half); assert.match(await half.page.textContent('#b-start'), /Seguir: Capítulo 3/); await axe(half.page, 'the opening, coming back');
+    await half.page.click('#b-start'); await half.page.waitForFunction(() => /^3/.test(document.querySelector('.lr-step b').textContent));
+
+    // The teacher, in Mission Control.
+    for (const x of [neu, fin, half, T]) assert.deepEqual(x.errors, []);
+    await Promise.all([T, neu, fin, half].map((x) => x.ctx.close()));
+});
+
+test('a live class: Embarque alone, a split vote, the talk, the second vote, hands, then out on their own', { skip, timeout: 420000 }, async () => {
+    const CODE = `LH2${RUN}`, T = await teacher('LH_live', [CODE], LAPTOP, ASSIGNED), t = T.page;
+    const kids = await Promise.all([LAPTOP, PHONE, PHONE, PHONE, PHONE].map((size, i) => member(CODE, size, { light: i > 1 })));
+    await t.goto(`${base}${URL_}`); await t.waitForSelector('[data-teach-live]'); await shot(t, 'opening-teacher'); await axe(t, 'the opening, a teacher');
+    await t.click('[data-teach-live]'); await t.waitForSelector('#lk-go');
+    await Promise.all(kids.map((k) => k.page.goto(`${base}${URL_}#live=${CODE}`)));
+    await boardSays(t, '#lk-here', '5 students aboard'); await shot(t, 'live-lobby'); await axe(t, 'the lobby');
+    // Embarque, alone, in the lobby. One of them is still doing it when the class starts.
+    await kids[0].page.waitForSelector('.lk-seat .opt.pic'); await shot(kids[0].page, 'live-seat-embarque'); await axe(kids[0].page, 'Embarque in the lobby');
+    for (const k of kids.slice(0, 4)) for (let i = 0; i < 4; i++) { await k.page.waitForFunction((n) => { const h = document.querySelector('.lk-seat .panel .h'); return h && h.textContent.includes(`${n} de 4`) && document.querySelector('.lk-seat .opt.pic:not([disabled])'); }, i + 1); await k.page.click('.lk-seat .opt.pic[data-k="0"]'); }
+    await t.click('#lk-go'); await t.waitForSelector('#ll-film-go'); await axe(t, 'the start of the story'); await t.click('#ll-film-go');
+
+    const vote = async (picks, round, who = kids) => {
+        await until(async () => { const r = await live(CODE); return r.phase === 'vote' && r.round === round; }, 'the vote is open');
+        const r = await live(CODE); await Promise.all(who.map(async (k, i) => { await k.page.waitForFunction((rd) => document.querySelector('.lk-opts') && /Vote again/.test(document.querySelector('#lk-scr').textContent) === (rd === 2), round, { timeout: 30000 }); await tap(k, 'AB'[r.order[r.stopId].indexOf(picks[i])]); }));
+    };
+    // The first stop: the story plays on the board, to the question.
+    await t.waitForSelector('#ll-scene #stage .cap:not([hidden])', { timeout: 20000 }); await t.waitForTimeout(400); await shot(t, 'live-film'); await axe(t, 'the film on the board');
+    assert.equal(await t.isDisabled('#lk-vote'), true, 'the vote waits for the story');
+    for (let i = 0; i < 600 && await t.isDisabled('#lk-vote'); i++) { await t.evaluate(() => { const g = document.querySelector('#ll-scene .chip .go, #ll-scene .hot:not(.found)'); if (g) g.click(); else window.LaHabana.skipTo(); }); await t.waitForTimeout(60); }
+    await axe(t, 'the story at the question'); await t.click('#lk-vote'); await t.waitForSelector('#lk-show'); assert.equal((await live(CODE)).stopId, 'dinner');
+    await vote(['estar', 'ser', 'ser', 'estar', 'ser'], 1); await boardSays(t, '#lk-n', '5 of 5 answered');
+    await shot(t, 'live-vote'); await shot(kids[0].page, 'live-seat-vote'); await axe(t, 'the vote'); await axe(kids[0].page, 'the vote on a seat'); await axe(kids[1].page, 'the vote on a phone');
+    assert.doesNotMatch(await t.textContent('#ll-board'), /preparado|smart|✓/, 'nothing gives the answer away before the reveal');
+    await t.click('#lk-show'); await t.waitForSelector('#lk-talk');
+    assert.deepEqual((await counted(CODE, 'dinner', 'r1')).counts.dinner.r1, { estar: 2, ser: 3 }); await nameless(t, 'the counts'); await shot(t, 'live-split');
+    assert.doesNotMatch(await t.textContent('#ll-board'), /preparado|smart|✓/, 'nor with the first counts');
+    await t.click('#lk-talk'); await seatSays(kids[1], /Talk it over/); await shot(t, 'live-talk'); await t.click('#lk-again');
+    await vote(['estar', 'estar', 'ser', 'estar', 'estar'], 2); await boardSays(t, '#lk-n', '5 of 5 answered'); await t.click('#lk-show'); await t.waitForSelector('#lk-check');
+    assert.deepEqual((await counted(CODE, 'dinner', 'r2')).counts.dinner.r2, { estar: 4, ser: 1 });
+    await t.click('#lk-check'); await t.waitForSelector('#lk-next'); await t.waitForTimeout(300); await shot(t, 'live-answer'); await axe(t, 'the answer'); await shot(kids[0].page, 'live-seat-answer'); await axe(kids[0].page, 'the answer on a seat');
+    // The second stop: skip the film, and count raised hands.
+    await t.click('#lk-next'); await t.waitForSelector('.lh-skip'); await t.click('.lh-skip'); await t.click('#lk-vote'); await t.waitForSelector('#lk-count');
+    await t.click('#lk-count'); await t.locator('#lk-hands input').first().fill('9'); await t.locator('#lk-hands input').nth(1).fill('1'); await t.click('#lk-show'); await t.waitForSelector('#lk-check'); await t.click('#lk-check'); await t.waitForSelector('#lk-next'); await shot(t, 'live-hands-answer');
+    // Out, with two stops still to go.
+    await t.click('button:has-text("Let them finish on their own")'); await t.waitForSelector('#lk-pace'); await shot(t, 'live-own'); await axe(t, 'on their own');
+    const k = kids[0]; await k.page.waitForFunction(() => !document.documentElement.classList.contains('lk-seated') && document.querySelector('#stage'), null, { timeout: 30000 });
+    await until(async () => ((await doc(k.uid)) || {}).state, 'the place the class reached is saved');
+    assert.deepEqual(JSON.parse((await doc(k.uid)).state).live.sort(), ['dinner', 'mango']); assert.deepEqual(await choices(k.uid), [], 'a vote is never an answer of theirs');
+    await play(k.page); await until(async () => (await scores(k.uid)).length === 1, 'finished');
+    const [s] = await scores(k.uid);
+    assert.deepEqual((await choices(k.uid)).map((m) => m.scenarioIndex), [3, 4], 'only the stops they did alone');
+    assert.deepEqual([s.v, s.score, s.maxScore, 'firstTryPuertas' in s], [2, 2, 2, false], 'no first-try score from a class that voted');
+    assert.equal((await doc(k.uid)).checks.emb.length, 4, 'Embarque from the lobby counts'); await boardSays(t, '#lk-pace', 'Finished1');
+    await t.click('#lk-debrief'); await shot(t, 'live-debrief'); await axe(t, 'the debrief'); await t.click('#lk-end'); await boardEnd(t); await shot(t, 'live-end'); await axe(t, 'the end');
+    await until(async () => (await ballots(CODE)).length === 0, 'every ballot is deleted');
+    for (const x of [T, ...kids]) assert.deepEqual(x.errors, []);
+    await Promise.all([T, ...kids].map((x) => x.ctx.close()));
+});

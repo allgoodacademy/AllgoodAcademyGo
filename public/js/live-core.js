@@ -40,6 +40,7 @@ export const LIVE_LESSONS = {
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
     'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
     'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
+    'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;

@@ -10,10 +10,13 @@
   ],
   "story": "la-habana",
   "v": 2,
+  "unit": "stops",
   "focus": "Ser vs. estar: where something is, and the adjectives that change meaning (lista, verde, aburrido)",
   "puertas": [
     {
       "n": 5,
+      "name": "La cena",
+      "live": "dinner",
       "label": "está lista (ready) vs. es lista (smart)",
       "prompt": "¿Qué le digo a Kate?",
       "ask": "You want to tell Kate that dinner is ready.",
@@ -40,6 +43,8 @@
     },
     {
       "n": 6,
+      "name": "El mango",
+      "live": "mango",
       "label": "está verde (not ripe) vs. es verde (green)",
       "prompt": "¿Qué le digo a Yoel?",
       "ask": "You want to say the mango is not ripe yet.",
@@ -66,6 +71,8 @@
     },
     {
       "n": 3,
+      "name": "El wifi",
+      "live": "wifi",
       "label": "estar for where something is",
       "prompt": "¿Qué le pregunto a Yoel?",
       "ask": "You want to ask where the wifi is.",
@@ -92,6 +99,8 @@
     },
     {
       "n": 4,
+      "name": "Yoel",
+      "live": "yoel",
       "label": "está aburrido (bored) vs. es aburrido (boring)",
       "prompt": "¿Qué le digo a Kate?",
       "ask": "You want to say Yoel is bored right now.",

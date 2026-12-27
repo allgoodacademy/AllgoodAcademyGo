@@ -1060,7 +1060,10 @@ try {
       if (Number(m.gates) !== (rep.puertas || []).length) fail(`registry: story "${m.id}" gates ${m.gates} != ${(rep.puertas || []).length} puertas in public${m.url}report.json`);
     } catch (e) { fail(`registry: story "${m.id}" has no readable report.json to check \`gates\` against`); }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
-      const page = read(path.join('public', m.url, 'index.html'));
+      // La Habana V2 (AA-267) is a film: its player is player.js, its steps are story.js's chapters and its scored stops
+      // are the player's GATE table. Every other story has all three in the page.
+      const film = fs.existsSync(path.join(root, 'public', m.url, 'player.js')) ? read(path.join('public', m.url, 'player.js')) : '';
+      const page = read(path.join('public', m.url, 'index.html')) + film;
       const init = (page.match(/TM\.init\(\{[^}]*\}\)/) || [''])[0];
       const mod = (init.match(/module:\s*'([^']+)'/) || [])[1];
       const st = (init.match(/stream:\s*'([^']+)'/) || [])[1];
@@ -1068,14 +1071,14 @@ try {
       if (mod !== m.id) fail(`public${m.url}index.html: Telemetry module "${mod}" != registry story id "${m.id}"`);
       if (st !== 'espanol') fail(`public${m.url}index.html: Telemetry stream "${st}" != "espanol"`);
       if (steps !== Number(m.stepsTotal)) fail(`public${m.url}index.html: Telemetry stepsTotal ${steps} != registry story stepsTotal ${m.stepsTotal}`);
-      const dataSteps = new Set([...page.matchAll(/data-step="(\d+)"/g)].map((x) => x[1])).size;
-      if (dataSteps !== Number(m.stepsTotal)) fail(`public${m.url}index.html: has ${dataSteps} distinct data-step sections, registry stepsTotal is ${m.stepsTotal}`);
+      const dataSteps = film ? [...read(path.join('public', m.url, 'story.js')).matchAll(/^\s*\{ id: 'c\d+', k: /gm)].length : new Set([...page.matchAll(/data-step="(\d+)"/g)].map((x) => x[1])).size;
+      if (dataSteps !== Number(m.stepsTotal)) fail(`public${m.url}index.html: has ${dataSteps} ${film ? 'chapters in story.js' : 'distinct data-step sections'}, registry stepsTotal is ${m.stepsTotal}`);
       if (!/<script src="\/js\/story-tracking\.js"><\/script>/.test(page)) fail(`public${m.url}index.html: does not load /js/story-tracking.js, so nothing it does is recorded`);
       // The Español report (Reports > Español) reads each Puerta's prompt, options and right
       // answers from the story's report.json. Every scored Puerta in the page (a section with
       // id="g<n>") needs an entry, with options and at least one right answer per blank.
       const reportPath = path.join('public', m.url, 'report.json');
-      const gateNums = [...new Set([...page.matchAll(/<section class="gate[^"]*" id="g(\d+)"/g)].map((x) => Number(x[1])))];
+      const gateNums = film ? [...((/\bGATE=\{([^}]*)\}/.exec(film) || [])[1] || '').matchAll(/:(\d+)/g)].map((x) => Number(x[1])) : [...new Set([...page.matchAll(/<section class="gate[^"]*" id="g(\d+)"/g)].map((x) => Number(x[1])))];
       let report = null;
       try { report = JSON.parse(read(reportPath)); } catch (e) { fail(`${reportPath}: missing or not valid JSON, so Reports > Español has nothing to show for "${m.name}"`); }
       if (report) {
@@ -1219,6 +1222,15 @@ const STANDARD_CODE = [
     const dir = path.join('public', m.url || '');
     const rep = fs.existsSync(path.join(root, dir, 'report.json')) ? JSON.parse(read(path.join(dir, 'report.json'))) : { puertas: [] };
     const puertas = new Set((rep.puertas || []).map((p) => `puerta:${p.n}`));
+    // A new version of a story (AA-267): report.json keeps the first one whole under `older`. A Puerta only it had stays
+    // in `items` as `retired: true`, for good, so the answers already saved under that id still read right.
+    const now = new Set(puertas);
+    for (const p of (rep.older && rep.older.puertas) || []) {
+      const k = `puerta:${p.n}`; puertas.add(k);
+      if (!now.has(k) && !(m.items[k] && m.items[k].retired === true)) fail(`${where}: "${k}" is in the first version only (${dir}report.json \`older\`), so its \`items\` entry must stay, with \`retired: true\``);
+    }
+    for (const [k, it] of Object.entries(m.items)) if (it && it.retired && (now.has(k) || !rep.older)) fail(`${where}: "${k}" is \`retired\` but the story still scores it`);
+    if ((Number(m.storyVersion) || 0) !== (rep.older ? Number(rep.v) : 0)) fail(`${where}: \`storyVersion\` must be the \`v\` of a report.json that has \`older\`, and absent without one`);
     const chk = fs.existsSync(path.join(root, dir, 'checks.json')) ? JSON.parse(read(path.join(dir, 'checks.json'))) : null;
     const slots = new Set();
     if (chk) (chk.slots || []).forEach((sl, i) => {

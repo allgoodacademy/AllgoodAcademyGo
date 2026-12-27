@@ -270,7 +270,7 @@ const MODULE_REG = {
     'the-dig': { module: 'the-dig', stream: 'dig', gameName: 'The Dig', stepsTotal: 7, prefix: 'dig' },
     'water-cycle': { module: 'water-cycle', stream: 'water-cycle', gameName: 'Where rain comes from', stepsTotal: 6, prefix: 'wc' },
     'reasons-for-the-seasons': { module: 'reasons-for-the-seasons', stream: 'seasons', gameName: 'Reasons for the Seasons', stepsTotal: 7, prefix: 'rs' },
-    'la-habana': { module: 'la-habana', stream: 'espanol', gameName: 'La Habana', stepsTotal: 14, scores: true },
+    'la-habana': { module: 'la-habana', stream: 'espanol', gameName: 'La Habana', stepsTotal: 6, scores: true },
     'el-mundial': { module: 'el-mundial', stream: 'espanol', gameName: 'El Mundial', stepsTotal: 10, scores: true },
     'el-viaje': { module: 'el-viaje', stream: 'espanol', gameName: 'El Viaje', stepsTotal: 12, scores: true },
     'estampas-heredia-n1': { module: 'estampas-heredia-n1', stream: 'espanol', gameName: 'Estampas · Heredia, Nivel 1', stepsTotal: 7, scores: true },

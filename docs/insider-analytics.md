@@ -37,6 +37,14 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **AA-267 (La Habana V2, built 2026-12-27; it counts from the day it merges).** The page is a new story. Its
+  scored stops are `scenarioIndex` 5 (La cena), 6 (El mango), 3 (El wifi) and 4 (Yoel); Puertas 1
+  and 2 are retired, never reused. New answers carry `v: 2`, and so do the session `summary`,
+  `checks` and the score row; no `v` means the first version. `stepsTotal` goes from 14 sections to
+  6 chapters, so the drop-off counts the new version's sessions only. The mastery rule is the same
+  (`firstTryPuertas` ≥ 3 of 4) over whichever version the student finished first. Embarque → Aduana is
+  never averaged across versions: check slot 2 is a different question.
+
 - **2026-12-09 (AA-74): La Habana is the first historia with a mastery rule.** Its score row
   now carries `firstTryPuertas` (Puertas right, each on its one and only try), written only
   on a play the student made on their own (never in class mode), and the registry's rule is
@@ -175,6 +183,8 @@ they are ready). What each records:
   (the page shuffles what it shows) and `choice` `p<n>:ser`|`p<n>:estar`; its fork is
   `{ scenarioIndex: 'f1', choiceIndex, choice: 'carro'|'playa' }`. Each transfer tap sends
   `transfer` `{ item: 0|1, choice: 'es'|'está', score: 0|1 }`.
+  La Habana V2 (AA-267): four stops, `{ v: 2, scenarioIndex: 5|6|3|4, choiceIndex: 0|1, choice: 'p<n>:estar'|'p<n>:ser', score }`,
+  no fork. A vote in a live class sends no `choice` at all. `mode` in the summary is `live` when the class did a stop together.
 - the session `summary`: `{ gates: { 1: 0|1, … }, path: { f1, … }, mode: 'solo'|'class' }`,
   rewritten after every Puerta and fork, plus `score` at the end. Mission Control reads this.
 - `module_complete` once, on reaching la carta, and one `game_scores` doc
@@ -283,7 +293,7 @@ the moments that matter. Steps per module:
 | El Viaje | sections reached | 12 |
 | El Mundial | sections reached | 10 |
 | La selva | sections reached | 11 |
-| La Habana | sections reached | 14 |
+| La Habana | chapters reached | 6 |
 | El amanecer | sections reached | 7 |
 | Estampas · Heredia, Nivel 1 | sections reached | 7 |
 | Estampas · Heredia, Nivel 2 | sections reached | 8 |

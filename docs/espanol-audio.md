@@ -115,7 +115,10 @@ Same player as La selva: the manifest is fetched as the page loads, `say()` stop
 and `sayQ()` queues a Puerta's replies behind the line before them (the bubbles keep their timing;
 only the voice waits). English lines (`data-lang="en"`, Olga) use the same lookup.
 
-### La Habana
+### La Habana, first version (no page says it now)
+
+The page plays `la-habana-v2` since AA-267. This folder stays for **¿Ser o estar?**, which plays its sentences by exact
+text. The lines only the old page said are kept too, and listed as held by the test.
 
 69 lines, 3,478 characters (first render 2026-11-28, `eleven_v4`). Files start `lh-` (the
 lines.json's `prefix`). Five speakers:
@@ -134,7 +137,7 @@ and the test both drop a leading "(…)". The transfer has no blank to read alou
 clips). Same player as La selva (one shared `Audio`, stop-before-play, manifest fetched on load);
 there is no queued line, so no `sayQ()`.
 
-**La Habana V2** (`la-habana-v2`, AA-269): 132 lines, 3,647 characters (first render 2026-12-27, `eleven_v4`, files start `lh2-`), rendered before its page for the V2 prototype; nothing on the site plays them yet, so every line is in `HELD`.
+**La Habana V2** (`la-habana-v2`, AA-269): 132 lines, 3,647 characters (first render 2026-12-27, `eleven_v4`, files start `lh2-`), rendered before its page. **It is what `/espanol/la-habana/` plays (AA-267).** The words are in `public/espanol/la-habana/story.js`: `es` lines, the `opts` of each stop, the `spots`, the light bulbs, and every `{palabra|English}`, which is a word card with its own clip. Two Audio elements: one for the story, one for a tapped word. A clip that won't play leaves its words up long enough to read. Eight clips are held: the passport's sentences, which the page asks the student to read.
 
 ### El amanecer
 

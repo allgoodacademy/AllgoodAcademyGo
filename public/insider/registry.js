@@ -47,6 +47,15 @@ export function forkPath(story, path) {
 
 const num = (v) => (typeof v === 'number' ? v : null);
 
+// The scored Puertas of a story, as the bars of its first-try chart: [{ n, v, label }]. A story in a later
+// version (`storyVersion`: La Habana, AA-267) lists its own stops first, by name, then the first version's
+// Puertas 1 to 4; `v` is the version whose answers each bar counts. 0: the story has only ever had one.
+export function puertasOf(m) {
+    if (!num(m.storyVersion)) return Array.from({ length: num(m.gates) || 0 }, (_, i) => ({ n: i + 1, v: 0, label: `Puerta ${i + 1}` }));
+    const own = Object.entries(m.items || {}).filter(([k, it]) => /^puerta:\d+$/.test(k) && it && !it.retired).map(([k, it]) => ({ n: Number(k.slice(7)), v: num(m.storyVersion), label: it.name || `Puerta ${k.slice(7)}` }));
+    return [...own, ...[1, 2, 3, 4].map((n) => ({ n, v: 1, label: `Puerta ${n}, first version` }))];
+}
+
 // One registry entry (lab, Challenge or game) as an Insider course.
 //   id          the module's Telemetry.init({ module }) = sessions.module = module_progress id
 //   gameNames   game_scores.gameName / course_feedback.gameName
@@ -116,6 +125,7 @@ export function buildCatalog(registryJson) {
         module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,
         gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
         gates: num(m.gates) || 0, forks: STORY_FORKS[m.id] || [],
+        version: num(m.storyVersion) || 0, puertas: puertasOf(m),
         // The story's mastery rule, or null: "not measured yet" (La Habana has one, AA-74).
         mastery: metrics.masteryRule(m),
     }));

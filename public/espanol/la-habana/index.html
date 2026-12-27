@@ -61,8 +61,9 @@ button{font:inherit;cursor:pointer}
 .ttl .t{font-family:var(--font-display);font-weight:700;font-size:62px;margin-top:6px;text-shadow:0 3px 18px rgba(0,0,0,.6)}
 
 /* a question, a card */
-.panel,.card{position:absolute;left:50%;transform:translateX(-50%);background:rgba(251,246,238,.98);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.45);color:var(--color-dark);pointer-events:auto}
-.panel{top:64px;width:860px;padding:18px 26px 20px}
+/* The live board's own card is also a .panel (.ll-panel): it is laid out by lab-live.css, not here. */
+.panel:not(.ll-panel),.card{position:absolute;left:50%;transform:translateX(-50%);background:rgba(251,246,238,.98);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.45);color:var(--color-dark);pointer-events:auto}
+.panel:not(.ll-panel){top:64px;width:860px;padding:18px 26px 20px}
 .card{top:50%;transform:translate(-50%,-50%);width:800px;padding:22px 32px;max-height:712px}
 :is(.panel,.card,.lens,.ttl,.chip):focus{outline:none}
 .h{font-size:var(--sm);font-weight:800;letter-spacing:.1em;color:var(--color-orange-deep);text-transform:uppercase}
@@ -212,7 +213,7 @@ body.present .es{font-size:44px}body.present .q{font-size:42px}body.present .opt
 html.lk-live .ll-board,.lk-seat{color:var(--color-ink);color-scheme:light}
 .ll-board:has(#stage) .ll-main{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
 .ll-board:has(#stage) .ll-scene{padding:0;overflow:hidden;background:var(--night)}
-.ll-board .ll-scene{position:relative}.ll-board #stage{height:100%}.lh-skip{position:absolute;right:14px;bottom:14px;z-index:9}
+.ll-board .ll-scene{position:relative}.ll-board #stage{height:100%;color:#fff}.lh-skip{position:absolute;right:14px;bottom:14px;z-index:9}
 .lh-ask,.lh-both{height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
 .lh-ask svg{width:100%;max-width:640px;margin:0 auto;border-radius:16px;display:block;border:3px solid var(--color-cream-border)}
 .lh-ask p{font-size:1.3rem;font-weight:700;color:var(--color-teal-deep);margin:0}
@@ -417,15 +418,15 @@ html.lk-seated .lr-row.lr-row{display:none}
     <div id="bgA"></div><div id="bgB" style="opacity:0"></div><div id="grain"></div>
     <div id="chars"></div><div id="fg"></div><div id="hs"></div><div id="ov"></div>
     <button id="bulb" type="button" aria-label="Una foto y un dato (light bulb)" hidden><img src="/assets/brand/allgood-lightbulb.svg" alt=""></button>
-    <div id="hud" role="group" aria-label="La película"><button id="pp" type="button" aria-label="Pausa">❚❚</button><button id="enb" type="button" aria-pressed="false" aria-label="English" title="English">EN</button><button id="fs" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div>
+    <div id="hud" role="group" aria-label="La película"><button id="pp" type="button" aria-label="Pausa">❚❚</button><button id="enb" type="button" aria-pressed="false" aria-label="EN: English" title="English">EN</button><button id="fs" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div>
   </div></div>
   <div id="below" class="flow"><div class="bar2" id="bar2"></div></div>
   <div id="rate" lang="en" data-story-rating></div>
   <p class="sr" id="sr" aria-live="polite"></p>
 </main>
-<script src="story.js"></script>
-<script src="art.js"></script>
-<script src="player.js"></script>
-<script src="live.js"></script>
+<script src="/espanol/la-habana/story.js"></script>
+<script src="/espanol/la-habana/art.js"></script>
+<script src="/espanol/la-habana/player.js"></script>
+<script src="/espanol/la-habana/live.js"></script>
 </body>
 </html>

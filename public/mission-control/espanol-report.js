@@ -27,10 +27,39 @@ const sessMs = (x) => ms(x && (x.startedAt || x.lastSeenAt));
 /* Below this many students who answered, show counts only: a percentage of 3 misleads. */
 export const MIN_FOR_PERCENT = 5;
 export const share = (num, den) => (den ? Math.round(num / den * 100) : 0);
+
+/* A STORY THAT CHANGED (La Habana, AA-267). report.json and checks.json carry `v` and, under `older`, the first
+   version exactly as its students saw it: its own Puertas, prompts, forks and check questions. Everything a
+   version 2 page saves says `v: 2`; anything without it is version 1. ONE RULE picks a student's version:
+     finished version 1  their version 1 result, for good
+     else played 2       version 2
+     else                whatever they have
+   Answers are read from that version only, so nobody is shown a question they never saw. A story with no `older`
+   (every other one) has one version and reads as it always did. */
+const vOf = (x) => Math.floor(Number(x) || 1);
+const progressOf = (student, id) => (student && student.raw && student.raw.progress && student.raw.progress[id]) || null;
+const sessV = (x) => (x && x.summary ? vOf(x.summary.v) : 0);   // 0: opened, nothing answered, so it doesn't say
+export function versionOf(story, cfg, student) {
+    if (!cfg || !cfg.older) return vOf(cfg && cfg.v);
+    const now = vOf(cfg.v), raw = (student && student.raw) || {}, p = progressOf(student, story.id);
+    const sessions = (raw.sessions || []).filter((x) => x && x.module === story.id);
+    const scores = (raw.scores || []).filter((x) => x && (story.gameNames || []).includes(x.gameName));
+    const events = ((student && student.events) || []).filter((e) => e && e.module === story.id && e.event === 'choice' && e.meta);
+    const saved = p && (p.v || p.state || p.checks) ? vOf(p.v || (p.checks && p.checks.v)) : 0;
+    const old = (x) => x > 0 && x < now;
+    if ((old(saved) && p.finished === true) || scores.some((x) => x.completed === true && old(vOf(x.v))) || sessions.some((x) => x.completed === true && sessV(x) < now)) return vOf(cfg.older.v);
+    if (saved >= now || scores.some((x) => vOf(x.v) >= now) || sessions.some((x) => sessV(x) >= now) || events.some((e) => vOf(e.meta.v) >= now)) return now;
+    return old(saved) || (p && p.v1) || events.length || sessions.some((x) => old(sessV(x))) ? vOf(cfg.older.v) : now;
+}
+const cfgOf = (cfg, v) => (cfg && cfg.older && vOf(cfg.older.v) === v ? cfg.older : cfg);
+/* What to call a stop: its own name (version 2 of La Habana), else "Puerta <n>". */
+export const puertaName = (p) => (p && p.name) || `Puerta ${p && p.n}`;
 export const optLabel = (o) => (o && (o.short || o.text || o.k)) || '';
 
-function savedState(student, storyId) {
-    const p = student && student.raw && student.raw.progress && student.raw.progress[storyId];
+function savedState(student, storyId, v = 0) {
+    let p = progressOf(student, storyId);
+    // Version 1 of someone who then started version 2 is kept whole in `v1`.
+    if (p && v && vOf(p.v || (p.checks && p.checks.v)) !== v) p = v === 1 ? p.v1 : null;
     if (!p || typeof p.state !== 'string') return null;
     try { return JSON.parse(p.state); } catch (e) { return null; }
 }
@@ -48,17 +77,20 @@ function savedPicks(state, puerta) {
 
 /* One student's story: finished or not, last active, their first answer at each Puerta and
    their fork path. */
-export function studentStory(story, cfg, student) {
+export function studentStory(story, whole, student) {
+    const versioned = !!(whole && whole.older), v = versionOf(story, whole, student), cfg = cfgOf(whole, v);
+    const mine = (x) => !versioned || vOf(x) === v;
     const raw = (student && student.raw) || {};
-    const sessions = (raw.sessions || []).filter((x) => x && x.module === story.id).sort((a, b) => sessMs(a) - sessMs(b));
+    const all = (raw.sessions || []).filter((x) => x && x.module === story.id).sort((a, b) => sessMs(a) - sessMs(b));
     const scores = (raw.scores || []).filter((x) => (story.gameNames || []).includes(x.gameName));
     const events = Array.isArray(student && student.events)
-        ? student.events.filter((e) => e && e.module === story.id && e.event === 'choice' && e.meta).sort((a, b) => evMs(a) - evMs(b))
+        ? student.events.filter((e) => e && e.module === story.id && e.event === 'choice' && e.meta && mine(e.meta.v)).sort((a, b) => evMs(a) - evMs(b))
         : null;
-    const state = savedState(student, story.id);
-    const finished = sessions.some((x) => x.completed === true) || scores.some((x) => x.completed === true);
-    const opened = sessions.length > 0 || scores.length > 0 || !!state;
-    const lastActive = Math.max(0, ...sessions.map((x) => ms(x.lastSeenAt) || ms(x.startedAt)), ...scores.map((x) => ms(x.lastUpdated)));
+    const state = savedState(student, story.id, versioned ? v : 0);
+    const sessions = all.filter((x) => !x.summary || mine(x.summary.v));
+    const finished = all.some((x) => x.completed === true) || scores.some((x) => x.completed === true);
+    const opened = all.length > 0 || (versioned && !!progressOf(student, story.id)) || scores.length > 0 || !!state;
+    const lastActive = Math.max(0, ...all.map((x) => ms(x.lastSeenAt) || ms(x.startedAt)), ...scores.map((x) => ms(x.lastUpdated)));
 
     const puertas = ((cfg && cfg.puertas) || []).map((p) => {
         const ev = events ? events.find((e) => e.meta.category === 'gate' && Number(e.meta.scenarioIndex) === p.n) : null;
@@ -78,7 +110,9 @@ export function studentStory(story, cfg, student) {
             if (right == null && picks && p.blanks.length === 1) right = p.blanks[0].right.includes(picks[p.blanks[0].key]);
             if (right == null && state && state.conf && state.conf[p.n] != null && state.done && state.done[p.n]) right = Number(state.conf[p.n]) > 0;
         }
-        return { n: p.n, label: p.label, answered: right != null, right: right === true, picks: picks || {} };
+        // A stop the class voted on together (Teach it live) is not this student's answer: said, never scored.
+        const together = right == null && !!p.live && !!state && Array.isArray(state.live) && state.live.includes(p.live);
+        return { n: p.n, name: puertaName(p), label: p.label, together, answered: right != null, right: right === true, picks: picks || {} };
     });
 
     const forks = ((cfg && cfg.forks) || []).map((f) => {
@@ -91,13 +125,22 @@ export function studentStory(story, cfg, student) {
         }
         return { key: f.key, label: f.label, pick: opt ? opt.k : null, text: opt ? opt.text : null };
     });
-    return { uid: student.uid, name: student.name, opened, finished, lastActive, puertas, forks };
+    return { uid: student.uid, name: student.name, v, unit: (cfg && cfg.unit) || 'Puertas', opened, finished, lastActive, puertas, forks };
 }
 
 /* The class's story. `students` is everyone the report covers (the class, or the students a
    story was given to); only those who opened it count as "played". */
 export function storyReport(story, cfg, students = []) {
-    const rows = students.map((s) => studentStory(story, cfg, s));
+    if (!cfg || !cfg.older) return oneReport(story, cfg, students, cfg);
+    const v1 = vOf(cfg.older.v), first = students.filter((s) => versionOf(story, cfg, s) === v1), rest = students.filter((s) => !first.includes(s));
+    const now = oneReport(story, cfg, rest, cfg), old = first.length ? oneReport(story, cfg, first, cfg.older) : null;
+    // Only the first version was played: its report is the report. Both: two reports, never one sum.
+    const lead = old && !now.played ? old : now;
+    return { ...lead, n: students.length, played: now.played + (old ? old.played : 0), finished: now.finished + (old ? old.finished : 0),
+        firstVersion: lead === old, older: old && lead !== old ? old : null };
+}
+function oneReport(story, whole, students, cfg) {
+    const rows = students.map((s) => studentStory(story, whole, s));
     const played = rows.filter((r) => r.opened);
     const finished = rows.filter((r) => r.finished).length;
 
@@ -115,7 +158,7 @@ export function storyReport(story, cfg, students = []) {
             const rightCount = options.filter((o) => o.right).reduce((a, o) => a + o.count, 0);
             return { key: b.key, sentence: b.sentence || '', n: bn, options, rightCount, rightShare: share(rightCount, bn) };
         });
-        return { n: p.n, label: p.label, prompt: p.prompt, ask: p.ask || '', answered: n, right, rate: share(right, n), showPercent: n >= MIN_FOR_PERCENT, blanks };
+        return { n: p.n, name: puertaName(p), label: p.label, prompt: p.prompt, ask: p.ask || '', answered: n, right, rate: share(right, n), showPercent: n >= MIN_FOR_PERCENT, blanks };
     });
     // Lowest first-try rate first; a Puerta nobody has reached yet goes last.
     const ordered = puertas.slice().sort((a, b) => (a.answered ? 0 : 1) - (b.answered ? 0 : 1) || a.rate - b.rate || a.n - b.n);
@@ -124,7 +167,7 @@ export function storyReport(story, cfg, students = []) {
         key: f.key, label: f.label,
         options: f.options.map((o) => ({ text: o.text, count: played.filter((r) => r.forks[fi].pick === o.k).length })),
     }));
-    return { kind: 'story', n: rows.length, played: played.length, finished, puertas: ordered, forks, worth: worthFiveStory(ordered) };
+    return { kind: 'story', unit: (cfg && cfg.unit) || 'Puertas', n: rows.length, played: played.length, finished, puertas: ordered, forks, worth: worthFiveStory(ordered) };
 }
 
 /* End a sentence with a period unless it already ends in . ! ? or …: La Habana's option
@@ -165,11 +208,19 @@ export function playedStoryIds(stories, students = []) {
    form the student got. Only students who did BOTH count, so the two columns are the same people.
    A few questions is a practice check, not a test of any one student: this is a class view. */
 export function growthReport(checksCfg, storyId, students = []) {
+    if (!checksCfg || !checksCfg.older) return oneGrowth(checksCfg, students.map((s) => (progressOf(s, storyId) || {}).checks));
+    // Two versions, two tables: a slot can ask something else in each (La Habana's slot 2), so they never add up.
+    const saved = students.map((s) => { const p = progressOf(s, storyId) || {}; return [p.checks, p.v1 && p.v1.checks]; });
+    const of = (v) => saved.map((l) => l.find((c) => c && vOf(c.v) === v));
+    const now = oneGrowth(checksCfg, of(vOf(checksCfg.v))), old = oneGrowth(checksCfg.older, of(vOf(checksCfg.older.v)));
+    if (!now.boarded && old.boarded) return { ...old, firstVersion: true, older: null };
+    return { ...now, older: old.boarded ? old : null };
+}
+/* `list`: each student's saved checks, or nothing. */
+function oneGrowth(checksCfg, list) {
     const slots = (checksCfg && checksCfg.slots) || [];
     const need = slots.length || 5;
-    const rows = students.map((s) => {
-        const p = s && s.raw && s.raw.progress && s.raw.progress[storyId];
-        const c = p && p.checks;
+    const rows = list.map((c) => {
         if (!c || !Array.isArray(c.emb) || !Array.isArray(c.adu)) return { emb: null, adu: null };
         return { emb: c.emb.length >= need ? c.emb : null, adu: c.adu.length >= need && c.aduDone !== false ? c.adu : null };
     });
@@ -190,10 +241,7 @@ export function growthReport(checksCfg, storyId, students = []) {
     const items = (checksCfg && checksCfg.transfer && checksCfg.transfer.items) || [];
     let transfer = null;
     if (items.length) {
-        const did = students.map((s) => {
-            const c = s && s.raw && s.raw.progress && s.raw.progress[storyId] && s.raw.progress[storyId].checks;
-            return c && Array.isArray(c.tr) && c.tr.length >= items.length ? c.tr : null;
-        }).filter(Boolean);
+        const did = list.map((c) => (c && Array.isArray(c.tr) && c.tr.length >= items.length ? c.tr : null)).filter(Boolean);
         const tn = did.length;
         transfer = { label: checksCfg.transfer.label || 'Transfer', n: tn, showPercent: tn >= MIN_FOR_PERCENT,
             items: items.map((it, i) => { const right = did.filter((r) => Number(r[i]) > 0).length; return { q: it.q, right, pct: share(right, tn) }; }) };

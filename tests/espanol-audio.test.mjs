@@ -18,6 +18,10 @@ const STORIES = fs.readdirSync(path.join(ROOT, 'scripts/espanol-audio'))
 // Stories whose lines are spoken by a series player from level files, not by one page.
 const SERIES = { 'estampas-heredia': { series: 'estampas', place: 'heredia' } };
 
+// A story whose page is at another story's address, and one whose page has been replaced by it.
+const FOLDER = { 'la-habana-v2': 'la-habana' };
+const REPLACED = new Set(['la-habana']);
+
 function load(story) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/espanol-audio', `${story}.lines.json`), 'utf8'));
   const dir = path.join(ROOT, 'public/assets/audio/espanol', story);
@@ -37,9 +41,14 @@ function load(story) {
     const js = fs.readFileSync(path.join(ROOT, 'public/js/estampas-player.js'), 'utf8') + '\n' + niv.map(n => fs.readFileSync(path.join(base, n, 'level.json'), 'utf8')).join('\n');
     return { src, dir, manifest, html, js, prefix: src.prefix || 'ev', levels };
   }
-  const page = path.join(ROOT, 'public/espanol', story, 'index.html');
-  const html = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : null;
-  const js = html ? html.slice(html.lastIndexOf('<script>')) : '';
+  // A story page in parts (La Habana V2, AA-267): the words in story.js, the player in player.js.
+  const slug = FOLDER[story] || story;
+  const page = path.join(ROOT, 'public/espanol', slug, 'index.html');
+  const parts = path.join(ROOT, 'public/espanol', slug, 'player.js');
+  let html = fs.existsSync(page) && !REPLACED.has(story) ? fs.readFileSync(page, 'utf8') : null;
+  const split = html && fs.existsSync(parts);
+  const js = split ? fs.readFileSync(parts, 'utf8') : html ? html.slice(html.lastIndexOf('<script>')) : '';
+  if (split) html += js;
   // The file-name prefix the render script uses (scripts/render-espanol-audio.mjs): the source's
   // own `prefix`, else 'ev'. Derived the same way here, never hard-coded per story.
   const prefix = src.prefix || 'ev';
@@ -47,151 +56,29 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
-// Lines recorded ahead of the page that will say them. Each one is exempt only from the
+// Lines with no page that says them: recorded ahead of their page, or left from a version the page has replaced. Each one is exempt only from the
 // "source lines the page no longer says" check, and must still be in the source with a clip.
 // When the page ships, give it an extractor (or extend the story's) and empty its entry here.
 // ¿Ser o estar?'s 22 lines left HELD when the game shipped (AA-66).
 const HELD = {
   // El amanecer's lines left HELD when its page shipped (EA-B, AA-93).
   'el-amanecer': [],
-  // La Habana V2 (AA-269, HV1): voices rendered before the V2 page exists.
+  // The passport's eight sentences have clips, but the approved V2 page asks the student to read them ("Lee la frase")
+  // and doesn't say them (AA-267).
   'la-habana-v2': [
-    "Es julio de 2016.",
-    "Estoy en La Habana, la capital de Cuba.",
-    "Estoy aquí con mi amiga Kate.",
-    "Kate es de Inglaterra. Es muy simpática.",
-    "¡Hola! Yo soy Kate.",
-    "Y yo soy de Georgia, en Estados Unidos.",
-    "Mira el carro. ¡Es muy viejo!",
-    "Es azul y blanco.",
-    "¡Es precioso!",
-    "En La Habana hay muchos carros viejos.",
-    "El carro es viejo.",
-    "La calle está tranquila.",
-    "La casa es rosada.",
-    "Ahora vamos a la casa.",
-    "Esta es la calle de la casa.",
-    "La casa está aquí, al lado del carro verde.",
-    "Es una casa particular.",
-    "En el centro de la casa hay un patio.",
-    "Hoy está lloviendo. El patio está mojado.",
-    "La señora de la casa se llama Caridad.",
-    "¡Bienvenidos! Están en su casa.",
-    "¿De dónde son ustedes?",
-    "Yo soy de Inglaterra.",
-    "Y yo soy de Georgia.",
-    "¡Qué lejos!",
-    "El patio está mojado.",
-    "La casa es vieja y muy bonita.",
-    "Es de noche. Caridad cocina para nosotros.",
-    "Hay frijoles negros, arroz y carne.",
-    "¡Huele muy bien!",
-    "¡Tengo mucha hambre!",
-    "¡Ya está! ¿Dónde está Kate?",
-    "Kate está en el patio. Tengo que llamarla.",
-    "¡Kate, la cena está lista!",
-    "¡Kate, la cena es lista!",
-    "¡Voy! Tengo mucha hambre.",
-    "¿La cena es lista? ¿Sabe matemáticas? ¡Ja, ja!",
-    "¡Ja, ja! La cena está lista, mi niño.",
-    "Pruebo la comida. ¡Me encanta!",
-    "Comemos y hablamos mucho.",
-    "Ya es de mañana.",
-    "Este es Yoel. Es el sobrino de Caridad. Tiene quince años.",
-    "¡Buenos días! Tengo un mango para ti.",
-    "¡Gracias! Pruebo el mango…",
-    "¡Ay! No está dulce.",
-    "El mango está verde.",
-    "El mango es verde.",
-    "¡Ay, perdón! Toma, este está dulce.",
-    "Sí, es verde. ¡Es un color muy bonito!",
-    "Ah… ¡está verde! Perdón. Toma, este está dulce.",
-    "¡Mmm! Este mango está muy dulce.",
-    "¡Vamos al Parque Central! Allí hay wifi.",
-    "En 2016, casi no hay wifi en las casas de Cuba.",
-    "Hay wifi en algunos parques.",
-    "¡Yo voy también!",
-    "Estamos en el Parque Central, en el centro de La Habana.",
-    "Es como una plaza: hay árboles, hoteles y muchos carros viejos.",
-    "Compramos una tarjeta para el wifi.",
-    "La tarjeta es para una hora.",
-    "Quiero hablar con mi primo. Está en España.",
-    "Pero tengo una pregunta para Yoel.",
-    "¿Dónde está el wifi?",
-    "¿Dónde es el wifi?",
-    "¡Está aquí, en el parque! Mira el teléfono.",
-    "¿Dónde es? Ah… ¿dónde está? Está aquí, en el parque.",
-    "Los carros están al lado del parque.",
-    "El árbol es muy grande.",
-    "Por la tarde, vamos al Malecón.",
-    "El Malecón es un muro muy largo, al lado del mar.",
-    "¡Mira el cielo! Ahora está rosado y anaranjado.",
-    "Ahora es de noche.",
-    "Hay muchas personas en el Malecón.",
-    "Hablan, cantan, pescan y bailan.",
-    "Yoel mira el teléfono. No habla. No baila.",
-    "Aquí no hay wifi.",
-    "¿Qué le pasa a Yoel?",
-    "Yoel está aburrido.",
-    "Yoel es aburrido.",
-    "¡Pobre Yoel!",
-    "Sí… estoy aburrido.",
-    "¿¡Yo soy aburrido!? ¡No! Estoy aburrido… ¡porque no hay wifi!",
-    "Bueno… ¡vamos a bailar!",
-    "Bailamos en el Malecón. ¡Qué noche!",
-    "Es el último día.",
-    "Desde aquí, La Habana se ve muy bonita.",
-    "Estoy triste.",
-    "Yo también estoy triste… pero estoy feliz.",
-    "¡La Habana es increíble!",
-    "Kate está lista.",
-    "La cena está lista.",
-    "El perro es malo.",
-    "El chico está aburrido.",
-    "Kate es lista.",
-    "La señora es lista.",
-    "El perro está malo.",
-    "El chico es aburrido.",
-    "En La Habana hay muchos carros de 1940 y 1950.",
-    "Muchos son taxis. Se llaman almendrones.",
-    "Es la casa de una familia.",
-    "La familia alquila cuartos a los turistas.",
-    "En 2016, el wifi está en lugares públicos.",
-    "Una hora cuesta dos dólares. ¡Es mucho dinero!",
-    "Es un muro de ocho kilómetros, al lado del mar.",
-    "Por la noche, miles de personas hablan y cantan aquí.",
-    "simpática",
-    "viejo",
-    "precioso",
-    "tranquila",
-    "rosada",
-    "al lado del",
-    "casa particular",
-    "lloviendo",
-    "mojado",
-    "Están en su casa",
-    "lejos",
-    "cocina",
-    "frijoles negros",
-    "Huele",
-    "llamarla",
-    "Pruebo",
-    "sobrino",
-    "dulce",
-    "algunos",
-    "tarjeta",
-    "primo",
-    "muro",
-    "mar",
-    "anaranjado",
-    "bailan",
-    "Qué le pasa",
-    "último",
-    "se ve",
+    'Kate está lista.', 'La cena está lista.', 'El perro es malo.', 'El chico está aburrido.',
+    'Kate es lista.', 'La señora es lista.', 'El perro está malo.', 'El chico es aburrido.',
   ],
+  // La Habana's page is V2 now (AA-267) and plays the la-habana-v2 clips. The first version's folder stays: ¿Ser o
+  // estar? plays from it (PRACTICE below). The lines nobody says any more are listed here, worked out from the source
+  // so the list can't drift; its clips are kept, not deleted.
+  get 'la-habana'() {
+    const said = PRACTICE['la-habana']();
+    return JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/espanol-audio/la-habana.lines.json'), 'utf8')).lines.map(l => norm(l.text)).filter(t => !said.has(t));
+  },
 };
 
 // Practice games that speak a story's lines from that story's manifest (registry
@@ -248,8 +135,8 @@ for (const story of STORIES) {
 
   // No page yet (voices rendered first): nothing to check against it, so every line must be held.
   if (S.html === null) {
-    test(`${story}: no page yet, so every source line is held`, () => {
-      assert.deepEqual(S.src.lines.map(l => norm(l.text)).filter(t => !held.has(t)), [],
+    test(`${story}: no page says these, so every source line is held or a practice game's`, () => {
+      assert.deepEqual(S.src.lines.map(l => norm(l.text)).filter(t => !held.has(t) && !(PRACTICE[story] && PRACTICE[story]().has(t))), [],
         `public/espanol/${story}/index.html does not exist: hold these lines in HELD until the page says them`);
     });
     continue;
@@ -272,7 +159,7 @@ for (const story of STORIES) {
 
   test(`${story}: the page never calls ElevenLabs`, () => {
     assert.ok(!/elevenlabs\.io/i.test(S.html), 'the page must not call ElevenLabs');
-    assert.ok(S.js.includes(`/assets/audio/espanol/${story}/manifest.json`), 'the page does not read its own manifest');
+    assert.ok(S.js.includes(`/assets/audio/espanol/${story}/manifest.json`) || S.js.includes(`='/assets/audio/espanol/${story}/'`), 'the page does not read its own manifest');
   });
 }
 
@@ -474,39 +361,23 @@ const EXTRACT = {
     assert.deepEqual(unknown, [], 'say() is passed something this test does not know how to read: teach the el-mundial extractor about it');
     return out;
   },
-  // La Habana: dialogue lines L(who, es, en), English narration N(text) (looked up without its
-  // HTML tags), Kate's English K(text) (spoken without a leading "(stage direction)"), every
-  // es:'…' (field cards, Embarque / Aduana items, the Puerta sentences), the Puerta replies
-  // (yes:[es,en] / no:[es,en]) and the transfer sentences, built for each verb the page offers.
-  // Every say() call site must pass one of the expressions below.
-  'la-habana': ({ js }) => {
+  // La Habana V2 (AA-267): story.js is the whole script, so run it and take every line a voice can be asked for.
+  'la-habana-v2': ({ js }) => {
+    const box = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/espanol/la-habana/story.js'), 'utf8'), box);
+    const S = box.window.STORY;
+    // Every way the player speaks. A new one fails here until this test reads it too.
+    const sites = [...js.matchAll(/(?<![\w.$])(?:say|play)\((\{[^}]*\}|[^()]*)\)/g)].map(m => m[1]);
+    assert.deepEqual([...new Set(sites)].sort(), ['b', 'b.es', 's.es', 't,AUD.word', 't,el', 'w,AUD.word', "{w:'voz',es:o.es,en:''}"],
+      'the player speaks something this test does not know how to read');
+    const plain = t => norm(String(t).replace(/<[^>]+>/g, '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1'));
     const out = new Set();
-    const un = s => s.replace(/\\'/g, "'");
-    const add = t => out.add(norm(un(t)));
-    const Q = "'((?:[^'\\\\]|\\\\.)*)'";
-    const all = (re, k = 1, f = x => x) => { const ms = [...js.matchAll(re)]; assert.ok(ms.length, `pattern not found: ${re}`); ms.forEach(m => add(f(un(m[k])))); };
-    all(new RegExp(`\\bL\\(${Q},${Q}`, 'g'), 2);
-    all(new RegExp(`\\bN\\(${Q}\\)`, 'g'), 1, t => t.replace(/<[^>]+>/g, ''));
-    // K() drops a leading "(…)" before speaking: read that rule from the page, not from here
-    assert.ok(js.includes("data-say=\"${t.replace(/^\\([^)]*\\)\\s*/,'')"), 'K() no longer speaks its text the way this test reads it');
-    all(new RegExp(`\\bK\\(${Q}\\)`, 'g'), 1, t => t.replace(/^\([^)]*\)\s*/, ''));
-    all(new RegExp(`\\bkate:${Q}`, 'g'), 1, t => t.replace(/^\([^)]*\)\s*/, ''));
-    all(new RegExp(`\\bes:${Q}`, 'g'));
-    all(new RegExp(`\\b(?:yes|no):\\[${Q},`, 'g'));
-    const verbs = js.match(/\[('[^']+'(?:,'[^']+')*)\]\.forEach\(\(v,i\)=>/);
-    assert.ok(verbs, 'transfer verbs not found');
-    const V = Function(`return [${verbs[1]}]`)();
-    const qs = [...js.matchAll(new RegExp(`\\{q:${Q},ok:`, 'g'))].map(m => un(m[1]));
-    assert.ok(qs.length === 2 && V.length === 2, 'transfer sentences not found');
-    for (const q of qs) for (const v of V) add(q.replace('___', v));
-
-    const OK = new Set(['es.dataset.es', 'n.dataset.say', 'f.dataset.es', 'F[k].es', 'it.es', 'op.es', 'ok?o.yes[0]:o.no[0]', "it.q.replace('___',v)"]);
-    const sites = [...js.matchAll(/\bsay\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)]
-      .map(m => m[1].replace(/,'(es|en)'$/, '').trim())
-      .filter(a => a && a !== 't,lang');
-    assert.ok(sites.length > 8, 'say() call sites not found');
-    const unknown = sites.filter(a => !OK.has(a) && !/^'.*'$/.test(a));
-    assert.deepEqual(unknown, [], 'say() is passed something this test does not know how to read: teach the la-habana extractor about it');
+    // A line, and each dotted word in it: {palabra|English} is a word card with its own clip.
+    const add = t => { out.add(plain(t)); for (const m of t.matchAll(/\{([^|}]+)\|/g)) out.add(norm(m[1])); };
+    const beats = bs => { for (const b of bs) { if (b.w) add(b.es); if (b.explore) b.explore.spots.forEach(s => add(s.es)); } };
+    for (const c of S.chapters) beats(c.beats);
+    for (const p of Object.values(S.puertas)) { p.opts.forEach(o => add(o.es)); beats(p.ok); beats(p.no); }
+    for (const b of Object.values(S.bulbs)) b.es.forEach(add);
     return out;
   },
 };
@@ -529,7 +400,7 @@ test('estampas-heredia (the shared Estampas player): never the browser voice; ma
   assert.match(js, /a\.duration/, 'the highlight and actions follow the clip\'s real length');
 });
 
-for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer']) {
+for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'el-amanecer']) {
   test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
     const { html, js } = load(story);
     assert.ok(!NO_VOICE.test(html), 'the page must never call speechSynthesis (no robot voice)');
@@ -543,6 +414,16 @@ for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-aman
     assert.match(js, /const quiet=\(\)=>\{showLine\(k?\);setTimeout\(done,est\)\};/, 'a line that is not heard waits its estimated time');
   });
 }
+
+// La Habana V2's player is its own file, so its own wording: the same four promises.
+test('la-habana-v2: never the browser voice; manifest on load; Audio unlocked on the first gesture', () => {
+  const { html, js } = load('la-habana-v2');
+  assert.ok(!NO_VOICE.test(html.replace(/\/\*[\s\S]*?\*\//g, '')), 'never the browser voice');
+  assert.match(js, /\nconst manifest=fetch\(AUDIO\+'manifest\.json'\)/, 'the manifest is fetched as the page loads');
+  assert.match(js, /AUD\.el=new Audio\(\);AUD\.word=new Audio\(\)/, 'one Audio element for the story, one for a tapped word');
+  assert.match(js, /addEventListener\('pointerdown',unlock,\{capture:true,once:true\}\);addEventListener\('keydown',unlock,\{capture:true,once:true\}\);/, 'unlocked on the first tap or key');
+  assert.match(js, /if\(!heard\)return wait\(read\)/, 'a line that is not heard shows its words long enough to read');
+});
 
 test('El Viaje and El Mundial: say() keeps the ev_audio_play telemetry call', () => {
   assert.match(load('el-viaje').js, /function say\(t\)\{T\('ev_audio_play',\{t\}\);/);

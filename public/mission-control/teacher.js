@@ -2237,7 +2237,9 @@ function studentRowsFor(it, who, cfg = null) {
         if (it.kind === 'story' && cfg) {
             const r = studentStory(it, cfg, s);
             const answered = r.puertas.filter((p) => p.answered).length;
-            result = answered ? `${r.puertas.filter((p) => p.right).length} of ${r.puertas.length} Puertas on the first try` : (st.done ? 'Finished' : r.opened ? 'Opened' : 'Not started');
+            const together = r.puertas.filter((p) => p.together).length;   // voted on with the class (Teach it live)
+            const alone = r.puertas.length - together;
+            result = answered ? `${r.puertas.filter((p) => p.right).length} of ${alone} ${alone === 1 ? r.unit.replace(/s$/, '') : r.unit} on the first try${together ? ` · ${together} with the class` : ''}` : together ? `${together} with the class` : (st.done ? 'Finished' : r.opened ? 'Opened' : 'Not started');
             const c = s.raw && s.raw.progress && s.raw.progress[it.id] && s.raw.progress[it.id].checks;
             const need = (checks && checks.slots && checks.slots.length) || 5;
             if (c && Array.isArray(c.emb) && c.emb.length >= need) before = `${c.emb.filter((x) => Number(x) > 0).length} of ${need}`;
@@ -2380,11 +2382,15 @@ function growthHtml(it, who) {
     if (!checks) return '';
     const g = growthReport(checks, it.id, who);
     if (!g.boarded) return '';
+    return growthBox(g, who, checks, g.firstVersion && checks.older) + (g.older ? growthBox(g.older, who, checks, true) : '');
+}
+const FIRST_VERSION = 'From the first version of this story, with the questions it asked. Kept apart from the new one.';
+function growthBox(g, who, checks, first) {
     const body = g.n
         ? g.slots.map((sl) => `<div class="eblank"><p class="q">${esc(sl.skill)} <span class="muted" style="font-weight:400">· ${esc(sl.puerta)}</span></p>
             ${growthBar('Embarque (before)', sl.emb, g.n, sl.embPct, g.showPercent, 'before')}${growthBar('Aduana (after)', sl.adu, g.n, sl.aduPct, g.showPercent, 'after')}</div>`).join('')
         : '<p class="empty">Nobody has reached the Aduana yet. This fills in as students finish the story.</p>';
-    return `<div class="box epu"><h3>Embarque → Aduana: before and after</h3>
+    return `<div class="box epu"><h3>Embarque → Aduana: before and after${first ? ' · first version' : ''}</h3>${first ? `<p class="sub">${FIRST_VERSION}</p>` : ''}
         <p class="sub">${g.n} of ${who.length} students did both checks. Each skill shows how many got it on the first try before the story and after it.</p>
         ${g.worth ? `<div class="talk"><b>Worth five minutes tomorrow:</b> ${esc(g.worth)}</div>` : ''}
         ${body}${transferHtml(g.transfer)}
@@ -2436,7 +2442,9 @@ async function saveRubric(btn) {
    votes by show of hands, saved by the teacher from the projector. Exact hand counts show
    bars and the counts. A quick vote ("nearly everyone", "split") shows words only, never a
    percentage: nobody counted (AA-17). Older sessions are read through presentedVote. */
-function presentedHtml(it, cfg) {
+function presentedHtml(it, whole) {
+    // Every saved presented session is from a story's first version: La Habana V2's Present mode saves nothing.
+    const cfg = whole.older || whole, asked = storyChecks(it) || null;
     const list = presentedFor(it.id);
     if (!list.length) return '';
     const sessions = list.map((p) => {
@@ -2469,7 +2477,7 @@ function presentedHtml(it, cfg) {
             return `<div class="epres"><div class="eyebrow">Puerta ${pc.n} · ${esc(pc.label)}</div>${rows}</div>`;
         }).join('');
         const forks = (cfg.forks || []).map((f) => { const o = f.options.find((x) => x.k === (p.forks || {})[f.key]); return o ? `<span lang="es">${esc(f.label)}: ${esc(o.text)}</span>` : ''; }).filter(Boolean).join(' · ');
-        const pg = CHECKS_ON && p.checks ? presentedGrowth(storyChecks(it) || null, p.checks) : null;
+        const pg = CHECKS_ON && p.checks ? presentedGrowth(asked && (asked.older || asked), p.checks) : null;
         const growth = pg && pg.length ? `<div class="epres"><div class="eyebrow">Embarque → Aduana · class votes</div>${pg.map((sl) => `<div class="eblank"><p class="q">${esc(sl.skill)}</p>
             ${checkLine('Embarque (before)', sl.emb)}${checkLine('Aduana (after)', sl.adu)}</div>`).join('')}<p class="note" style="margin-top:4px">Quick votes by show of hands, not a count.</p></div>` : '';
         return `<details class="as"${list.length === 1 ? ' open' : ''}><summary><span><b style="font-size:13.5px">Presented ${esc(fmtDate(toMillis(p.createdAt)))}</b><div class="meta">The class voted by show of hands${forks ? ` · path: ${forks}` : ''}</div></span></summary>
@@ -2489,19 +2497,21 @@ function drillStoryHtml(it, who) {
     // student and the CSV; the forks are folded away, just for fun.
     const wp = d.worth ? d.puertas.find((p) => p.n === d.worth.n) : null;
     const head = `<div class="box"><h3><span lang="es">${esc(it.name)}</span> · ${d.finished} of ${d.n} finished${np ? ` · ${plural(np, 'presented session')}` : ''}</h3>
-        <p class="sub">${d.played} of ${d.n} opened it. Below is each student's first try at each Puerta. First tries are practice.</p>${eventsNote()}</div>`;
-    const reteach = reteachHtml(it, d.worth ? d.worth.text : '', wp ? { prompt: wp.prompt, lang: 'es', puerta: `Puerta ${wp.n} · ${wp.label}` } : {});
-    const forks = d.forks.length ? `<details class="as jff"><summary><span><b>Just for fun: the paths they picked</b><div class="meta">No right answer here.</div></span></summary><div class="body">
-        ${d.forks.map((f) => `<p class="efork"><b lang="es">${esc(f.label)}:</b> <span lang="es">${f.options.map((o) => `${esc(o.text)} ${o.count}`).join(' · ')}</span></p>`).join('')}</div></details>` : '';
+        <p class="sub">${d.played} of ${d.n} opened it. Below is each student's first try at each ${d.unit === 'Puertas' ? 'Puerta' : 'stop'}. First tries are practice.</p>${eventsNote()}</div>`;
+    const reteach = reteachHtml(it, d.worth ? d.worth.text : '', wp ? { prompt: wp.prompt, lang: 'es', puerta: `${wp.name} · ${wp.label}` } : {});
+    const forksOf = (d) => (d.forks.length ? `<details class="as jff"><summary><span><b>Just for fun: the paths they picked</b><div class="meta">No right answer here.</div></span></summary><div class="body">
+        ${d.forks.map((f) => `<p class="efork"><b lang="es">${esc(f.label)}:</b> <span lang="es">${f.options.map((o) => `${esc(o.text)} ${o.count}`).join(' · ')}</span></p>`).join('')}</div></details>` : '');
     const growth = growthHtml(it, who);
     const presented = presentedHtml(it, cfg);
     if (!d.played) return `${head}<div class="box"><p class="empty">Nobody in this class has opened it on their own yet from a device that joined.</p></div>${growth}${presented}`;
-    const cards = d.puertas.map((p) => `<div class="box epu"><div class="eyebrow">Puerta ${p.n} · ${esc(p.label)}</div>
+    const cardsOf = (d) => d.puertas.map((p) => `<div class="box epu"><div class="eyebrow">${esc(p.name)} · ${esc(p.label)}</div>
         <p class="eprompt" lang="es">${esc(p.prompt)}</p>${p.ask ? `<p class="sub" lang="es">${esc(p.ask)}</p>` : ''}
         ${p.answered
             ? `<p class="sub">${p.right} of ${p.answered} got it on the first try${p.showPercent ? ` (${p.rate}%)` : ''}.${p.blanks.length > 1 ? ' Each blank is shown on its own.' : ''}</p>${p.blanks.map((b) => blankHtml(b, p.showPercent)).join('')}`
-            : '<p class="empty">Nobody has reached this Puerta yet.</p>'}</div>`).join('');
-    return head + reteach + growth + `<h3 class="rh">Each Puerta, hardest first</h3>` + cards + studentsHtml(it, who, cfg) + forks + presented;
+            : '<p class="empty">Nobody has reached this ${d.unit === 'Puertas' ? 'Puerta' : 'stop'} yet.</p>'}</div>`).join('');
+    const old = d.older;
+    const first = old ? `<h3 class="rh">First version: each Puerta, hardest first</h3><p class="sub">${plural(old.played, 'student')} played the first version of this story. ${FIRST_VERSION}</p>${cardsOf(old)}${forksOf(old)}` : '';
+    return head + reteach + growth + `<h3 class="rh">Each ${d.unit === 'Puertas' ? 'Puerta' : 'stop'}, hardest first</h3>${d.firstVersion ? `<p class="sub">${FIRST_VERSION}</p>` : ''}` + cardsOf(d) + first + studentsHtml(it, who, cfg) + forksOf(d) + presented;
 }
 
 /* One tap from a game's drill-down: give the lesson the game points to to the students who
@@ -2767,9 +2777,9 @@ function panelItemBody(s, id) {
         if (cfg === false) return '<div class="pick">Loading…</div>';
         const d = studentStory(it, cfg || { puertas: [], forks: [] }, s);
         const top = `<div class="pick">${d.finished ? 'Finished' : (d.opened ? 'Not finished yet' : 'Not started')}${d.lastActive ? ` · last active ${esc(relativeTime(d.lastActive))}` : ''}</div>`;
-        const rows = d.puertas.map((p) => `<div class="stepl"><span class="s${p.answered ? (p.right ? ' d' : ' h') : ''}">${p.n}</span>
-            <div>Puerta ${p.n} <span class="meta">· ${esc(p.label)}</span></div>
-            <span class="meta">${p.answered ? (p.right ? '✓ Right on the first try' : 'Not yet') : 'Not reached'}</span></div>`).join('');
+        const rows = d.puertas.map((p, i) => `<div class="stepl"><span class="s${p.answered ? (p.right ? ' d' : ' h') : ''}">${i + 1}</span>
+            <div>${esc(p.name)} <span class="meta">· ${esc(p.label)}</span></div>
+            <span class="meta">${p.answered ? (p.right ? '✓ Right on the first try' : 'Not yet') : p.together ? 'Voted with the class' : 'Not reached'}</span></div>`).join('');
         const path = d.forks.filter((f) => f.text).map((f) => `<span lang="es">${esc(f.label)}: ${esc(f.text)}</span>`).join(' · ');
         return `${top}${rows}${path ? `<div class="pick">Path: ${path}</div>` : ''}${rubricHtml(it, s)}`;
     }

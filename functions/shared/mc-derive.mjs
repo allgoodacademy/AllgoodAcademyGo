@@ -1650,7 +1650,8 @@ export function skillProveItems(registry = [], skillId) {
     const out = [];
     for (const row of registry) {
         if (!row || !row.id || row.hidden || row.retired || !row.items || row.skillRole) continue;
-        for (const [key, it] of Object.entries(row.items)) if (((it && it.skills) || []).includes(skillId)) out.push({ module: row.id, key: String(key), row });
+        // A retired item (La Habana's Puertas 1 and 2) still counts for those who answered it, but nobody can answer it now.
+        for (const [key, it] of Object.entries(row.items)) if (it && !it.retired && (it.skills || []).includes(skillId)) out.push({ module: row.id, key: String(key), row });
     }
     return out;
 }

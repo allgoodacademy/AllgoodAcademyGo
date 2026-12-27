@@ -42,7 +42,8 @@ const PL={ready:false,keep:true,wrote:false};
 /* ---------- events and saving ----------
    Present mode, and the film on a class's board, send and save nothing: that is a class, not a student. */
 const quiet=()=>PRESENT||html.classList.contains('lk-live');
-const TM=ST.TM,ev=(name,meta)=>{if(!quiet())TM.track(name,meta)};
+const TM=ST.TM;
+const ev=(name,meta)=>{if(!quiet())TM.track(name,meta)};
 const gates=()=>{const g={};for(const n in R.done)g[n]=R.done[n];return g},alone=()=>ORDER.filter(p=>R.done[GATE[p]]!=null);
 const checks=()=>({v:V,form:'A',emb:R.emb,adu:R.adu,tr:R.tr,embDone:R.emb.length>=4,aduDone:R.adu.length>=4,trDone:R.tr.length>=2});
 const summary=()=>({v:V,gates:gates(),mode:R.live.length?'live':'solo',checks:checks()});
@@ -220,9 +221,9 @@ async function explore(x){noCap();const chip=panel(`${x.prompt}<span class="enl"
  await tap(chip.querySelector('.go'));hush();chip.remove();line.remove();$('hs').innerHTML=''}
 
 /* The passport: Embarque before the story, Aduana after it, alone. Embarque never says which was right. */
-async function check(form,host){noCap();const F=S.checks[form],mine=form==='A'?R.emb:R.adu,name=form==='A'?'ev_embarque':'ev_aduana';
+async function check(form,host){noCap();const F=S.checks[form],mine=form==='A'?R.emb:R.adu,note=phase=>form==='A'?ev('ev_embarque',{phase,form}):ev('ev_aduana',{phase,form});
  const again=mine.length>=4,from=again?0:mine.length;if(again&&form==='A')return;   // the "before" is asked once
- if(!again)ev(name,{phase:'start',form});
+ if(!again)note('start');
  for(let i=from;i<F.items.length;i++){const it=F.items[i],first=i===from,order=shuffle([0,1]);
   const p=panel(`<div class="row top"><div class="h">${F.label} · ${i+1} de 4</div><div class="stamps" aria-hidden="true">${F.items.map((_,j)=>`<i class="${j<i?'on':j===i?'cur':''}"></i>`).join('')}</div></div>
    ${first?`<div class="hint">${F.introEs}<span class="enl" lang="en">${F.intro}</span></div>`:''}<div class="row top"><div class="q">${it.q}</div>${first?TAP:''}</div>
@@ -232,7 +233,7 @@ async function check(form,host){noCap();const F=S.checks[form],mine=form==='A'?R
   p.querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.classList.add(+b.dataset.k===k?'pick':'dim')});
   if(form==='B'){const r=p.querySelector('.opt[data-k="0"]');r.classList.remove('dim');r.classList.add('ok');await answer(p,ok,it)}else await wait(700);
   p.remove()}
- if(!again)ev(name,{phase:'done',form})}
+ if(!again)note('done')}
 async function answer(p,ok,it){const fb=p.querySelector('.fb');fb.classList.add(ok?'ok':'no');fb.innerHTML=(ok?'¡Sí! ':'Mira: ')+it.why+`<span class="enl" lang="en">${it.whyEn}</span>`;fb.insertAdjacentHTML('afterend',`<span>${html.classList.contains('en')||p.classList.contains('showen')?'':TAP} ${NEXT}</span>`);
  const go=p.querySelector('.go');go.focus({preventScroll:true});if(flow)go.scrollIntoView({block:'nearest'});await tap(go)}
 async function transfer(){noCap();const again=R.tr.length>=2,from=again?0:R.tr.length;if(!again)ev('ev_transfer',{phase:'start'});
