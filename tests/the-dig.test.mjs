@@ -88,7 +88,7 @@ test('ported, not previewed: no preview-only pieces left', () => {
     assert.doesNotMatch(PAGE, /data:image|fonts\.googleapis|navmock|sim mockup/);
     assert.match(PAGE, /<!-- BEGIN GENERATED NAV -->/);
     for (const href of ['/assets/css/design-tokens.css', '/assets/css/fonts.css', '/js/reduced-motion.js',
-        '/assets/jodi/jodi-happy.svg', '/assets/jodi/jodi-encouraging.svg', '/assets/jodi/jodi-proud.svg', '/assets/brand/allgood-lightbulb.svg']) {
+        '/assets/jodi/jodi-happy-v2.svg', '/assets/jodi/jodi-encouraging-v2.svg', '/assets/jodi/jodi-proud-v2.svg', '/assets/brand/allgood-lightbulb.svg']) {
         assert.ok(PAGE.includes(href), `uses ${href}`);
     }
 });

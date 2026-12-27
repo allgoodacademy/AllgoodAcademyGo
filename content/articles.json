@@ -36,7 +36,7 @@
       "dek": "A red X tells a student they missed it, not why. Here's what happens instead in Jodi's Schoolhouse, and the research behind it.",
       "readMinutes": 5,
       "excerpt": "In every Lab, you make the call, see what happens, and then Jodi talks it through. No score on the screen, no judgment in her voice.",
-      "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging.svg"] },
+      "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging-v2.svg"] },
       "body": [
         { "type": "p", "html": "Think about the big red X. You get your test back, and there it is, next to question 14. Then your parents see it. The lesson you take away isn't about question 14. It's \"I'd better not get things wrong.\"" },
         { "type": "p", "html": "Good teachers know a mark isn't enough, so they write explanations. But a U.S. teacher who teaches one subject has about 26 students in a class, and usually several classes a day. Give one class a 25-question test and that's 650 answers to mark. Explaining every missed one to every student isn't realistic. There isn't time, and it isn't sustainable. So the red X does most of the talking, and the red X teaches nothing." },
@@ -59,7 +59,7 @@
             { "title": "Send it", "sub": "It's true, though" },
             { "title": "Give it three seconds", "sub": "Then reread it" }
           ],
-          "jodiImg": "/assets/jodi/jodi-encouraging.svg",
+          "jodiImg": "/assets/jodi/jodi-encouraging-v2.svg",
           "jodi": [
             { "lead": "If you tap Send it, Jodi says", "line": "\"And now it's a fight about the fight. Rewind with me. Let's try it another way.\"" },
             { "lead": "If you wait, reread, and still send it, she says", "line": "\"Your call, and you're not wrong that Jordan was late. Being right and getting what you want aren't always the same thing, though.\"" }
@@ -92,7 +92,7 @@
         "meta": "Digital Decisions · 7 Cases",
         "cta": "Try the Lab",
         "url": "/jsh/digital-decisions-lab/social-intelligence/",
-        "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging.svg"] }
+        "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging-v2.svg"] }
       }
     },
     {

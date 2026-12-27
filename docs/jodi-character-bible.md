@@ -76,7 +76,7 @@ Closing a lesson:
 
 ## Visual direction
 
-A simple, warm illustrated character — not photorealistic, not trend-driven. Built around one or two small, consistent signature details rather than an overly specific likeness: something like reading glasses pushed up into her hair, a well-worn cardigan, a mug she's rarely without. Timeless over trendy — she should look right in five years, not just this season.
+A simple, warm illustrated character — not photorealistic, not trend-driven. Built around one or two small, consistent signature details rather than an overly specific likeness: her blue globe necklace (green land, gold lines, a gold rope chain) and an open teal cardigan over a cream knit top. Honey blonde hair in shoulder-length waves, blue eyes, no bun. Timeless over trendy — she should look right in five years, not just this season.
 
 ---
 

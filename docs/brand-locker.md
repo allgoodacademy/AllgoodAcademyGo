@@ -127,7 +127,7 @@ Flat shapes with one shade tone, rounded line caps, a warm drop shadow, no outli
 
 ## Not in the locker yet
 
-- Jodi's poses (see **Jodi**). Her four new expressions, talking mouths and avatar are done.
+- Jodi's poses (see **Jodi**). Her expressions (fourteen files, v2), talking mouths and avatar are done.
 - Scenario characters beyond the recurring cast (see **Recurring cast**). Jodi works solo, with no sidekick, per her character bible; the cast are the people in the stories she tells, not co-hosts.
 - Components (button, Jodi bubble, Case card, A–D vote chip) as live previews.
 - The Spanish (El Viaje) style family, once approved.
@@ -248,38 +248,44 @@ The finished art is in the repo at `public/assets/jodi/` (served as `/assets/jod
 
 | File | Use it when |
 |---|---|
-| `jodi-neutral.svg` | Introducing a Case, listening, default |
-| `jodi-happy.svg` | A good insight, a win, a warm welcome |
-| `jodi-concerned.svg` | A risky choice, a "hmm, let's look at that" moment (never scolding) |
-| `jodi-thinking.svg` | Posing a question, "guess first" moments |
-| `jodi-surprised.svg` | A reveal that flips what students expected |
-| `jodi-proud.svg` | Real wins only: finishing a Lab, a Challenge, a big insight. Used rarely so it keeps meaning something |
-| `jodi-encouraging.svg` | After a miss: "there's a stronger play here, come look" |
-| `jodi-listening.svg` | While students vote, type or think |
-| `jodi-talk-ah.svg`, `jodi-talk-ee.svg`, `jodi-talk-oo.svg` | Mouth shapes swapped with neutral in a loop (about 160ms each) while her bubble types out; rest on closed when the text is done. No loop when reduce-motion is on |
-| `jodi-avatar.svg` | Round head-and-shoulders crop for nav bars, dashboards, bubble icons and social profiles (works down to 32px) |
+| `jodi-neutral-v2.svg` | Introducing a Case, listening, default |
+| `jodi-happy-v2.svg` | A good insight, a win, a warm welcome |
+| `jodi-concerned-v2.svg` | A risky choice, a "hmm, let's look at that" moment (never scolding) |
+| `jodi-thinking-v2.svg` | Posing a question, "guess first" moments |
+| `jodi-surprised-v2.svg` | A reveal that flips what students expected |
+| `jodi-proud-v2.svg` | Real wins only: finishing a Lab, a Challenge, a big insight. Used rarely so it keeps meaning something |
+| `jodi-encouraging-v2.svg` | After a miss: "there's a stronger play here, come look" |
+| `jodi-listening-v2.svg` | While students vote, type or think |
+| `jodi-laugh-v2.svg` | New in v2: a real laugh, when something is funny. Never at a student's answer. Not used on any page yet |
+| `jodi-hotshot-v2.svg` | New in v2: a wink and a half smile, for teasing back at confidence or cheek, never at someone who's struggling. Not used on any page yet |
+| `jodi-talk-ah-v2.svg`, `jodi-talk-ee-v2.svg`, `jodi-talk-oo-v2.svg` | Mouth shapes swapped with neutral in a loop (about 160ms each) while her bubble types out; rest on closed when the text is done. No loop when reduce-motion is on |
+| `jodi-avatar-v2.svg` | Round head-and-shoulders crop for nav bars, dashboards, bubble icons and social profiles (works down to 32px) |
 
-All twelve files are live in the repo at `public/assets/jodi/` (the eight new ones, approved 2026-11-25 and drawn from `jodi-neutral.svg` and `jodi-happy.svg` with only the face changed, merged in PR #86). No GoodBlock uses the new expressions or the talking loop yet; that's a content decision per GoodBlock.
+All fourteen files are Jodi v2 (AA-276, the look William approved on 2026-12-27). Every page uses the `-v2` names. The twelve v1 files (no `-v2`, the bun) stay in the folder so cached pages don't break and the swap can be undone; no page may point at them, and `tests/jodi-v2.test.mjs` fails if one does. Files are cached for a year, so changed art always gets a new version name.
+
+Five places draw her in instead of loading her by path, and the same test holds each to the shared art: the two Skills Labs (Make the Call; Start It, Plan It, Finish It), `public/your-move/cast.js`, the Fair's round faces (`jodi-proud-round-v2.svg`, `jodi-thinking-round-v2.svg`) and `public/dashboard/showcase-art.js` (built by `scripts/build-showcase-art.js`).
 
 **Always pull her by path. Never describe her and redraw her.**
 
 ## How she's drawn (for new expressions and poses)
 
 - 400 × 400 viewBox. Head-and-shoulders behind her desk, centered at x = 200.
-- Shapes: hair is an ellipse with a round bun on top and a band; face is an ellipse (rx 62, ry 70) with small ears; almond eyes with a white highlight dot; stroke-only nose and mouth with round caps; blush circles at low opacity.
-- Outfit: teal cardigan (`jodi-cardigan`, the brand teal) over a cream collar, a gold chain with a little globe pendant and two leaves. That pendant is her signature detail.
+- Hair: honey blonde, shoulder-length waves with a side-swept front, no bun. #D9B672 main, #C09A57 back, #A07C3C lines and eyebrows, #EED6A0 light.
+- Face: an ellipse (rx 62, ry 70) with small ears; round blue eyes (#3E9AD9) with a white highlight dot and dark lashes; stroke-only nose; round line caps; blush circles at low opacity.
+- Outfit: a cream knit top (`jodi-collar`, with #D9CBB3 rib lines) under an open teal cardigan (`jodi-cardigan`, the brand teal).
+- Necklace: a blue globe with green land and gold lines on a gold rope chain. It's her signature detail.
 - The desk fills the bottom: wood front, lighter top edge, a recessed panel and a brass name plate.
 - One drop shadow on the whole figure: `jodi-shadow` #4A3520 at 15%, offset down 7px.
 - Flat fills plus one shade tone. No gradients, no outlines around the body.
 - Colors: only the `jodi-*` tokens.
 
-**What changes between expressions:** eyebrows, eyes, mouth, blush strength, and a small head tilt (thinking tilts −4°). **What never changes:** hair, outfit, pendant, desk, palette, proportions.
+**What changes between expressions:** eyebrows, eyes, mouth, blush strength, and a small head tilt (thinking −6°, listening 6°). **What never changes:** hair, outfit, pendant, desk, palette, proportions.
 
 ## Wanted next (approve before drawing)
 
 - **Poses:** pointing, at the whiteboard, holding a tablet. Her current art has no arms, so this needs arms and hands designed first, in her style.
 
-**Signature-detail ideas from her bible** (not drawn yet, founder decision): reading glasses pushed up into her hair, and a mug she's rarely without. Her bible asks for one or two small, consistent details over a detailed likeness, and timeless over trendy.
+**Earlier signature-detail ideas** (not drawn, founder decision): reading glasses pushed up into her hair, and a mug she's rarely without. Her v2 signature detail is the globe necklace. Her bible asks for one or two small, consistent details over a detailed likeness, and timeless over trendy.
 
 ## Accessibility
 
@@ -492,31 +498,31 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | `mc-plum-wash` | #ECE8F5 |  | Mission Control: plum tint. |
 | `mc-gold` | #8F5E0E |  | Mission Control: attention/Pro status text. |
 | `mc-gold-wash` | #F7ECD6 |  | Mission Control: gold tint. |
-| `jodi-hair` | #C2A574 |  | Jodi — Hair: main fill, bun and front. From /assets/jodi/*.svg. |
-| `jodi-hair-back` | #B69660 |  | Jodi — Hair: back mass behind the head. From /assets/jodi/*.svg. |
-| `jodi-hair-line` | #A9884F |  | Jodi — Hair strands, eyebrows, bun band. From /assets/jodi/*.svg. |
-| `jodi-hair-shine` | #D3B98C |  | Jodi — Hair highlight stroke. From /assets/jodi/*.svg. |
-| `jodi-skin` | #F2C9A0 |  | Jodi — Face. From /assets/jodi/*.svg. |
-| `jodi-skin-ear` | #EBBE93 |  | Jodi — Ears. From /assets/jodi/*.svg. |
-| `jodi-skin-neck` | #E3B48A |  | Jodi — Neck. From /assets/jodi/*.svg. |
-| `jodi-skin-shadow` | #CE9A6C |  | Jodi — Neck shadow under the chin (55% opacity). From /assets/jodi/*.svg. |
-| `jodi-cheek` | #E08A6E |  | Jodi — Cheek blush circles (18–30% opacity; more when happy). From /assets/jodi/*.svg. |
-| `jodi-eye` | #3E9AD9 |  | Jodi — Iris. From /assets/jodi/*.svg. |
-| `jodi-pupil` | #23303A |  | Jodi — Pupil. From /assets/jodi/*.svg. |
-| `jodi-lash` | #3A2A22 |  | Jodi — Upper lash line; closed happy eyes. From /assets/jodi/*.svg. |
-| `jodi-nose` | #DDA57C |  | Jodi — Nose stroke. From /assets/jodi/*.svg. |
-| `jodi-mouth` | #A65A4A |  | Jodi — Mouth stroke. From /assets/jodi/*.svg. |
-| `jodi-cardigan` | #357889 |  | Jodi — Cardigan — exactly brand-teal. From /assets/jodi/*.svg. |
-| `jodi-cardigan-shade` | #2C6373 |  | Jodi — Cardigan shade and V-neck edge. From /assets/jodi/*.svg. |
-| `jodi-collar` | #EFE2CE |  | Jodi — Blouse collar. From /assets/jodi/*.svg. |
-| `jodi-gold` | #C79B4E |  | Jodi — Necklace chain and pendant rim. From /assets/jodi/*.svg. |
-| `jodi-pendant` | #3E86AE |  | Jodi — Pendant stone (a little globe). From /assets/jodi/*.svg. |
-| `jodi-leaf` | #6FA96B |  | Jodi — Leaves on the pendant. From /assets/jodi/*.svg. |
-| `jodi-desk` | #8B6A46 |  | Jodi — Desk front. From /assets/jodi/*.svg. |
-| `jodi-desk-top` | #A5825A |  | Jodi — Desk top edge. From /assets/jodi/*.svg. |
-| `jodi-desk-panel` | #7A5C3C |  | Jodi — Desk panel (50% opacity). From /assets/jodi/*.svg. |
-| `jodi-brass` | #D4AF6A |  | Jodi — Desk name plate (65% opacity). From /assets/jodi/*.svg. |
-| `jodi-shadow` | #4A3520 |  | Jodi — Drop shadow color, always at 15% opacity. From /assets/jodi/*.svg. |
+| `jodi-hair` | #D9B672 |  | Jodi — Hair: main fill and front. From /assets/jodi/*-v2.svg. |
+| `jodi-hair-back` | #C09A57 |  | Jodi — Hair: back mass behind the head. From /assets/jodi/*-v2.svg. |
+| `jodi-hair-line` | #A07C3C |  | Jodi — Hair lines and eyebrows. From /assets/jodi/*-v2.svg. |
+| `jodi-hair-shine` | #EED6A0 |  | Jodi — Hair light strokes. From /assets/jodi/*-v2.svg. |
+| `jodi-skin` | #F2C9A0 |  | Jodi — Face. From /assets/jodi/*-v2.svg. |
+| `jodi-skin-ear` | #EBBE93 |  | Jodi — Ears. From /assets/jodi/*-v2.svg. |
+| `jodi-skin-neck` | #E3B48A |  | Jodi — Neck. From /assets/jodi/*-v2.svg. |
+| `jodi-skin-shadow` | #CE9A6C |  | Jodi — Neck shadow under the chin (55% opacity). From /assets/jodi/*-v2.svg. |
+| `jodi-cheek` | #E08A6E |  | Jodi — Cheek blush circles (18–30% opacity; more when happy). From /assets/jodi/*-v2.svg. |
+| `jodi-eye` | #3E9AD9 |  | Jodi — Iris. From /assets/jodi/*-v2.svg. |
+| `jodi-pupil` | #23303A |  | Jodi — Pupil. From /assets/jodi/*-v2.svg. |
+| `jodi-lash` | #3A2A22 |  | Jodi — Upper lash line; closed happy eyes. From /assets/jodi/*-v2.svg. |
+| `jodi-nose` | #DDA57C |  | Jodi — Nose stroke. From /assets/jodi/*-v2.svg. |
+| `jodi-mouth` | #A65A4A |  | Jodi — Mouth stroke. From /assets/jodi/*-v2.svg. |
+| `jodi-cardigan` | #357889 |  | Jodi — Cardigan — exactly brand-teal. From /assets/jodi/*-v2.svg. |
+| `jodi-cardigan-shade` | #2C6373 |  | Jodi — Cardigan shade. From /assets/jodi/*-v2.svg. |
+| `jodi-collar` | #EFE2CE |  | Jodi — Cream knit top. From /assets/jodi/*-v2.svg. |
+| `jodi-gold` | #D4AF37 |  | Jodi — Necklace: rope chain and the globe's gold lines (rope twist #B8922A). From /assets/jodi/*-v2.svg. |
+| `jodi-pendant` | #2F4FA8 |  | Jodi — Necklace: the globe (shade #1B2E6E). From /assets/jodi/*-v2.svg. |
+| `jodi-leaf` | #7FA86A |  | Jodi — Necklace: land on the globe (lighter land #9DBE7E). From /assets/jodi/*-v2.svg. |
+| `jodi-desk` | #8B6A46 |  | Jodi — Desk front. From /assets/jodi/*-v2.svg. |
+| `jodi-desk-top` | #A5825A |  | Jodi — Desk top edge. From /assets/jodi/*-v2.svg. |
+| `jodi-desk-panel` | #7A5C3C |  | Jodi — Desk panel (50% opacity). From /assets/jodi/*-v2.svg. |
+| `jodi-brass` | #D4AF6A |  | Jodi — Desk name plate (65% opacity). From /assets/jodi/*-v2.svg. |
+| `jodi-shadow` | #4A3520 |  | Jodi — Drop shadow color, always at 15% opacity. From /assets/jodi/*-v2.svg. |
 | `sim-seasons-copper` | #E59677 |  | Reasons for the Seasons: the copper orrery (orange 55% + cream). Night page. From the sim's own :root. |
 | `sim-wolves-topo` | #C9D7DD |  | Wolves & Deer: topo map ground (light). From the sim's own :root. |
 | `sim-wolves-lake` | #BCD5DF |  | Wolves & Deer: lakes. From the sim's own :root. |

@@ -302,7 +302,7 @@ body.present .ab-bar.ab-bar{display:none}
 <script>
 (()=>{
 // Jodi and Jordan, from the repo's own art. Never redraw them. Jodi is never inside the app.
-const A={happy:'/assets/jodi/jodi-happy.svg',ah:'/assets/jodi/jodi-talk-ah.svg',oo:'/assets/jodi/jodi-talk-oo.svg',bulb:'/assets/brand/allgood-lightbulb.svg',jordan:'/assets/cast/jordan-v1.svg'};
+const A={happy:'/assets/jodi/jodi-happy-v2.svg',ah:'/assets/jodi/jodi-talk-ah-v2.svg',oo:'/assets/jodi/jodi-talk-oo-v2.svg',bulb:'/assets/brand/allgood-lightbulb.svg',jordan:'/assets/cast/jordan-v1.svg'};
 const $=s=>document.querySelector(s),still=()=>!!window.AG_REDUCED_MOTION;
 // `run` moves on whenever the story is stopped or started again; anything still waiting from before gives up (throw 0).
 const mine=id=>{if(id!=run)throw 0},wait=ms=>{const id=run;return new Promise(r=>setTimeout(r,still()?0:ms)).then(()=>mine(id))};

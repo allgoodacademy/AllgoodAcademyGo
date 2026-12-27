@@ -1008,7 +1008,7 @@ const ICONS = (() => {
   ICON_NAMES.forEach((n) => { const nodes = lu[pascal(n)]; if (Array.isArray(nodes)) out[n] = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join(""); });
   return out;
 })();
-const ART = {"jodi-happy": "/assets/jodi/jodi-happy.svg", "jodi-thinking": "/assets/jodi/jodi-thinking.svg", "jodi-neutral": "/assets/jodi/jodi-neutral.svg", "jodi-proud": "/assets/jodi/jodi-proud.svg", "jodi-encouraging": "/assets/jodi/jodi-encouraging.svg", "marcus-happy": "/assets/cast/marcus-happy-v1.svg", "sarah-happy": "/assets/cast/sarah-happy-v1.svg", "jordan-happy": "/assets/cast/jordan-happy-v1.svg"};
+const ART = {"jodi-happy": "/assets/jodi/jodi-happy-v2.svg", "jodi-thinking": "/assets/jodi/jodi-thinking-v2.svg", "jodi-neutral": "/assets/jodi/jodi-neutral-v2.svg", "jodi-proud": "/assets/jodi/jodi-proud-v2.svg", "jodi-encouraging": "/assets/jodi/jodi-encouraging-v2.svg", "marcus-happy": "/assets/cast/marcus-happy-v1.svg", "sarah-happy": "/assets/cast/sarah-happy-v1.svg", "jordan-happy": "/assets/cast/jordan-happy-v1.svg"};
 const LAB_VERSION = 2; // 2 = AIF1 (AA-109): T1, T2, T4, T6 gained a no-AI option; T5 reworded. v1 words: SCENARIO_CHANGED_V1
 // The totals scripts/check-modules.js reads: 24 moments × 3 points; the badge at 64.
 const TOTAL_SCENARIOS = 24;

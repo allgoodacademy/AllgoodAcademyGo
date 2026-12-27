@@ -6,7 +6,7 @@ const LabLive=window.LabLive,$=s=>document.querySelector(s),IMG='/assets/simulat
 /* Sarah, Marcus and Jodi are the repo's own art, never redrawn. Theirs has a tan square behind it, which the photos replace,
    so each is read once and drawn without it. If one can't be read, it shows with its square. */
 const ART={};
-await Promise.all([...['sarah','marcus'].flatMap(p=>['','-happy','-upset','-worried'].map(f=>[p+f,`/assets/cast/${p}${f}-v1.svg`])),...['listening','proud'].map(f=>['jodi-'+f,`/assets/jodi/jodi-${f}.svg`])].map(async([k,u])=>{
+await Promise.all([...['sarah','marcus'].flatMap(p=>['','-happy','-upset','-worried'].map(f=>[p+f,`/assets/cast/${p}${f}-v1.svg`])),...['listening','proud'].map(f=>['jodi-'+f,`/assets/jodi/jodi-${f}-v2.svg`])].map(async([k,u])=>{
  ART[k]=`<img src="${u}" alt="">`;
  try{const r=await fetch(u);if(!r.ok)return;const t=await r.text();if(/^\s*<svg/.test(t))ART[k]=t.replace('<rect width="200" height="200" fill="#F5E6D3"/>','').replace(/ role="img"/,'').replace(/ aria-label="[^"]*"/,'').replace('<svg ','<svg aria-hidden="true" ')}catch(e){/* the picture above */}}));
 const face=(w,f='neutral')=>ART[f==='neutral'&&w!=='jodi'?w:w+'-'+f],photo=b=>`background-image:url(${IMG}${b}.jpg)`;

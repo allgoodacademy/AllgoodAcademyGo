@@ -59,7 +59,8 @@ a{color:inherit}
 .scene .cur::after{content:"▍";color:var(--signal);animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 @media (max-width:860px){.hero .wrap{grid-template-columns:1fr;padding-top:28px}.scene{min-height:300px}}
-@media (max-width:460px){.scene{grid-template-columns:1fr}.scene .paper{min-height:230px}}
+@media (max-width:900px){.scene .paper::after{top:36px}}
+@media (max-width:460px){.scene{grid-template-columns:1fr}.scene .paper{min-height:230px;padding-top:44px}}
 
 .feat{padding:4px 0 26px}
 .feat a{display:flex;gap:20px;align-items:center;max-width:720px;background:#fff;color:inherit;text-decoration:none;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(23,39,44,.12)}
@@ -281,7 +282,7 @@ body.present .ab-bar.ab-bar{display:none}
   <div class="acts"><a class="btn go" href="/jsh/ai-decisions-lab/thinking-with-ai/">Start with Lab 1 →</a><a class="btn line" href="/educational-games/ai-decisions/" onclick="window.launchLab('AI Decisions Challenge', '/educational-games/ai-decisions/'); return false;">Go to the Challenge</a></div>
  </div>
  <div class="scene" role="img" aria-label="Jodi at her desk on one side, a Study Helper chat on a dark screen on the other">
-  <div class="paper"><img src="/assets/jodi/jodi-happy.svg" alt=""></div>
+  <div class="paper"><img src="/assets/jodi/jodi-happy-v2.svg" alt=""></div>
   <div class="dark">
    <div class="hd"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="40" rx="12" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5"/><path d="M24 50 L22 58 L32 50" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 31 C20 23, 24 23, 28 31 S36 39, 40 31 S46 25, 48 29" fill="none" stroke="#9FD0DC" stroke-width="3" stroke-linecap="round"/></svg>Study Helper</div>
    <div class="msg me">just give me the answers</div>
@@ -427,7 +428,7 @@ body.present .ab-bar.ab-bar{display:none}
         a.innerHTML = `<div class="face"><q></q><img alt=""></div><div class="body"><h3></h3><p></p><div class="foot"><span class="meta"></span><span class="start">Start lab →</span></div></div>`;
         a.querySelector('.face').style.background = hub.color || '#2C6373';
         a.querySelector('q').textContent = hub.hook || '';
-        a.querySelector('img').src = hub.img || '/assets/jodi/jodi-happy.svg';
+        a.querySelector('img').src = hub.img || '/assets/jodi/jodi-happy-v2.svg';
         a.querySelector('h3').textContent = m.name;
         a.querySelector('p').textContent = hub.cardBlurb || m.blurb || '';
         a.querySelector('.meta').textContent = `Lab ${i + 1} · ${m.stepsTotal} Cases · about ${m.durationMinutes} min`;
