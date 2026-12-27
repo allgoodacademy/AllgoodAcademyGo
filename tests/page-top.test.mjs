@@ -81,9 +81,10 @@ const OWN_ROW = [
     '/simulations/wolves-and-deer/',
     '/videos/why-your-brain/why-you-cant-make-yourself-start/',
     '/videos/why-your-brain/why-you-forget-what-you-studied/',
-    '/your-move/',   // built before the shared row and merged the same day: its buttons are in a strip under the table
+    '/your-move/',   // these two were built before the shared row and merged the same day
+    '/jsh/math-with-jodi/',
 ];
-const CEILING = 48;
+const CEILING = 49;
 
 const pages = PAGES.filter((p) => !p.sourceOnly);
 

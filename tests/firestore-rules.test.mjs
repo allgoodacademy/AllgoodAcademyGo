@@ -1829,6 +1829,27 @@ console.log('\nPostcard rubric taps:');
 
 // PAGE-VIEW COUNTERS (#18) and REACH / REVENUE (#19), 2026-11-28.
 {
+  console.log('\nMATH WITH JODI (AA-227) — config/math_lessons: anyone reads it, only the admin writes it, lesson ids and a time only');
+  await it('a visitor with no sign-in, a guest, a student and a teacher CAN read which lessons are off; they CANNOT list config', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'artifacts', APP, 'config', 'math_lessons'), { off: ['factors'], updatedAt: new Date() }));
+    for (const db of [env.unauthenticatedContext().firestore(), guest, student, teacher]) {
+      await assertSucceeds(getDoc(doc(db, 'artifacts', APP, 'config', 'math_lessons')));
+      await assertFails(getDoc(doc(db, 'artifacts', APP, 'config', 'retention')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'config')));
+    }
+  });
+  await it('the admin CAN switch a lesson off and on; nobody else can', async () => {
+    const at = (db) => doc(db, 'artifacts', APP, 'config', 'math_lessons');
+    await assertSucceeds(setDoc(at(admin), { off: ['factors', 'place'], updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(at(admin), { off: [], updatedAt: serverTimestamp() }));
+    for (const db of [env.unauthenticatedContext().firestore(), guest, student, teacher]) await assertFails(setDoc(at(db), { off: ['place'], updatedAt: serverTimestamp() }));
+  });
+  await it('it can hold no words, no person and no other field, and it cannot be deleted', async () => {
+    const at = doc(admin, 'artifacts', APP, 'config', 'math_lessons');
+    for (const bad of [{ off: ['Hello there'], updatedAt: serverTimestamp() }, { off: 'place', updatedAt: serverTimestamp() }, { off: [], updatedAt: serverTimestamp(), updatedBy: 'x@example.com' }, { off: [] }, { off: [], updatedAt: new Date(0) }, { off: Array(101).fill('place'), updatedAt: serverTimestamp() }]) await assertFails(setDoc(at, bad));
+    await assertFails(deleteDoc(at));
+  });
+
   console.log('\nPAGE VIEWS (18) — anyone may add exactly 1 to a well-formed counter; only the admin reads');
   const today = new Date().toISOString().slice(0, 10);
   const PV = (db, id) => doc(db, 'artifacts', APP, 'pageviews_daily', id);

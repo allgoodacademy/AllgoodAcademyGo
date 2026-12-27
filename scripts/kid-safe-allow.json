@@ -1,0 +1,50 @@
+{
+  "_comment": "Lines npm run check:kid-safe would stop on, cleared one at a time after reading them in place (AA-227). The whole line must match, so a changed line is read again. Each needs its reason.",
+  "lines": [
+    {
+      "line": "This is actually the dumbest thing I've ever read. How does someone this stupid have this many followers. Genuinely embarrassing.",
+      "where": "public/educational-games/before-you-send/index.html",
+      "why": "Before You Send: the cruel comment the student decides not to post. The round is about it."
+    },
+    {
+      "line": "Read again — 'stupid' and 'dumbest' are the whole message",
+      "where": "public/educational-games/before-you-send/index.html",
+      "why": "Before You Send: the reply to that round, which quotes the two cruel words to say why the comment fails."
+    },
+    {
+      "line": "bro shut up",
+      "where": "public/educational-games/digital-decisions/index.html",
+      "why": "Digital Decisions Challenge: a line in the group chat the student has to judge."
+    },
+    {
+      "line": "\"Okay, get some sleep!\" and head back to your table.",
+      "where": "public/educational-games/real-world-ready/index.html",
+      "why": "Real World Ready Challenge: a kind sign-off to a tired friend."
+    },
+    {
+      "line": "JordanTheGoatbro shut UP",
+      "where": "public/jsh/digital-decisions-lab/digital-citizenship/index.html",
+      "why": "Digital Citizenship Lab: a pile-on in a game chat that the student steps into."
+    },
+    {
+      "line": "it's some format my laptop won't take and I felt stupid saying",
+      "where": "public/jsh/room-to-think-lab/where-you-say-it/index.html",
+      "why": "Where You Say It: a student saying how they felt when they asked for help. About themselves."
+    },
+    {
+      "line": "Try it with getting dressed. Tap the one that goes first.",
+      "where": "public/jsh/skills-labs/start-it-plan-it-finish-it/index.html",
+      "why": "Start It: putting an everyday job in order. Nothing about undressing."
+    },
+    {
+      "line": "The best class I ever had started with my teacher asking us to guess, and then proving half of us wrong. Nobody felt dumb. We just wanted to know why.",
+      "where": "public/simulations/index.html",
+      "why": "Simulations hub: a promise that guessing wrong is fine."
+    },
+    {
+      "line": "Never mind. It's dumb.",
+      "where": "public/simulations/talking-through-conflict/model.js",
+      "why": "Talking Through Conflict: a line a student can pick about their own idea. The lesson then says they turned themselves down before anyone could answer."
+    }
+  ]
+}

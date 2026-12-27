@@ -2162,7 +2162,8 @@ function drillSimHtml(it, who) {
         return funnelRow(`<span>${x.step}</span>${esc(simStepName(it, x.step))}`, x.reached, d.n, 'f-sm')
             + (stopped.length ? `<div class="stuck names">Stopped here: ${nameLinks(stopped)} ${assignThese(stopped)}</div>` : '');
     }).join('');
-    const present = !d.eventsKnown ? ''
+    const noItems = !!it.levels && !d.checks.length;   // Math with Jodi (AA-227): no skill items in the registry yet, and no Present mode
+    const present = !d.eventsKnown || noItems ? ''
         : (d.presentSessions ? ` Present mode was used in ${plural(d.presentSessions, 'session')}.` : ' Present mode has not been used by this class yet.');
     const preds = d.predictions.length
         ? d.predictions.map((p) => rateRow(`<b>${esc(simStepName(it, p.step))}</b> — guess matched what the model then showed <span class="muted">(${p.revealed} answered)</span>`, p.rate)).join('')
@@ -2176,9 +2177,10 @@ function drillSimHtml(it, who) {
         : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
-    return reteachHtml(it, worthFiveMinutes(d)) + liveClassHtml(it)
+    // With no items there is nothing to reteach from and nothing to list, so neither box shows, rather than one that never fills in.
+    return (noItems ? '' : reteachHtml(it, worthFiveMinutes(d))) + liveClassHtml(it)
       + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${asked ? `${who.filter((s) => levelsOf(s, it).levels.some((l) => l.slug === asked.slug && l.result)).length} finished ${esc(asked.name)}` : it.kind === 'your-move' ? `${d.finished} finished all five levels` : `${d.finished} reached the last step`}.${present}</p><div class="fun">${steps}</div></div>
-      ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + levelsHtml(it, who) + studentsHtml(it, who);
+      ${noItems ? '' : own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + levelsHtml(it, who) + studentsHtml(it, who);
 }
 
 // Which levels each student has (AA-220). The quick check is its own column: it says what a student already knew,
@@ -2188,7 +2190,7 @@ function levelsHtml(it, who) {
     const quick = it.levels.some((l) => l.slug === QUICK_CHECK);
     const rows = who.map((s) => ({ s, l: levelsOf(s, it) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
     const ym = it.kind === 'your-move';
-    return `<div class="box" data-levels><h3>${ym ? 'Which levels each student finished' : 'Which levels each student has'}</h3><p class="sub">${ym ? 'A level is finished when its ending plays. Students can play them in any order.' : quick ? 'A level shows how many of its skills the student did with no help. Finished means the big job is done.' : 'Done means they played the level to its end. One level finishes the lesson.'}</p>
+    return `<div class="box" data-levels><h3>${ym ? 'Which levels each student finished' : 'Which levels each student has'}</h3><p class="sub">${ym ? 'A level is finished when its ending plays. Students can play them in any order.' : it.levelsCount === 'lessons' ? 'A level shows how many of its lessons the student practiced to the end. Finished means one practice set of ten is done.' : quick ? 'A level shows how many of its skills the student did with no help. Finished means the big job is done.' : 'Done means they played the level to its end. One level finishes the lesson.'}</p>
       <div class="tablewrap" tabindex="0" role="region" aria-label="${ym ? 'Which levels each student finished' : 'Which levels each student has'}"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}${quick ? '<th scope="col">Quick check</th>' : ''}</tr></thead><tbody>${
     rows.map(({ s, l }) => `<tr><th scope="row"><button class="link" type="button" data-open="${esc(s.uid)}">${esc(s.name)}</button></th>${l.levels.map((x) => `<td>${x.result ? esc(x.result) : '—'}</td>`).join('')}${quick ? `<td>${l.quick ? `Knew ${l.quick.knew} of ${l.quick.of}` : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
 }
@@ -2250,7 +2252,7 @@ function studentRowsFor(it, who, cfg = null) {
             const lv = levelsOf(s, it);
             // By level, in any order: their names, so the gradebook says which. The quick check is said apart.
             if (lv) {
-                const has = lv.levels.filter((x) => x.result).map((x) => x.name);
+                const has = lv.levels.filter((x) => x.result).map((x) => (it.levelsCount === 'lessons' ? `${x.name.split(':')[0]} (${x.result})` : x.name));
                 result = [p.completed ? 'Finished' : st.label, has.length ? has.join(', ') : '', lv.quick ? `Quick check: knew ${lv.quick.knew} of ${lv.quick.of}` : ''].filter(Boolean).join(' · ');
             } else result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
         }
