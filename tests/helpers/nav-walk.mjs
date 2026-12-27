@@ -96,7 +96,7 @@ const alike = (a, b) => { const s = new Set(a), n = b.filter((x) => s.has(x)).le
 const choose = (page, tried) => page.evaluate((tried) => {
     document.querySelectorAll('[data-nav-walk]').forEach((e) => e.removeAttribute('data-nav-walk'));
     // Not part of playing: the ways out, starting over, a teacher's things.
-    const NEVER = /^present|present mode|proyect|full ?screen|start over|restart|reset|reinici|^teach|teach (it|this)|for teachers|(as a|with|your|my) class|^print|^copy|^share|settings|jump to|hub$|^home|home-|-home|salir|all levels|topics|dashboard|menu\b|^case \d|cover page|gu[ií]a|how to use|^back|volver|atr[aá]s/i;
+    const NEVER = /^present|present mode|proyect|full ?screen|pantalla completa|start over|restart|reset|reinici|^teach|teach (it|this)|for teachers|(as a|with|your|my) class|^print|^copy|^share|settings|jump to|hub$|^home|home-|-home|salir|all levels|topics|dashboard|menu\b|^case \d|cover page|gu[ií]a|how to use|^back|volver|atr[aá]s/i;
     // Only when there's nothing better to press.
     const LATER = /listen|read (on|to|aloud|out)|re-read|^hear|hear (jodi|this|it)|sound|voice|speak|mute|sonido|escucha|otra vez|again|replay|skip|saltar|pause|pausa|close|cerrar|speed|🔊|▶|motion|timer|pick this one up|^en$|sources?/i;
     const GO = /^(start|play|begin|next|continue|go\b|keep going|let.?s|check|submit|send|done|lock|ready|see|show|reveal|open|run|try|empezar|empieza|comenzar|siguiente|seguir|sigue|continuar|vamos|comprobar|listo|entrar|jugar|abrir)|[→➜]$/i;

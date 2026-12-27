@@ -18,7 +18,7 @@ Every number in Insider, Mission Control and the Friday email comes from one def
 - **Active**: did at least one learning action in the window (7 days unless the page says otherwise). Mission Control's **Active this week** is the same thing, for one class.
 - **New learners**: their first learning action ever was in the window. A student coming back is not new.
 - **Finished**: reached the module's last screen at least once, whatever the score.
-- **Mastered**: finished, and met the module's written mastery rule on their first full attempt. Only modules with a rule have one: the three Challenges (the badge score) and La Habana (right on the first try on at least 3 of its 4 Puertas). Everything else says "not measured yet". Finished and Mastered are separate facts.
+- **Mastered**: finished, and met the module's written mastery rule on their first full attempt. Only modules with a rule have one: the three Challenges (the badge score) and La Habana (right on the first try on at least 3 of its 4 stops, on their own; the same bar for the first version and the new one). Everything else says "not measured yet". Finished and Mastered are separate facts.
 - **Time on screen**: time a lesson was on screen while someone was using it. It stops counting 2 minutes after the last tap, key or scroll, unless audio is playing. Never "time spent".
 - **Quiet** (Mission Control): no learning action for 4 days or more. Silence, not difficulty. A student who has finished everything assigned is **All done**, not Quiet.
 - **Needs support** (Mission Control): right on fewer than half of their first tries on assigned work, after at least 3. Difficulty, not silence. **Could use a check-in** lists everyone who is Quiet or Needs support.

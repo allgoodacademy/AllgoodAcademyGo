@@ -94,7 +94,7 @@ A parent can turn **activity** off; **progress** stays, because lessons need it.
 |---|---|---|---|---|
 | `gameName`, `completed`, `lastUpdated` | Which module, whether this play finished, when. Labs, Challenges, Take the Bait, ¿Ser o estar? and `story-tracking.js` write it. | Completion on the dashboard, Mission Control and Insider. | Admin · Teacher · Student | With the account |
 | `score`, `percentage`, `finalScore`, `rank`, … | The module's score fields (vary by writer; Take the Bait adds `realOrBaitCorrect`/`Total`, `levelsWon`). | A Challenge's badge threshold; score columns. | Admin · Teacher · Student | With the account |
-| `firstTryPuertas` | La Habana only (AA-74, 2026-12-09): how many of the 4 Puertas the student got right, each on its one and only try. Written only on a play the student made on their own: a class-mode play (the class vote opened) leaves it off, and plays saved before 2026-12-09 do not have it. | La Habana's **Mastered** (registry `mastery`: at least 3). | Admin · Teacher · Student | With the account |
+| `firstTryPuertas` | La Habana only (AA-74, 2026-12-09): how many of the 4 Puertas the student got right, each on its one and only try. Since AA-267 the row also has `v: 2` when it is the new story (no `v`: the first version); a play where the class voted on any stop leaves `firstTryPuertas` off. Written only on a play the student made on their own: a class-mode play (the class vote opened) leaves it off, and plays saved before 2026-12-09 do not have it. | La Habana's **Mastered** (registry `mastery`: at least 3). | Admin · Teacher · Student | With the account |
 | `user {uid, displayName, email}` | ⚠ **A second copy of the nickname** (and of the email, empty for students), written by the 11 labs and the 3 Challenges. Nothing reads it: readers take the uid from the path. A renamed student keeps the old name here. | None. | Admin · Teacher · Student | With the account |
 
 **`game_scores/{sessionId}/scenario_attempts/{key}`**: one answered Case or scenario (`scenarioIndex`, `choiceIndex`, `score`, `effectiveness`, `attemptKey`, `labVersion`, `timestamp`). Decision: Mission Control's per-question drill-down and Insider's choice analytics. Admin · Teacher · Student. With the account.
@@ -189,7 +189,7 @@ Every story event carries `v` (the story's version). No story event carries type
 | `ev_embarque` | The Embarque check started or finished (`phase`, `form`). | Whether students reach and finish the check. | Admin · Teacher | 2 years |
 | `ev_aduana` | The Aduana check started or finished (`phase`). | Same. | Admin · Teacher | 2 years |
 | `ev_transfer` | La Habana's transfer task started (`phase`). | Same. | Admin · Teacher | 2 years |
-| `transfer` | A La Habana transfer sentence answered (`item`, `choice`, `score`). | Which verbs are hard. | Admin · Teacher | 2 years |
+| `transfer` | A La Habana transfer sentence answered (`item`, `choice`, `score`; V2 sends `es` / `está` the same way, and nothing in a live class). | Which verbs are hard. | Admin · Teacher | 2 years |
 | `explore` | A field card was opened (`k`). | Which cards students open. | Admin · Teacher | 2 years |
 | `fork_open` | A story fork was taken (`fork`, `path`). | Which paths students pick. | Admin · Teacher | 2 years |
 | `order` | El Viaje's ordering answer (`items`). | Story-path analytics. | Admin · Teacher | 2 years |
@@ -198,12 +198,12 @@ Every story event carries `v` (the story's version). No story event carries type
 | `save_open` | The story's save panel was opened. | Whether save is found. | Admin · Teacher | 2 years |
 | `present_mode` | Present mode switched on or off by a signed-in teacher (`on`), in an Español story, ¿Ser o estar? or a simulation. One event for all of them (AA-60 VS3); it replaced `class_mode` and the per-sim `dig_mode`, `wc_mode`, `rs_mode`, `wd_mode`, `sb_mode`, which stay in older data. Not a learning action. | How often activities are projected. | Admin · Teacher | 2 years |
 | `class_vote` | A class vote was tallied at a gate (`gate`; counts only). | Same. | Admin · Teacher | 2 years |
-| `historia_stop_open` | El amanecer (EA-B): story time stopped for a stop (`part`: chapter id `c1`…`c7`, `itemType`: `lamp` / `explore` / `pick` / `choose`). | Which stops students reach. | Admin · Teacher | 2 years |
+| `historia_stop_open` | La Habana V2 (AA-267: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer (EA-B): story time stopped for a stop (`part`: chapter id `c1`…`c7`, `itemType`: `lamp` / `explore` / `pick` / `choose`). | Which stops students reach. | Admin · Teacher | 2 years |
 | `historia_pause_answer` | El amanecer: a stop was answered (`part`, `itemType` `choose` or `pick`, `question`: the story's own fixed Spanish question, `pick`: the option or picture id, `correct`). Every try is sent; the first per stop is the first try. | Which questions are hard. | Admin · Teacher | 2 years |
-| `historia_scene_explore` | El amanecer: a thing in the scene was found (`part`, `item`: a fixed scene id such as `cabana`); also each headlamp find in chapter 1. | Which words students look at. | Admin · Teacher | 2 years |
-| `historia_gloss_tap` | El amanecer: a dotted key phrase was tapped for its English (`part`, `item`: the Spanish phrase, from the script). | Which phrases students need. | Admin · Teacher | 2 years |
-| `historia_stop_done` | El amanecer: a stop was finished (`part`, `itemType`, `found`: things found in it). | Drop-off inside a stop. | Admin · Teacher | 2 years |
-| `historia_chapter_done` | El amanecer: a chapter played to its end (`part`, `step`: chapter number). | Drop-off between chapters. | Admin · Teacher | 2 years |
+| `historia_scene_explore` | La Habana V2 (AA-267: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer: a thing in the scene was found (`part`, `item`: a fixed scene id such as `cabana`); also each headlamp find in chapter 1. | Which words students look at. | Admin · Teacher | 2 years |
+| `historia_gloss_tap` | La Habana V2 (AA-267: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer: a dotted key phrase was tapped for its English (`part`, `item`: the Spanish phrase, from the script). | Which phrases students need. | Admin · Teacher | 2 years |
+| `historia_stop_done` | La Habana V2 (AA-267: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer: a stop was finished (`part`, `itemType`, `found`: things found in it). | Drop-off inside a stop. | Admin · Teacher | 2 years |
+| `historia_chapter_done` | La Habana V2 (AA-267: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer: a chapter played to its end (`part`, `step`: chapter number). | Drop-off between chapters. | Admin · Teacher | 2 years |
 | `historia_done` | El amanecer: the story ended (`score`: right first answers in the Repaso, `maxScore`, `percentage`). Sent beside `module_complete`. | Finishes, and how the Repaso went. | Admin · Teacher | 2 years |
 
 ### Estampas (AA-115, ES1, 2026-12-18)

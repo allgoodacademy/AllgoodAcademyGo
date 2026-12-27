@@ -58,6 +58,17 @@ function load({ presentar = false } = {}) {
     return { ST: window.StoryTrack, docs, writes, advance, flush, fire: (t) => (listeners[t] || []).forEach((f) => f()) };
 }
 
+test('a page that keeps its own place (holdSteps, La Habana V2) gets no step writes from here', async () => {
+    const { ST, writes, advance } = load();
+    ST.holdSteps(true);
+    ST.TM.init({ module: 'la-habana', gameName: 'La Habana', stream: 'espanol', stepsTotal: 6 });
+    await advance(0);
+    ST.TM.step(3); await advance(20_000);
+    assert.deepEqual(writes, []);
+    await ST.saveProgress('la-habana', { v: '2.0', step: 3 }); await advance(0);
+    assert.equal(writes.length, 1, 'its own save still goes');
+});
+
 test('step writes never overwrite the resume state', async () => {
     const { ST, docs, writes, advance } = load();
     const TM = ST.TM;

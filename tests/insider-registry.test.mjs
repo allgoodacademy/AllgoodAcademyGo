@@ -94,6 +94,14 @@ test('Insider\'s page is served no-cache and loads every script under a versione
   for (const u of refs) assert.match(u, /\?v=[0-9a-f]{10}$/, u);
 });
 
+test('puertasOf: La Habana\'s bars are its own four stops by name, then the first version\'s four (AA-267)', async () => {
+  const st = (id) => cat.ESPANOL.find((x) => x.module === id);
+  assert.deepEqual(st('la-habana').puertas.map((p) => [p.n, p.v, p.label]), [
+    [5, 2, 'La cena'], [6, 2, 'El mango'], [3, 2, 'El wifi'], [4, 2, 'Yoel'],
+    [1, 1, 'Puerta 1, first version'], [2, 1, 'Puerta 2, first version'], [3, 1, 'Puerta 3, first version'], [4, 1, 'Puerta 4, first version']]);
+  assert.deepEqual(st('la-selva').puertas.map((p) => [p.n, p.v]), [[1, 0], [2, 0], [3, 0], [4, 0]], 'a story with one version counts every answer, as before');
+});
+
 test('forkPath: a student\'s saved path as the Español page\'s words (Prompt HF)', async () => {
   const { forkPath } = await import('../public/insider/registry.js');
   const st = (id) => cat.ESPANOL.find((x) => x.module === id);

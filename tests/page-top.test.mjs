@@ -51,7 +51,6 @@ const OWN_ROW = [
     '/espanol/estampas/heredia/n1/',
     '/espanol/estampas/heredia/n2/',
     '/espanol/estampas/heredia/n3/',
-    '/espanol/la-habana/',
     '/espanol/la-selva/',
     '/espanol/ser-o-estar/',
     '/jsh/ai-decisions-lab/ai-companions/',
@@ -85,7 +84,7 @@ const OWN_ROW = [
     '/jsh/math-with-jodi/',
     '/simulations/the-figure-it-out-fair/',
 ];
-const CEILING = 50;
+const CEILING = 49;
 
 const pages = PAGES.filter((p) => !p.sourceOnly);
 

@@ -26,7 +26,7 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const STORIES = ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer'];
+const STORIES = ['el-viaje', 'la-selva', 'el-mundial', 'el-amanecer'];   // La Habana V2 has its own test below
 const CHROMEBOOK = { width: 1366, height: 768 };
 
 function serve() {
@@ -75,7 +75,7 @@ async function open(browser, base, slug, { refuse }) {
     await page.route('**/*', (route) => (new URL(route.request().url()).host === new URL(base).host ? route.continue() : route.abort()));
     await page.addInitScript(SPY, refuse);
     // Each story fetches its manifest as it opens (the El Viaje check below relies on that too).
-    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${slug}/manifest.json`, { timeout: 10000 });
+    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${slug === 'la-habana' ? 'la-habana-v2' : slug}/manifest.json`, { timeout: 10000 });
     await page.goto(`${base}/espanol/${slug}/`);
     await manifest;
     await page.waitForTimeout(200);
@@ -89,7 +89,6 @@ const LINES = {
     'el-viaje': [['.prompt .say', 0], ['.phone .b', 0], ['.phone .b', 1]],
     'el-mundial': [['.prompt .say', 0], ['.prompt .say', 1], ['.prompt .say', 2]],
     'la-selva': [['.line .play', 0], ['.narr .play', 0], ['.line .play', 1]],
-    'la-habana': [['.line .play', 0], ['.narr .play', 0], ['.line .play', 1]],
     // story times (seconds) of the first three spoken captions
     'el-amanecer': [[9.01], [15.01], [21.01]],
 };
@@ -167,6 +166,29 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 // say() still resolves (about its estimated time), so timed scenes go on.
                 const ms = await page.evaluate(async () => { const t0 = performance.now(); await say('Esta frase no tiene grabación.'); return performance.now() - t0; });
                 assert.ok(ms > 500 && ms < 5000, `say() took ${ms}ms`);
+                assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
+                assert.deepEqual(errors, []);
+                await ctx.close();
+            });
+        }
+
+        // La Habana V2 (AA-267) is a film in parts: its lines are said by the story, one after another.
+        for (const refuse of [false, true]) {
+            await t.test(`la-habana: ${refuse ? 'play() refused: each line stays up to be read, then the story goes on' : 'the first three lines play MP3s'}, never the browser voice`, async () => {
+                const { ctx, page, errors } = await open(browser, base, 'la-habana', { refuse });
+                assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
+                await page.click('#b-start');
+                for (let i = 1; i <= 4; i++) { await page.waitForFunction((n) => ((document.querySelector('.panel .h') || {}).textContent || '').includes(`${n} de 4`) && document.querySelector('.panel .opt.pic:not([disabled])'), i); await page.click('.panel .opt.pic'); }
+                const lines = [];
+                for (const t0 = Date.now(); lines.length < 3 && Date.now() - t0 < 30000;) {
+                    const c = await page.evaluate(() => { const e = document.querySelector('.cap:not([hidden]) .es'); return e ? e.textContent : ''; });
+                    if (c && !lines.includes(c)) lines.push(c);
+                    await page.waitForTimeout(100);
+                }
+                assert.equal(lines.length, 3, `the story stopped at ${JSON.stringify(lines)}`);
+                const plays = (await page.evaluate(() => window.__plays)).filter((s) => !s.startsWith('data:'));
+                assert.ok(plays.length >= 3, `three clips were asked for: ${JSON.stringify(plays)}`);
+                for (const u of plays) assert.match(u, /\/assets\/audio\/espanol\/la-habana-v2\/lh2-[\w-]+\.mp3$/);
                 assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
                 assert.deepEqual(errors, []);
                 await ctx.close();
