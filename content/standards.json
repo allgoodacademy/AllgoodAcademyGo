@@ -7,7 +7,7 @@
     "where-you-say-it": ["CASEL Relationship Skills", "CASEL Social Awareness"],
     "the-cost-of-later": ["CASEL Self-Management", "CASEL Responsible Decision-Making"]
   },
-  "noneYet": ["pattern-lab"],
+  "noneYet": ["pattern-lab", "the-figure-it-out-fair"],
   "held": {
     "_": "Two of our own files name different standards, so the page shows no codes for these until one file is fixed. Delete the line once they agree: the test fails if a line here is no longer true."
   },
