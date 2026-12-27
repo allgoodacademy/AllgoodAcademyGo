@@ -1179,13 +1179,16 @@
             // newest session's summary (how many it has answered so far).
             const lastScore = newest(scores.filter(x => typeof x.score === 'number').map(x => ({ ...x, _ms: x.ms || 0 })));
             const lastGates = newest(sessions.filter(x => x.summary && x.summary.gates && typeof x.summary.gates === 'object').map(x => ({ ...x, _ms: sMs(x) })));
+            // Out of how many: the first version of a story can have had another number of Puertas (El Mundial: 5, now 4; AA-287).
+            const versionOf = (x) => Math.floor(Number(x && x.v) || 1);
+            const outOf = (v) => (st.version && v < st.version ? st.firstGates : st.gates);
             let gates = null;
             // A story with no Puertas (El amanecer, EA-B: its score is the Repaso) shows no Puertas count.
             if (!st.gates) gates = null;
-            else if (lastScore) gates = { right: lastScore.score, answered: st.gates };
-            else if (lastGates) { const g = Object.values(lastGates.summary.gates); gates = { right: g.filter(v => Number(v) > 0).length, answered: g.length }; }
+            else if (lastScore) { const of = outOf(versionOf(lastScore)); gates = { right: lastScore.score, answered: of, of }; }
+            else if (lastGates) { const g = Object.values(lastGates.summary.gates); gates = { right: g.filter(v => Number(v) > 0).length, answered: g.length, of: outOf(versionOf(lastGates.summary)) }; }
             else if (prog && prog.state) {   // no session in the window: the saved resume state (conf = first try right)
-                try { const sv = JSON.parse(prog.state); const g = Object.keys(sv.done || {}); if (g.length) gates = { right: g.filter(k => Number((sv.conf || {})[k]) > 0).length, answered: g.length }; } catch (e) { /* unreadable: leave it */ }
+                try { const sv = JSON.parse(prog.state); const g = Object.keys(sv.done || {}); if (g.length) gates = { right: g.filter(k => Number((sv.conf || {})[k]) > 0).length, answered: g.length, of: outOf(versionOf(prog)) }; } catch (e) { /* unreadable: leave it */ }
             }
             // Fork path: the newest session summary's path, else the path module_progress resumes from.
             const lastPath = newest(sessions.filter(x => x.summary && x.summary.path).map(x => ({ ...x, _ms: sMs(x) })));
@@ -1201,7 +1204,7 @@
             if (!rows.length) return '';
             const th = 'text-right font-bold py-1';
             return `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Español</h3><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Story</th><th class="text-left font-bold py-1">Status</th><th class="${th}" title="Puertas right on the first try">Puertas</th><th class="text-left font-bold py-1 pl-3">Fork path</th><th class="${th}">Time</th><th class="${th}">Last</th></tr></thead><tbody>${rows.map(r => `
-                <tr class="border-t border-slate-50 align-top"><td class="py-1.5 pr-2 font-bold text-slate-700" lang="es">${esc(r.st.name)}</td><td class="py-1.5 pr-2">${storyChip(r.status)}</td><td class="py-1.5 text-right text-slate-600 whitespace-nowrap" title="${r.gates ? `${r.gates.right} right on the first try${r.gates.answered < r.st.gates ? `, ${r.gates.answered} of ${r.st.gates} answered so far` : ''}` : 'No Puerta answered yet'}">${r.gates ? `${r.gates.right}/${r.st.gates}` : '—'}</td><td class="py-1.5 pl-3 text-slate-600" lang="es">${r.path.length ? r.path.map(f => `<span class="block" title="${esc(f.label)}">${esc(f.pick)}</span>`).join('') : '<span class="text-slate-300">—</span>'}</td><td class="py-1.5 text-right text-slate-600">${r.activeMs ? fmtDuration(r.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400 whitespace-nowrap" title="${fmtDateTime(r.lastMs)}">${fmtAgo(r.lastMs)}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-1">Puertas: right on the first try, out of the story's ${[...new Set(rows.map(r => r.st.gates))].join(' or ')}, from the newest finished playthrough (or the one in progress, or its saved progress). Time is tracked story time.</p></div>`;
+                <tr class="border-t border-slate-50 align-top"><td class="py-1.5 pr-2 font-bold text-slate-700" lang="es">${esc(r.st.name)}</td><td class="py-1.5 pr-2">${storyChip(r.status)}</td><td class="py-1.5 text-right text-slate-600 whitespace-nowrap" title="${r.gates ? `${r.gates.right} right on the first try${r.gates.answered < r.gates.of ? `, ${r.gates.answered} of ${r.gates.of} answered so far` : ''}` : 'No Puerta answered yet'}">${r.gates ? `${r.gates.right}/${r.gates.of}` : '—'}</td><td class="py-1.5 pl-3 text-slate-600" lang="es">${r.path.length ? r.path.map(f => `<span class="block" title="${esc(f.label)}">${esc(f.pick)}</span>`).join('') : '<span class="text-slate-300">—</span>'}</td><td class="py-1.5 text-right text-slate-600">${r.activeMs ? fmtDuration(r.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400 whitespace-nowrap" title="${fmtDateTime(r.lastMs)}">${fmtAgo(r.lastMs)}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-1">Puertas: right on the first try, out of the story's ${[...new Set(rows.map(r => r.st.gates))].join(' or ')}, from the newest finished playthrough (or the one in progress, or its saved progress). Time is tracked story time.</p></div>`;
         }
 
         /* SCENARIO ATTEMPTS load only when a course's "Hardest scenarios" panel is opened (or

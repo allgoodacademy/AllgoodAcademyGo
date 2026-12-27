@@ -20,6 +20,8 @@ export const INPUTS = [
     'public/jsh/digital-decisions-lab/professional-brand/index.html',
     'public/educational-games/read-the-signal/index.html',
     'public/espanol/el-mundial/index.html',
+    'public/espanol/el-mundial/story.js',
+    'public/espanol/el-mundial/player.js',
     'scripts/demo-seed/base-seed.mjs',
     'scripts/demo-seed/play.mjs',
     'tests/helpers/lab-walk.mjs',

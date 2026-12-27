@@ -150,7 +150,7 @@ async function setBg(name){
  await wait(RM()?200:1400)}
 const on={};
 function show(b){let d=$('c-'+b.show);if(!d){d=document.createElement('div');d.className='ch off';d.id='c-'+b.show;$('chars').appendChild(d)}
- on[b.show]={x:b.x,mood:b.mood||'smile',bag:b.bag,phone:b.phone};draw(b.show);requestAnimationFrame(()=>d.classList.remove('off'))}
+ on[b.show]={x:b.x,mood:b.mood||'smile',bag:b.bag,phone:b.phone};draw(b.show);requestAnimationFrame(()=>{if(on[b.show])d.classList.remove('off')})}
 function draw(w){const d=$('c-'+w),o=on[w];if(!d||!o)return;d.style.left=o.x+'px';d.innerHTML=A.person(w,{mood:o.mood,bag:o.bag,phone:o.phone,k:'c'})+`<div class="nm">${NAMES[w]}</div>`}
 function hide(w){const d=$('c-'+w);if(d)d.classList.add('off');delete on[w]}
 function mood(m){for(const k in m)if(on[k]){on[k].mood=m[k];draw(k)}}

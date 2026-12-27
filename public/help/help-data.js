@@ -167,7 +167,7 @@ export const ARTICLES = [
         id: 'teach-live', who: 'teacher', group: 'Your class', read: '1-minute read',
         title: 'Teach a lesson live',
         steps: [
-            'Open **The Dig**, **Privacy & Security**, **Reading the Room**, **Conflict Has a Winner**, **Money as a Skill**, **What Did You Just Tell It?**, **Talking Through Conflict** or a Spanish story (**La Habana** or **La selva**) and press **Teach it live**. In Talking Through Conflict, pick a level first. If you have more than one class, pick one, then press **Open the lobby**. Put this screen on your board.',
+            'Open **The Dig**, **Privacy & Security**, **Reading the Room**, **Conflict Has a Winner**, **Money as a Skill**, **What Did You Just Tell It?**, **Talking Through Conflict** or a Spanish story (**La Habana**, **La selva** or **El Mundial**) and press **Teach it live**. In Talking Through Conflict, pick a level first. If you have more than one class, pick one, then press **Open the lobby**. Put this screen on your board.',
             'Students already in your class press **Join now** on their Home. Anyone else goes to allgoodacademy.com/join and types the code on the board. In The Dig, they read a warm-up wall on their own screen while they wait. In a Spanish story, each one does **Embarque**, four quick questions on their own. Press **Launch** when they\'re in.',
             'Read each case together (in a Spanish story, watch it on the board: it stops at each question). If there\'s something to tap on the board, do that with the class, then press **Open the vote**. Students tap an answer on their own device, and the board counts how many have answered. Press **Show answers** once 5 have.',
             'To see who has answered, sign in on your phone or in a second window and open **Class** → **Live now**. It shows who has answered and who the class is waiting on, never what anyone picked. Keep it off the board.',
@@ -178,7 +178,7 @@ export const ARTICLES = [
             'The board ends on **Mission complete** and the one thing to remember. Your class counts, and one case to look at again, are in **Live now**, and later in **Class** → **Reports**, under the lesson\'s name.',
         ],
         tip: 'the board only ever shows counts, never a name, and nobody but the student sees what they picked. If your computer reloads or sleeps, open the lesson again and press Back to your live class.',
-        words: 'live la habana la selva spanish story historia español ser estar singular plural teach together whole class board projector vote poll answers join code hands clicker kahoot talk discuss the dig privacy security lab passwords scams data privacy week real world ready reading the room conflict has a winner money as a skill no devices raise hands who answered waiting names private phone second screen mission control',
+        words: 'live la habana la selva el mundial spanish story historia español ser estar singular plural past tense preterite imperfect teach together whole class board projector vote poll answers join code hands clicker kahoot talk discuss the dig privacy security lab passwords scams data privacy week real world ready reading the room conflict has a winner money as a skill no devices raise hands who answered waiting names private phone second screen mission control',
         dynamic: ['Launch', 'Live now', 'Mission complete', 'The Dig', 'Privacy & Security', 'Reading the Room', 'Conflict Has a Winner', 'Money as a Skill', 'Open the vote', 'Talk it over, 1 minute', 'Check the rock', 'Show the answer', 'Show the best answer', 'Hear what they say back'],
     },
     {
@@ -189,7 +189,7 @@ export const ARTICLES = [
             'Everything gets bigger for the projector. Ask the class to vote with their hands, then show the answer.',
             'Press **Present mode** again to leave it.',
         ],
-        tip: 'only teachers see Present mode, and it never saves anything as a student\'s work. To have students answer on their own devices, use Teach it live in The Dig, Privacy & Security, What Did You Just Tell It?, Talking Through Conflict, La Habana, La selva or a Real World Ready lab.',
+        tip: 'only teachers see Present mode, and it never saves anything as a student\'s work. To have students answer on their own devices, use Teach it live in The Dig, Privacy & Security, What Did You Just Tell It?, Talking Through Conflict, La Habana, La selva, El Mundial or a Real World Ready lab.',
         words: 'present presentar projector board full screen smartboard whole class show on screen show of hands',
         dynamic: ['Present mode'],
     },

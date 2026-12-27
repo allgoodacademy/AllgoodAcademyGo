@@ -124,12 +124,11 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf' },
     { id: 'talking-through-conflict', kind: 'Simulation', title: 'Talking Through Conflict', sub: 'A free lesson plan with partner cards, a worksheet and a paper version.',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf' },
-    // The three historias with a guide. El Mundial and La Habana: a Class Playbook, free on TPT for every plan (AA-58).
-    // La selva: its own PDF here, because the TPT playbook describes its first version (AA-286). El Viaje
+    // The three historias with a guide. La Habana: a Class Playbook, free on TPT for every plan (AA-58).
+    // El Mundial and La selva: their own PDFs here, because the TPT playbooks describe their first versions (AA-286, AA-287). El Viaje
     // has no guide yet: it is left out, not shown as "coming soon".
-    { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',
-      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Preterite-vs-Imperfect-Story-Lesson-El-Mundial-Class-Playbook-18577879',
-      storagePath: null },
+    { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Verbs that change meaning in the past',
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/el-mundial-teacher-guide-v2.0.pdf' },
     { id: 'la-selva', kind: 'Historia', title: 'La selva', sub: 'One and more than one',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/la-selva-teacher-guide-v2.0.pdf' },
     { id: 'la-habana', kind: 'Historia', title: 'La Habana', sub: 'Ser vs. estar',
