@@ -5,7 +5,7 @@ export const SIZES = { laptop: { width: 1366, height: 650 }, small: { width: 100
 
 // What is wrong with the screen right now: [] when nothing is. A whole question fits a laptop's screen; a phone may scroll.
 export const problems = (page, { fits = true } = {}) => page.evaluate((fits) => {
-    const out = [], d = document.documentElement, c = document.querySelector('.card'), nav = document.querySelector('.nav-shell'), board = document.body.classList.contains('present');
+    const out = [], d = document.documentElement, c = document.querySelector('.card'), nav = document.querySelector('.ab-bar'), board = document.body.classList.contains('present');
     if (d.scrollWidth > innerWidth) out.push(`scrolls sideways by ${d.scrollWidth - innerWidth}`);
     if (c && c.scrollWidth - c.clientWidth > 1) out.push('something is wider than its card');
     if (/undefined|NaN|null|\{\d/.test(document.querySelector('#app').innerText)) out.push('broken text');

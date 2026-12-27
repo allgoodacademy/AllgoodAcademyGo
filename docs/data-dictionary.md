@@ -124,7 +124,7 @@ Written by `telemetry.js` at the **first interaction** of a visit (not on page l
 | `activeMs` | Visible, attended time on the page: visible **and** within 2 minutes of an interaction, or while audio plays (the idle rule under *Time on screen*). Before 2026-12-09 (AA-78) it included idle visible time. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
 | `stepsTotal`, `maxStep` | Steps in the module; furthest step reached. | Drop-off ("Stopped at"); progress. | Admin · Teacher | 2 years |
 | `completed` | The visit reached the module's end (`Telemetry.complete()`). | **Finished**. | Admin · Teacher | 2 years |
-| `device`, `entry` | `desktop` / `mobile` / `tablet`; where the visit started (`dashboard`, `lab-hub`, `site`, `direct`, `external`). | Device mix; whether the dashboard drives play. | Admin · Teacher | 2 years |
+| `device`, `entry` | `desktop` / `mobile` / `tablet`; where the visit started (`dashboard`: any of its addresses, `/jsh/`, `/educational-games/` and `/simulations/` included since AA-264, which were `site` before; `lab-hub`, `site`, `direct`, `external`). | Device mix; whether the dashboard drives play. | Admin · Teacher | 2 years |
 | `source {src, utmSource, utmMedium, utmCampaign, refHost}` | Where the visit came from (sanitised; fixed at create by the rules). | Which channels bring learners. | Admin | 2 years |
 | `path` | **Retired 2026-12-09 (AA-78).** Was `location.pathname` of the visit, with no reader; `module` already names the page. Older rows keep it; new sessions don't write it. (`summary.path` below is a different field.) | None. | Admin · Teacher | 2 years (older rows only) |
 | `summary {…}` | A module's end-of-visit roll-up: a game's per-category results and best score; a story's `gates`, `path`, `mode`, `checks`; a sim's `predictionsMatched`, `cases`, `checkPassed`. | What Mission Control shows for games, stories and sims (it cannot read every event). | Admin · Teacher | 2 years |
@@ -305,9 +305,11 @@ Its first tries are also kept in `module_progress/start-it` (`state`), the share
 
 Its first tries are also kept in `module_progress/make-the-call` (`state`), as above.
 
+**The Figure-It-Out Fair** (`sim_*`, stream `fair`, 2026-12-26): the shared sim kit. Every event carries `sim: "the-figure-it-out-fair"` and `v: "1"`; no new event or meta key. `sim_start` once a visit. `sim_check` once an answer: `item` `<booth>:<bulb>` (bulb 0 to 2, 3 for the gold round), `match` (1 = right on the first pick), `hint` (0 none, 1 a hint) and `phase` (practice, ribbon, check, gold). `sim_finish` when a booth's ribbon is first won (`level` = the booth). A `step` is a ribbon won; `module_complete` is all nine. It has no skill tags, so nothing counts toward a skill. Her place is kept on the device only (`aa_figure_it_out_fair_v1`), one copy per student. Jodi's voice sends the shared `audio_mode`. Admin · Teacher. 2 years.
+
 **What Did You Just Tell It?** (`sim_*`, stream `tell`, AA-216, WT1, 2026-12-25): the shared sim kit. Every event carries `sim: "what-did-you-just-tell-it"` and `v: "1"`; no new event or meta key. They carry item ids and choices, never a word the student saw or sent, and nothing on the page can be typed. A vote in a live class sends nothing. Jodi's voice (AA-219) sends the shared `audio_mode` unprefixed, as The Dig does. Admin · Teacher. 2 years.
 
-**Talking Through Conflict** (`sim_*`, stream `talk`, AA-255, TC1, 2026-12-27; hidden until TC2): the shared sim kit, and one new event, `sim_retry`. Every event carries `sim: "talking-through-conflict"` and `v: "1"`. They carry item ids, reply numbers and the level, never a word the student saw or picked; nothing on the page can be typed. A vote in a live class, and what the board plays on after it, send nothing. Admin · Teacher. 2 years.
+**Talking Through Conflict** (`sim_*`, stream `talk`, AA-255, TC1, 2026-12-27): the shared sim kit, and one new event, `sim_retry`. Every event carries `sim: "talking-through-conflict"` and `v: "1"`. They carry item ids, reply numbers and the level, never a word the student saw or picked; nothing on the page can be typed. A vote in a live class, and what the board plays on after it, send nothing. Admin · Teacher. 2 years.
 
 | Event | When, and its meta | Decision it serves |
 |---|---|---|

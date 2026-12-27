@@ -60,7 +60,7 @@ test('no page writes an activity record around the gate', () => {
     // The only files that may name each collection in a write.
     const writers = (name) => ALL.filter(([, s]) => new RegExp(`(addDoc|setDoc)\\([^;]{0,200}'${name}'`, 's').test(s)).map(([f]) => f).sort();
     assert.deepEqual(writers('scenario_attempts'), ['js/auth-core.js']);
-    assert.deepEqual(writers('launches'), ['dashboard/index.html']);
+    assert.deepEqual(writers('launches'), ['dashboard/index.html', 'educational-games/index.html', 'jsh/index.html', 'simulations/index.html']);   // one page at four addresses (AA-264, scripts/build-hubs.js)
     assert.match(read('dashboard/index.html'), /activityAllowed\(user\)\.then\(\(ok\) => ok && addDoc\([^;]*'launches'/);
     assert.deepEqual(writers('sessions').filter((f) => f !== 'js/telemetry.js'), []);
     assert.deepEqual(writers('events').filter((f) => f !== 'js/telemetry.js'), ['js/join-question.js']);

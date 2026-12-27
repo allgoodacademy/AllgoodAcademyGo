@@ -93,7 +93,7 @@ test('P-04 printed: at most two pages, black on white, nothing clipped', { skip,
     await page.goto(`${base}/for-schools/`);
     await page.evaluate(() => document.fonts.ready);
     await page.emulateMedia({ media: 'print' });
-    for (const sel of ['.nav-shell', 'footer.site-footer', '.print']) assert.equal(await page.locator(sel).isVisible(), false, `${sel} is not printed`);
+    for (const sel of ['.ab-bar', 'footer.ab-foot', '.print']) assert.equal(await page.locator(sel).isVisible(), false, `${sel} is not printed`);
     assert.ok(await page.locator('.addr').isVisible(), 'the page\'s own address is printed');
     assert.deepEqual(await clipped(page), []);
     assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('main *')].map((e) => getComputedStyle(e).color))]), ['rgb(0, 0, 0)']);

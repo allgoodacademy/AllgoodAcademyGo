@@ -6,7 +6,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict is off** (AA-255): its registry row is `hidden`, and `check-modules` holds the two together. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict on since 2026-12-27** (AA-266); `check-modules` keeps a lesson's switch off while its registry row is `hidden`. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## Mission Control: the board's frame and the private view (WT2, AA-217)
 

@@ -49,7 +49,7 @@ test('26 skills, 43 checks: the catalog, the registry and the lesson say the sam
     assert.equal(row.levels.length, 8);
 });
 test('the page: the real site nav, no outside requests, the lesson files by name', () => {
-    assert.match(PAGE, /<!-- BEGIN GENERATED NAV -->[\s\S]*nav-shell[\s\S]*<!-- END GENERATED NAV -->/);
+    assert.match(PAGE, /<!-- BEGIN GENERATED NAV -->[\s\S]*class="ab-bar ab-lesson"[\s\S]*<!-- END GENERATED NAV -->/);
     assert.match(CSS, /:root\{--nav:var\(--site-h,0px\)\}/); assert.doesNotMatch(CSS, /#nav\b/);
     assert.match(CSS, /#app\{position:fixed;inset:var\(--nav\) 0 0;/);
     for (const [n, s] of Object.entries({ SITE, SHELL, SCREENS, PLAY, CSS })) assert.deepEqual((s.match(/https?:\/\/[^\s'")]+/g) || []).filter((u) => !/w3\.org|gstatic\.com\/firebasejs/.test(u)), [], n);

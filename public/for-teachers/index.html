@@ -24,22 +24,21 @@
 </head>
 <body class="ft">
 <!-- BEGIN GENERATED NAV -->
-<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
-     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
-     change a link in nav/nav.js and every page picks it up. -->
+<!-- Generated from nav/nav.js and nav/app-bar.js by `npm run build:nav`. Do NOT hand-edit: the
+     next build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
 <script>
 (function(){var a=false,r='';try{a=localStorage.getItem('ag_account')==='1';r=localStorage.getItem('ag_role');}catch(e){/* storage blocked - the signed-out bar */}
   if(a)document.documentElement.classList.add('ab-teacher');else if(r==='student')document.documentElement.classList.add('ab-student');})();
 </script>
-<header class="ab">
+<header class="ab-bar" lang="en">
   <a class="ab-brand" href="/"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
   <nav class="ab-tabs" aria-label="Main">
     <a class="ab-tab" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg><span class="l">Home</span><span class="s" aria-hidden="true">Home</span></a>
     <a class="ab-tab t-teacher" href="/#class"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="l">Class</span><span class="s" aria-hidden="true">Class</span></a>
     <a class="ab-tab t-adult" href="/for-teachers/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v12H3zM12 16v4M8 20h8M7 8h6M7 12h9"/></svg><span class="l">For teachers</span><span class="s" aria-hidden="true">Teach</span></a>
-    <a class="ab-tab" href="/#labs"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg><span class="l">Labs</span><span class="s" aria-hidden="true">Labs</span></a>
-    <a class="ab-tab" href="/#games"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg><span class="l">Games</span><span class="s" aria-hidden="true">Games</span></a>
-    <a class="ab-tab" href="/#sims"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="l">Simulations</span><span class="s" aria-hidden="true">Sims</span></a>
+    <a class="ab-tab" href="/jsh/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg><span class="l">Labs</span><span class="s" aria-hidden="true">Labs</span></a>
+    <a class="ab-tab" href="/educational-games/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg><span class="l">Games</span><span class="s" aria-hidden="true">Games</span></a>
+    <a class="ab-tab" href="/simulations/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="l">Simulations</span><span class="s" aria-hidden="true">Sims</span></a>
     <a class="ab-tab" href="/#espanol" lang="es"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M8.5 4v2M6 6c.5 3 3 5.5 6 6.5M11 6c-.6 3-3 6-6.5 7.5M13 20l4-9 4 9M14.3 17.2h5.4"/></svg><span class="l">Español</span><span class="s" aria-hidden="true">Español</span></a>
     <a class="ab-tab" href="/#videos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg><span class="l">Videos</span><span class="s" aria-hidden="true">Videos</span></a>
   </nav>
@@ -52,53 +51,55 @@
       <a href="/#class">My class</a>
       <a href="/for-teachers/">Teaching guides</a>
       <a href="/help/">Help Center</a>
-      <button type="button" id="ab-out">Sign out on this device</button>
+      <button type="button" id="ab-signout">Sign out on this device</button>
     </div>
   </div>
 </header>
 <style>
-.ab,.ab *{box-sizing:border-box}
-.ab{--ab-line:rgba(255,255,255,.12);position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px 16px;padding:14px 32px;margin:0;background:var(--color-dark);border-bottom:1px solid var(--ab-line);color:#F4F1EA;font-family:var(--font-ui);font-size:15px;line-height:1.5;text-align:left}
-.ab a{text-decoration:none}
-.ab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ab .ab-brand{display:flex;align-items:center;gap:10px;min-height:44px;justify-self:start;color:#F4F1EA;font-family:var(--font-display);font-size:19px;letter-spacing:-.01em;white-space:nowrap}
-.ab .ab-brand img{width:26px;height:26px;flex:none;max-width:none}
-.ab .ab-tabs{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--ab-line)}
-.ab .ab-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;color:#DCE3E7}
-.ab .ab-tab svg,.ab .ab-tab .s{display:none}
-.ab .ab-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
-.ab .ab-tab[aria-current]{background:#fff;color:var(--color-ink)}
-.ab .ab-me{justify-self:end;display:flex;align-items:center;gap:8px;position:relative}
-.ab .ab-pill{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#F4F1EA;font-size:14px;font-weight:700;white-space:nowrap}
-.ab .ab-pill.help{gap:8px;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}
-.ab .ab-pill.help svg{display:none;width:19px;height:19px}
-.ab .ab-pill:hover{background:rgba(255,255,255,.16);color:#fff}
-.ab .ab-av{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--color-orange);color:#fff;font:700 17px/1 var(--font-ui);cursor:pointer}
-.ab .ab-menu{position:absolute;top:52px;right:0;width:250px;padding:10px;border-radius:16px;background:var(--color-dark-card);border:1px solid var(--ab-line);box-shadow:0 24px 50px -18px rgba(0,0,0,.8)}
-.ab .ab-menu[hidden]{display:none}
-.ab .ab-menu b{display:block;padding:6px 12px 8px;overflow-wrap:anywhere}
-.ab .ab-menu a,.ab .ab-menu button{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:#F4F1EA;font:700 15px/1.4 var(--font-ui);text-align:left;cursor:pointer}
-.ab .ab-menu a:hover,.ab .ab-menu button:hover{background:rgba(255,255,255,.1)}
-.ab :focus-visible,.ab-foot :focus-visible{outline:3px solid #D4AF6A;outline-offset:2px;border-radius:10px}
-html:not(.ab-teacher) .ab .t-teacher,html.ab-teacher .ab .t-out,html.ab-student .ab .t-adult{display:none}
-@media(max-width:1330px){.ab{padding:12px 24px}.ab .ab-tab{padding:8px 11px}}
-@media(max-width:1240px){.ab{grid-template-columns:auto 1fr;row-gap:8px}.ab .ab-tabs{grid-row:2;grid-column:1/-1;justify-self:center}}
+.ab-bar.ab-bar{all:initial;--ab-line:rgba(255,255,255,.12);box-sizing:border-box;position:sticky;top:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px 16px;padding:14px 32px;background:var(--color-dark);border-bottom:1px solid var(--ab-line);color:#F4F1EA;font-family:var(--font-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.ab-bar.ab-bar *:not(svg *){all:revert;box-sizing:border-box}
+.ab-bar.ab-bar,.ab-bar.ab-bar *{transition:none!important}
+.ab-bar.ab-bar a{color:inherit;text-decoration:none}
+.ab-bar.ab-bar svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ab-bar.ab-bar .ab-brand{display:flex;align-items:center;gap:10px;min-height:44px;justify-self:start;color:#F4F1EA;font-family:var(--font-display);font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.ab-bar.ab-bar .ab-brand img{display:block;width:26px;height:26px;flex:none}
+.ab-bar.ab-bar .ab-tabs{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--ab-line)}
+.ab-bar.ab-bar .ab-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;color:#DCE3E7}
+.ab-bar.ab-bar .ab-tab svg,.ab-bar.ab-bar .ab-tab .s{display:none}
+.ab-bar.ab-bar .ab-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+.ab-bar.ab-bar .ab-tab[aria-current]{background:#fff;color:var(--color-ink)}
+.ab-bar.ab-bar .ab-me{justify-self:end;display:flex;align-items:center;gap:8px;position:relative}
+.ab-bar.ab-bar .ab-pill{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:999px;color:#F4F1EA;font-size:14px;font-weight:700;white-space:nowrap}
+.ab-bar.ab-bar .ab-pill.help{gap:8px;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}
+.ab-bar.ab-bar .ab-pill.help svg{display:none;width:19px;height:19px}
+.ab-bar.ab-bar .ab-pill:hover{background:rgba(255,255,255,.16);color:#fff}
+.ab-bar.ab-bar .ab-pill[aria-current]{background:#fff;color:var(--color-ink)}
+.ab-bar.ab-bar .ab-av{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--color-orange);color:#fff;font:700 17px/1 var(--font-ui);cursor:pointer}
+.ab-bar.ab-bar .ab-menu{position:absolute;top:calc(100% + 8px);right:0;width:250px;padding:10px;border-radius:16px;background:var(--color-dark-card);border:1px solid var(--ab-line);box-shadow:0 24px 50px -18px rgba(0,0,0,.8)}
+.ab-bar.ab-bar .ab-menu[hidden],.ab-bar.ab-bar .ab-menu [hidden]{display:none}
+.ab-bar.ab-bar .ab-menu b{display:block;padding:6px 12px 8px;overflow-wrap:anywhere}
+.ab-bar.ab-bar .ab-menu a,.ab-bar.ab-bar .ab-menu button{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:#F4F1EA;font:700 15px/1.4 var(--font-ui);text-align:left;cursor:pointer}
+.ab-bar.ab-bar .ab-menu a:hover,.ab-bar.ab-bar .ab-menu button:hover{background:rgba(255,255,255,.1)}
+.ab-bar.ab-bar :focus-visible{outline:3px solid #D4AF6A;outline-offset:2px;border-radius:10px}
+html:not(.ab-teacher) .ab-bar.ab-bar .t-teacher,html.ab-teacher .ab-bar.ab-bar .t-out,html.ab-student .ab-bar.ab-bar .t-adult{display:none}
+@media(max-width:1330px){.ab-bar.ab-bar{padding:12px 24px}.ab-bar.ab-bar .ab-tab{padding:8px 11px}}
+@media(max-width:1240px){.ab-bar.ab-bar{grid-template-columns:auto 1fr;row-gap:8px}.ab-bar.ab-bar .ab-tabs{grid-row:2;grid-column:1/-1;justify-self:center}}
 /* A phone: the tabs are a bar along the bottom, as on the dashboard. */
 @media(max-width:700px){
-  .ab{padding:8px 16px;gap:8px}
-  .ab .ab-tabs{position:fixed;justify-self:stretch;left:0;right:0;bottom:0;z-index:51;gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--ab-line);border-radius:0;background:var(--color-dark)}
-  .ab .ab-tab{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:5px 0;border-radius:10px;font-size:11.5px;line-height:1.3}
-  .ab .ab-tab svg{display:block}
-  .ab .ab-tab .s{display:inline}
-  .ab .ab-tab .l{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .ab .ab-tab[aria-current]{background:none;color:#fff}
-  .ab .ab-tab[aria-current] svg{color:var(--color-orange-light)}
+  .ab-bar.ab-bar{padding:8px 16px;gap:8px}
+  .ab-bar.ab-bar .ab-tabs{position:fixed;justify-self:stretch;left:0;right:0;bottom:0;z-index:51;gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--ab-line);border-radius:0;background:var(--color-dark)}
+  .ab-bar.ab-bar .ab-tab{position:relative;flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:5px 0;border-radius:10px;font-size:11.5px;line-height:1.3}
+  .ab-bar.ab-bar .ab-tab svg{display:block}
+  .ab-bar.ab-bar .ab-tab .s{display:inline}
+  .ab-bar.ab-bar .ab-tab .l{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ab-bar.ab-bar .ab-tab[aria-current]{background:none;color:#fff}
+  .ab-bar.ab-bar .ab-tab[aria-current] svg{color:var(--color-orange-light)}
   body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
   html{scroll-padding-bottom:80px}
 }
-@media(max-width:420px){.ab .ab-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media(max-width:420px){.ab-bar.ab-bar .ab-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 html{scroll-padding-top:90px}
-@media print{.ab{display:none}}
+@media print{.ab-bar.ab-bar{display:none}body{padding-bottom:0}}
 </style>
 <script>
 (function(){
@@ -110,7 +111,7 @@ html{scroll-padding-top:90px}
 </script>
 <script>
 (function(){
-  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-out');
+  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-signout');
   if(!btn)return;
   function set(o,f){menu.hidden=!o;btn.setAttribute('aria-expanded',o?'true':'false');if(f)btn.focus();}
   btn.addEventListener('click',function(){set(menu.hidden);});
@@ -186,16 +187,31 @@ html{scroll-padding-top:90px}
 <section class="ft-row ft-more">
 <h2>More to start with</h2>
 <div class="ft-cards">
+<a href="/simulations/talking-through-conflict/"><img src="/assets/thumbs/talking-through-conflict-v1.svg" alt="" width="320" height="180" loading="lazy"><span><span class="k">Conflict resolution</span><strong>Talking Through Conflict</strong><span>Students pick what to say, look back at each line, then try a different one.</span></span></a>
 <a href="/simulations/the-whole-computer/"><img src="/assets/thumbs/the-whole-computer-v1.svg" alt="" width="320" height="180" loading="lazy"><span><span class="k">Computer basics</span><strong>The Whole Computer</strong><span>Tabs, files, copy and paste, on a practice laptop.</span></span></a>
 <a href="/jsh/digital-decisions-lab/"><img src="/assets/thumbs/ddc-v1.svg" alt="" width="320" height="180" loading="lazy"><span><span class="k">Digital citizenship</span><strong>Digital Decisions</strong><span>Four labs and a Challenge about life online.</span></span></a>
 <a href="/simulations/the-dig/"><img src="/assets/thumbs/the-dig-v1.svg" alt="" width="320" height="180" loading="lazy"><span><span class="k">Fossils and rock layers</span><strong>The Dig</strong><span>Students read a cliff and work out what happened when.</span></span></a>
 </div>
+<p class="ft-soft"><strong>Talking Through Conflict:</strong> A free lesson plan with partner cards, a worksheet and a paper version. <a href="/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf" target="_blank" rel="noopener">Get the plan<span class="ft-sr">: Talking Through Conflict (PDF, opens in a new tab)</span></a> or <a href="/for-teachers/talking-through-conflict/">open its playbook</a>.</p>
 </section>
 
+<section class="ft-row">
+<div class="txt"><h2>How it works in class</h2><p>Each simulation puts a working model in front of your class. Students predict what will happen, test it, and figure out why. Project one for the whole class, or let students play on their own devices.</p>
+<p>Each one fits in a class period, with time to discuss, and works on Chromebooks, laptops, tablets, and smartboards.</p>
+<div class="ft-btns"><a class="ft-btn line" href="/simulations/">See the simulations</a></div></div>
+<ol class="wide ft-steps">
+<li><span class="t">1</span><span class="w"><strong>Project it</strong>Press Present. The text gets big enough for the back row, and every choice gets a letter, A to D.</span></li>
+<li><span class="t">2</span><span class="w"><strong>Everyone guesses</strong>Students write a guess, then vote with their fingers. You lock in the class answer before anyone sees the result.</span></li>
+<li><span class="t">3</span><span class="w"><strong>Test it together</strong>Run the simulation and watch what happens. Jodi explains why, especially when the class guessed something else.</span></li>
+</ol>
+</section>
 <section class="ft-row ft-faq">
 <div><h2>Teachers ask</h2></div>
 <div>
 <details open><summary>What standards does it cover?</summary><p>It depends on the lesson. AI, digital and life skills lessons use CASEL and ISTE. Science simulations use NGSS. Spanish uses ACTFL. <a href="/for-teachers/standards/">See every lesson</a></p></details>
+<details><summary>How do I assign a lab, a game or a Challenge?</summary><p>Each lab is short, and you can assign any of them with a class code. Sign in to get your code and a Friday report on how your class did.</p><p>Assigning takes a free teacher sign-in, with Google or an email and password. Choose &ldquo;Teacher sign in&rdquo;, set up your class, and you land in your own roster &mdash; assign any game or challenge from there and share one Task Force code with your class. Students go to allgoodacademy.com/join and type it with a nickname &mdash; no account, ever.</p><p>Mission Control shows a live roster, completion data, and a best score per game and challenge for every student who has joined with that code. Students play with no account at all; a play only shows up on your roster once that device has joined your class.</p></details>
+<details><summary>Are the games lessons?</summary><p>The games are diagnostics, not lessons: each one ends by routing a student into the Lab Pack lesson that teaches the skill it just tested.</p></details>
+<details><summary>Where are the facilitation guides?</summary><p>The Digital Decisions facilitation guide is free on <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>, and guides for the other Lab Packs are available there too. A lesson plan, prediction sheet, and exit ticket for each simulation are coming soon on TPT.</p></details>
 <details><summary>Is it really free?</summary><p>Yes. Students never pay, and there are no ads. You get one class free. Mission Control Pro is optional, for teachers with more than one class.</p></details>
 <details><summary>Do my students need accounts?</summary><p>No. They type your class code and a first name or nickname. We never ask for a last name or a birthday.</p></details>
 <details><summary>How long does a lesson take?</summary><p>Most are about 15 to 30 minutes. Those are our estimates, and students can stop and come back.</p></details>
@@ -211,23 +227,38 @@ html{scroll-padding-top:90px}
 </div>
 </main>
 <!-- BEGIN GENERATED FOOTER -->
-<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
+<!-- Generated from nav/app-bar.js by `npm run build:nav`. Do NOT hand-edit: the next
      build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
 <footer class="ab-foot">
-  <a href="/about/">About</a>
-  <a href="/for-teachers/">For teachers</a>
-  <a href="/help/">Help Center</a>
-  <a href="/for-schools/">For principals and IT</a>
-  <a href="/how-i-build/">Articles</a>
-  <a href="/privacy.html">Privacy</a>
-  <a href="/terms.html">Terms</a>
+  <div>
+    <a href="/about/">About</a>
+    <a href="/for-teachers/">For teachers</a>
+    <a href="/help/">Help Center</a>
+    <a href="/for-schools/">For principals and IT</a>
+    <a href="/how-i-build/">Articles</a>
+    <a href="/about/#contact">Contact</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+  </div>
+  <div>
+    <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+    <a href="https://www.linkedin.com/company/the-allgood-academy">LinkedIn</a>
+    <a href="https://www.facebook.com/TheAllgoodAcademy">Facebook</a>
+    <a href="https://www.instagram.com/allgoodacademy/">Instagram</a>
+    <a href="https://www.youtube.com/@allgoodacademy">YouTube</a>
+    <span>© 2026 Allgood Academy</span>
+  </div>
 </footer>
 <style>
-.ab-foot{display:flex;flex-wrap:wrap;gap:4px 24px;margin:0;padding:18px 32px 26px;border-top:1px solid rgba(255,255,255,.12);background:var(--color-dark);font-family:var(--font-ui)}
-.ab-foot a{display:inline-flex;align-items:center;min-height:44px;color:#C3CED5;font-size:15px;text-decoration:none}
-.ab-foot a:hover{color:#fff;text-decoration:underline}
-@media(max-width:700px){.ab-foot{padding-left:16px;padding-right:16px}}
-@media print{.ab-foot{display:none}}
+.ab-foot.ab-foot{all:initial;display:block;position:relative;z-index:1;box-sizing:border-box;padding:16px 32px 22px;border-top:1px solid rgba(255,255,255,.12);background:var(--color-dark);color:#C3CED5;font-family:var(--font-ui);font-size:15px;line-height:1.5}
+.ab-foot.ab-foot *{all:revert;box-sizing:border-box}
+.ab-foot.ab-foot div{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
+.ab-foot.ab-foot a{display:inline-flex;align-items:center;min-height:44px;color:#C3CED5;text-decoration:none}
+.ab-foot.ab-foot div+div{font-size:14px}
+.ab-foot.ab-foot a:hover{color:#fff;text-decoration:underline}
+.ab-foot.ab-foot :focus-visible{outline:3px solid #D4AF6A;outline-offset:2px;border-radius:10px}
+@media(max-width:700px){.ab-foot.ab-foot{padding-left:16px;padding-right:16px}}
+@media print{.ab-foot.ab-foot{display:none}}
 </style>
 <!-- END GENERATED FOOTER -->
 <script src="/js/welcome-video.js" defer></script>

@@ -104,7 +104,7 @@ export const problems = (page) => page.evaluate(() => {
     if (!cover) {
         const c = document.querySelector('#cc'), r = c.getBoundingClientRect();
         if (c.textContent && (r.left < -1 || r.right > W + 1 || r.bottom > H + 1)) out.push('the caption runs off the screen');
-        const nav = document.querySelector('.nav-shell'); if (nav && see(nav)) { const a = document.querySelector('#area').getBoundingClientRect(); if (a.top < nav.getBoundingClientRect().bottom - 14) out.push('the table runs under the nav'); }
+        const nav = document.querySelector('.ab-bar'); if (nav && see(nav)) { const a = document.querySelector('#area').getBoundingClientRect(); if (a.top < nav.getBoundingClientRect().bottom - 14) out.push('the table runs under the nav'); }
     }
     return out;
 });

@@ -1,712 +1,1579 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- GENERATED from public/dashboard/index.html by scripts/build-hubs.js. Do not edit: change the dashboard, then npm run build:hubs. -->
+<html lang="en" class="ag-showcase" data-hub="games">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Games & Challenges — Allgood Academy</title>
-    <link rel="stylesheet" href="/assets/css/design-tokens.css">
-    <script src="/js/reduced-motion.js"></script>
-    <link rel="stylesheet" href="/assets/css/fonts.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Games &amp; Challenges — Allgood Academy</title>
+<meta name="description" content="Free games and Challenges from Allgood Academy that teach by doing, not by telling. Any device, and no account required to start.">
+<meta property="og:title" content="Games &amp; Challenges — Allgood Academy">
+<meta property="og:description" content="Free games and Challenges from Allgood Academy that teach by doing, not by telling. Any device, and no account required to start.">
+<meta property="og:url" content="https://allgoodacademy.com/educational-games/">
+<link rel="canonical" href="https://allgoodacademy.com/educational-games/">
+<!-- One anonymous, cookie-free page-view count for this address (no uid, no cookie): see /js/pageview.js. -->
+<script type="module" src="/js/pageview-hub.js"></script>
+<!-- The plain list below shows with scripts off, or if the lessons aren't drawn in 6 seconds. -->
+<script>(function(c){c.add('ag-js');setTimeout(function(){c.remove('ag-js');},6000);})(document.documentElement.classList);</script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+#hub-plain{max-width:760px;margin:0 auto;padding:32px 20px}
+#hub-plain a{color:#fff;font-weight:700;display:inline-block;padding:4px 0}
+#hub-plain ul{padding-left:20px}
+#hub-plain.in-tab{max-width:none;margin:0;padding:0 var(--sc-pad,20px) 24px}
+.ag-js #hub-plain{visibility:hidden}
+.ag-js #hub-plain.in-tab{display:none}
+</style>
+<link rel="icon" type="image/png" href="/favicon.png">
+<!-- AA-182: keeps a rescue note's class for Mission Control and takes it out of the address, before GA. -->
+<script src="/js/code-link.js"></script>
+<!-- AA-261: the teacher guides moved to /for-teachers/. An old #guides link (emails, bookmarks) goes
+     there from here, before anything paints. A student's never did anything but show Home. -->
+<script>
+(function(){
+  function go(){
+    var student = false;
+    try { student = localStorage.getItem('ag_role') === 'student' && localStorage.getItem('ag_account') !== '1'; } catch (e) { /* storage blocked */ }
+    if (location.hash === '#guides' && !student) location.replace('/for-teachers/');
+  }
+  go();
+  addEventListener('hashchange', go);
+})();
+</script>
+<!-- THE WELCOME SCREEN (AA-45): decided here, before first paint, so the dashboard never
+     flashes up first. It shows only on a device with no remembered role (ag_role) and no
+     teacher account (ag_account), and only on a
+     plain visit to / (a link that names a view, like /#espanol or /#save, or a Help link,
+     goes straight there). A device that only has an anonymous session from playing a
+     module (ag_signed_in) still sees it once: a teacher who tried a game first still gets
+     the choice. Saving, opening a save and joining a class all store ag_role = student. A
+     device that saved or joined before this screen existed has no flag yet: the dashboard
+     puts the screen away as soon as Firebase says who it is, and stores ag_role so it never
+     shows again. Storage blocked: nothing could be remembered, so no welcome screen. -->
+<script>
+(function(){
+  try {
+    var ls = localStorage, h = location.hash.replace(/^#/, '');
+    var known = !!ls.getItem('ag_role') || ls.getItem('ag_account') === '1';
+    var deep = (h && h !== 'home') || document.documentElement.hasAttribute('data-hub') || /[?&]help-(do|tour)=/.test(location.search);
+    if (!known && !deep) document.documentElement.classList.add('ag-welcome');
+  } catch (e) { /* storage blocked: no welcome screen */ }
+})();
+</script>
+<!-- THE DASHBOARD IS THE SHOWCASE (AA-56 → AA-61). One face since SC4 (AA-61, 2026-12-09): the
+     old tablet-and-rail dashboard was deleted, and with it the ?showcase=0 / ?showcase=1 flag.
+     Everyone gets /dashboard/showcase.js: students, teacher previews (ag_role teacher) and
+     signed-in teachers (ag_account). This script only decides, before first paint, whether the
+     teacher face is on (html.ag-sc-teacher), so a teacher's first paint already has the Class
+     tab; showcase.js switches it on later too, once the profile says teacher. -->
+<script>
+(function(){
+  try { var ls = localStorage; if (ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher') document.documentElement.classList.add('ag-sc-teacher'); }
+  catch (e) { /* storage blocked: showcase.js switches to the teacher face once the profile says teacher */ }
+})();
+</script>
+<!--
+  / — THE DASHBOARD (served at the site root since AA-45, 2026-12-04: firebase.json rewrites /
+  to this file and redirects /dashboard/ to /, and so does the retired homepage's old address, AA-260).
+
+  This file is the dashboard's DATA AND ACTIONS; /dashboard/showcase.js (+ showcase.css,
+  showcase-teacher.js and the generated showcase-art.js) DRAWS it. Here: the welcome screen
+  (once per device), the catalog read from /data/modules-registry.json, /data/simulations.json
+  and /data/espanol.json (never typed here: scripts/check-modules.js fails the build if this
+  page stops reading them or hand-links a module), this device's progress, the student's
+  class (/js/classroom-join.js), their name, the OPTIONAL "Keep your progress" save
+  (/js/student-save.js, offered only when the student asks; nothing is ever asked before
+  content), sign-out, the launch log and Comms (/js/message-hq.js). All of it is handed to
+  the Showcase as window.agDash (publish(), below). Help is /help/help.js: its ? button sits
+  in the Showcase's top bar.
+
+  A SIGNED-IN TEACHER: once refresh() has read users/{uid} and found role === 'teacher' with a
+  class, the page imports /mission-control/teacher.js (Mission Control's own code), which
+  mounts the Class tab's panes in the Showcase and publishes window.agTeacher. A student never
+  loads it, and firestore.rules, not this page, is what keeps teacher data from a student.
+
+  The orbit photo is SELF-HOSTED at /assets/dashboard/orbit.jpg (Unsplash photo
+  1446776811953-b23d57bd21aa, "Orbital View"). Never hotlink images.unsplash.com: school
+  content filters block image hosts.
+
+  GA4 / CHILDREN'S PRIVACY. Two GA4 properties, never on the same page:
+    - G-EN4M7T3BLQ (product) loads here only, and only behind the ag_account gate below.
+      ag_account is set only by AuthCore.markAccount(), i.e. for a signed-in teacher. A
+      student who saves their progress is still a student: student-save.js clears
+      ag_account, so GA4 never loads or fires for a student. Fails closed.
+    - G-P6DZJ685W6 (public marketing) is on /for-teachers/, /about/ and /how-i-build/, and (2026-11-28)
+      receives a signed-in TEACHER's six Mission Control events from this page, so homepage to
+      Pro is one funnel: class_created, content_assigned, get_pro_click, guide_download,
+      pro_panel_open, product_updates_toggle. Two gates, both required: the ag_account gate
+      below (no gtag exists without it) AND users/{uid}.role === 'teacher' (startTeacher()).
+      No page view is sent to it from here, and never a uid, email, class code or student
+      data. A student never loads GA4 at all.
+  Both go through /js/visit-counts.js (CK1, AA-190), which loads nothing when visit counts are
+  turned off or the browser sends Global Privacy Control, and keeps ad features off.
+-->
+<script src="/js/visit-counts.js"></script>
+<script>
+  (function(){
+    try {
+      if (localStorage.getItem('ag_account') !== '1') return; // not a signed-in account (students never are) — skip GA4 entirely
+    } catch (e) { return; } // storage blocked — fail closed, no GA4
+    if (window.AG_ANALYTICS) window.AG_ANALYTICS.load('G-EN4M7T3BLQ'); // nothing if visit counts are off or the browser sends Global Privacy Control
+  })();
+</script>
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/site-config.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/dashboard/showcase.css">
+<!-- AA-154: My badges (#badges) draws skill badges; their styles, loaded with the page. -->
+<link rel="stylesheet" href="/assets/css/skill-badge.css">
+<link rel="stylesheet" href="/dashboard/my-skills.css">
+<link rel="stylesheet" href="/help/help.css">
+<!-- Only for Comms: /js/message-hq.js builds its list from Tailwind classes. -->
+<link rel="stylesheet" href="/assets/css/tailwind.min.css">
+<script src="/assets/js/lucide.min.js"></script>
+<script type="module" src="/js/auth-core.js"></script>
+<script src="/js/message-hq.js" data-message-source="Dashboard"></script>
+<style>
+/* The page's own pieces, all shared by both of the Showcase's faces: the welcome screen, the
+   save sheet (also sign-out and "I have a save code"), the printed save code, and the small
+   utilities (.btn, .link, .row, .inp, .msg) that the save sheet and Mission Control's Class
+   panes (teacher.css, .mcx) are built from. Everything else is /dashboard/showcase.css. */
 :root{
-  --dark:var(--color-dark);
-  --dark-card:var(--color-dark-card);
-  --teal:var(--color-teal);
-  --teal-light:#4a9aad;
-  --orange:var(--color-orange);
-  --cream:var(--color-cream);
-  --cream-dim:#e8e0d4;
-  /* Every --muted use on this page sits on cream or white, where #7A909F is 3.1:1.
-     ink-soft passes AA there (4.95:1 cream, 5.33:1 white). AA-6. */
-  --muted:var(--color-ink-soft);
-  --safe:#2E7D52;
-  --safe-bg:#E8F5EE;
+  --surface:var(--color-surface); --ink:var(--color-ink);
+  --ink-soft:var(--color-ink-soft); --hairline:var(--color-cream-border);
+  --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep); --orange-wash:#FBE9E2;
+  --sage:#2E7D52; --sage-wash:#E7F0E9;
+  --shadow:0 14px 34px -22px rgba(23,39,44,.45);
 }
-html{scroll-behavior:smooth}
-body{
-  font-family:var(--font-ui);
-  background:var(--cream);
-  color:var(--dark);
-  min-height:100vh;
-}
-@media(prefers-reduced-motion:reduce){
-  *{animation:none!important;transition:none!important}
-}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--color-dark)}
+a{color:inherit}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;margin:0}
+[hidden]{display:none !important}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px}
+:focus:not(:focus-visible){outline:none}
+/* The generated site nav stays in the page (its script records where a visit came from), but
+   the Showcase has its own top bar, so the site nav is not shown here. */
+/* Required by Comms (/js/message-hq.js): its modal shows and hides itself only by toggling
+   these class names, which are not Tailwind utilities, so every host page defines them. */
+.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
+.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
 
-/* The site nav is generated (nav/nav.js) and carries its own styles. */
-:root{--nav-fade:var(--dark);--nav-fade-end:var(--dark)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;text-decoration:none;border-radius:999px;padding:10px 18px;border:0;cursor:pointer;background:var(--orange);color:#fff;white-space:nowrap;line-height:1.3}
+.btn:hover{background:var(--orange-deep)}
+.btn.ghost{background:var(--surface);color:var(--teal-deep);border:1.5px solid var(--hairline)}
+.btn.ghost:hover{border-color:var(--teal-deep)}
+.btn.teal{background:var(--teal-deep)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.link{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:700;color:var(--teal-deep);text-decoration:underline;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inp{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border:1.5px solid var(--hairline);border-radius:10px;background:var(--surface);color:var(--ink)}
+.inp:focus{border-color:var(--teal-deep)}
+.inp.code{text-transform:uppercase;letter-spacing:.08em;font-family:'Courier New',monospace;font-weight:700}
+.small{font-size:12px;color:var(--ink-soft);margin:8px 0 0}
+.msg{font-size:13px;margin:8px 0 0;min-height:0}
+.msg.ok{color:var(--sage);font-weight:700}.msg.bad{color:var(--orange-deep);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.k{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-soft);text-transform:uppercase;margin:0 0 6px}
 
-/* ── HERO ── */
-.hero{
-  background:var(--dark);
-  padding:72px 24px 64px;
-  position:relative;overflow:hidden;
+/* ---------- the welcome card (AA-45, made a card over the live dashboard in WL1 / AA-89): the
+   Showcase is drawn behind it, dimmed (a ~55% night scrim) and lightly blurred, and inert. A
+   white card, about 640px, 24px corners, its own scroll on short windows. One click is the
+   power-up, a 0.4s fade (none under reduced motion). Static HTML, shown only when the inline
+   script in <head> put .ag-welcome on <html>. ---------- */
+.pu{display:none}
+html.ag-welcome .pu{display:flex}
+.pu{position:fixed;inset:0;z-index:70;background:rgba(15,25,35,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:16px;transition:opacity .4s ease,visibility .4s;font-family:var(--font-ui);font-size:14px;line-height:1.5;color:var(--ink)}
+html.ag-welcome body{overflow:hidden}
+.pu.off{opacity:0;visibility:hidden}
+.pu-card{background:var(--surface);border-radius:24px;width:100%;max-width:640px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:30px 32px 22px;text-align:center;box-shadow:0 40px 90px -30px rgba(0,0,0,.75)}
+.pu .bulb{display:block;width:48px;height:auto;margin:0 auto 10px}
+.pu h1{font-size:32px;line-height:1.15;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.pu h1:focus{outline:none}
+.pu .lede{font-size:15.5px;color:var(--ink-soft);margin:0 auto 20px;max-width:500px}
+.pu .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.role{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--color-hairline);border-radius:18px;padding:18px 18px 16px;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
+.role:hover{transform:translateY(-2px)}
+.role.s:hover{border-color:var(--orange)}.role.t:hover{border-color:var(--teal)}
+.role:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.role.t:focus-visible{outline-color:var(--teal)}
+.role b{font:400 23px/1.15 var(--font-display)}
+.role .d{font-size:14px;color:var(--ink-soft);line-height:1.4;flex:1}
+.role .go{margin-top:8px;min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14.5px;color:#fff;display:inline-flex;align-items:center}
+.role.s .go{background:var(--orange)}.role.t .go{background:var(--teal)}
+.pu-join{margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--hairline);text-align:left}
+.pu-join label{display:block;font-weight:700;font-size:15px;margin:0 0 8px}
+.pu-join .row{flex-wrap:nowrap}
+.pu-join .inp{min-height:44px}
+.pu-join .inp.code::placeholder{text-transform:none;letter-spacing:.02em}
+.pu-join .btn{min-height:44px;padding:10px 22px;font-size:15px}
+.pu-join .msg:empty{display:none}
+/* AA-140: "Have you used Allgood Academy before?", over the class code row on a new device. */
+.pu-ask .q{font-weight:700;font-size:15px;margin:0 0 8px}
+.pu-ask .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pu-ask .two .btn{min-height:44px;font-size:15px;white-space:normal;border-width:2px;border-color:var(--teal-deep)}
+.pu-ask .more{margin:6px 0 0;text-align:center}
+.pu-note{font-size:14px;line-height:1.5;color:var(--ink);background:var(--teal-wash);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.pu-join .msg .lk{min-height:0;padding:0 2px;margin-left:4px}
+@media (max-width:420px){ .pu-ask .two{grid-template-columns:minmax(0,1fr)} }
+.pu .below{margin:12px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;font-size:14px}
+.pu .below a,.pu .lk{display:inline-flex;align-items:center;min-height:44px;color:var(--teal-deep);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 4px;font:inherit;font-weight:700;cursor:pointer}
+html.ag-welcome .overlay{z-index:80}
+@media (max-width:559px){
+  .pu{align-items:flex-start;padding:12px}
+  .pu-card{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:22px 18px 14px}
+  .pu .bulb{width:36px;margin-bottom:6px}
+  .pu h1{font-size:26px}
+  .pu .lede{font-size:14.5px;margin-bottom:14px}
+  .pu .roles{grid-template-columns:minmax(0,1fr);gap:10px}
+  .role{padding:14px 16px 12px;gap:3px}.role b{font-size:20px}.role .go{margin-top:6px}
 }
-.hero-inner{max-width:960px;margin:0 auto;position:relative;z-index:2}
+/* Short windows (a Chromebook's ~1366 x 650): the card fits without scrolling. */
+@media (min-width:560px) and (max-height:720px){
+  .pu-card{padding:20px 28px 12px}
+  .pu .bulb{width:34px;margin-bottom:4px}
+  .pu h1{font-size:27px;margin-bottom:4px}
+  .pu .lede{margin-bottom:12px}
+  .role{padding:14px 16px 12px;gap:3px}.role .go{margin-top:4px}
+  .pu-join{margin-top:12px;padding-top:12px}
+  .pu .below{margin-top:4px}
+}
+@media (prefers-reduced-motion:reduce){.pu,.role{transition:none!important}}
 
-/* radar pulse — the one motion */
-.radar{
-  position:absolute;right:5%;top:50%;
-  transform:translateY(-50%);
-  width:360px;height:360px;
-  opacity:0.06;
-  pointer-events:none;
-}
-.radar-ring{
-  position:absolute;inset:0;
-  border-radius:50%;
-  border:1.5px solid var(--teal);
-  animation:pulse 3s ease-out infinite;
-}
-.radar-ring:nth-child(2){animation-delay:1s}
-.radar-ring:nth-child(3){animation-delay:2s}
-.radar-dot{
-  position:absolute;top:50%;left:50%;
-  width:8px;height:8px;
-  border-radius:50%;background:var(--teal);
-  transform:translate(-50%,-50%);
-  opacity:0.8;
-}
-@keyframes pulse{
-  0%{transform:scale(0.3);opacity:0.8}
-  100%{transform:scale(1.5);opacity:0}
-}
-
-.hero-eyebrow{
-  font-size:11px;font-weight:700;
-  color:var(--teal);letter-spacing:0.1em;
-  margin-bottom:20px;
-  display:flex;align-items:center;gap:8px;
-}
-.hero-eyebrow::before{
-  content:'';display:block;
-  width:24px;height:1.5px;background:var(--teal);
-}
-.hero-h1{
-  font-family:var(--font-display);
-  font-size:clamp(2.4rem,6vw,4rem);
-  font-weight:700;line-height:1.05;
-  color:white;margin-bottom:20px;
-}
-.hero-h1 em{color:var(--orange);font-style:normal}
-.hero-sub{
-  font-size:15px;color:rgba(255,255,255,0.5);
-  line-height:1.65;max-width:480px;margin-bottom:36px;
-}
-.hero-pills{display:flex;flex-wrap:wrap;gap:8px}
-.hero-pill{
-  font-size:11px;font-weight:700;
-  padding:5px 12px;border-radius:20px;
-  border:1px solid rgba(255,255,255,0.12);
-  color:rgba(255,255,255,0.45);
-  letter-spacing:0.04em;
-}
-
-/* ── MAIN LAYOUT ── */
-.page{max-width:960px;margin:0 auto;padding:0 24px 80px}
-
-/* ── SECTION HEADER ── */
-.sec-head{
-  display:flex;align-items:baseline;gap:12px;
-  padding:48px 0 20px;
-}
-.sec-title{
-  font-family:var(--font-display);
-  font-size:1.4rem;font-weight:700;color:var(--dark);
-}
-.sec-count{
-  font-size:11px;font-weight:700;
-  color:var(--muted);letter-spacing:0.06em;
-}
-
-/* ── GAME CARD (hero card) ── */
-.game-card-hero{
-  background:var(--dark);
-  border-radius:20px;
-  overflow:hidden;
-  display:grid;
-  grid-template-columns:1fr auto;
-  gap:0;
-  margin-bottom:12px;
-  transition:transform 0.2s;
-}
-.game-card-hero:hover{transform:translateY(-2px)}
-.game-card-hero-body{padding:36px 36px 36px}
-.game-card-hero-visual{
-  width:200px;
-  background:var(--dark-card);
-  display:flex;align-items:center;justify-content:center;
-  font-size:72px;
-  position:relative;overflow:hidden;
-}
-.game-card-hero-visual::after{
-  content:'';position:absolute;inset:0;
-  background:radial-gradient(circle at center,rgba(53,120,137,0.2) 0%,transparent 70%);
-}
-.game-tag{
-  display:inline-flex;align-items:center;gap:5px;
-  font-size:10px;font-weight:700;letter-spacing:0.06em;
-  padding:4px 10px;border-radius:20px;margin-bottom:14px;
-}
-.tag-game{background:rgba(207,70,22,0.2);color:#f08060}
-.tag-challenge{background:rgba(53,120,137,0.2);color:var(--teal-light)}
-.tag-new{background:rgba(207,70,22,0.9);color:white}
-.game-card-hero-title{
-  font-family:var(--font-display);
-  font-size:1.8rem;font-weight:700;
-  color:white;line-height:1.1;margin-bottom:10px;
-}
-.game-card-hero-desc{
-  font-size:13px;color:rgba(255,255,255,0.5);
-  line-height:1.65;margin-bottom:24px;max-width:380px;
-}
-.game-meta{display:flex;gap:16px;margin-bottom:28px}
-.game-meta-item{
-  font-size:11px;color:rgba(255,255,255,0.6);
-  display:flex;align-items:center;gap:4px;
-}
-.game-meta-item svg{width:13px;height:13px}
-.play-btn{
-  display:inline-flex;align-items:center;gap:8px;
-  background:var(--orange);color:white;
-  border:none;padding:13px 28px;border-radius:50px;
-  font-family:var(--font-ui);font-size:13px;font-weight:700;
-  cursor:pointer;text-decoration:none;
-  transition:opacity 0.15s,transform 0.1s;
-  letter-spacing:0.01em;
-}
-.play-btn:hover{opacity:0.9;transform:scale(1.02)}
-.play-btn svg{width:14px;height:14px}
-
-/* ── GAME CARD (compact grid) — every game after the one featured slot. Keeps the same
-   info (title, one-line hook, time, play link) at a glance instead of a full hero
-   treatment per game, so a 5th/6th/7th game adds one small card, not another screen. ── */
-.game-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:12px;margin-bottom:12px;
-}
-.game-card-mini{
-  background:white;border-radius:16px;padding:20px;
-  border:1.5px solid #e8e0d4;text-decoration:none;color:inherit;
-  display:flex;flex-direction:column;gap:10px;
-  transition:border-color 0.2s,transform 0.15s;
-}
-.game-card-mini:hover{border-color:#c8bfb3;transform:translateY(-2px)}
-.game-card-mini-icon{
-  width:40px;height:40px;border-radius:11px;
-  background:rgba(53,120,137,0.1);
-  display:flex;align-items:center;justify-content:center;
-  font-size:20px;
-}
-.game-card-mini-title{
-  font-family:var(--font-display);font-size:1.02rem;font-weight:700;color:var(--dark);
-}
-.game-card-mini-desc{font-size:12px;color:var(--muted);line-height:1.55;flex:1}
-.game-card-mini-foot{
-  display:flex;align-items:center;justify-content:space-between;
-  font-size:11px;color:var(--muted);
-}
-.game-card-mini-play{color:var(--teal);font-weight:700;display:flex;align-items:center;gap:4px}
-.game-card-mini-play svg{width:11px;height:11px;transition:transform 0.15s}
-.game-card-mini:hover .game-card-mini-play svg{transform:translateX(3px)}
-
-/* ── COMING SOON CARD ── */
-.coming-soon-card{
-  border:1.5px dashed rgba(53,120,137,0.25);
-  border-radius:16px;padding:24px 28px;
-  display:flex;align-items:center;gap:16px;
-  margin-bottom:12px;
-}
-.cs-icon{
-  width:48px;height:48px;border-radius:12px;
-  background:rgba(53,120,137,0.08);
-  display:flex;align-items:center;justify-content:center;
-  font-size:22px;flex-shrink:0;
-}
-.cs-info{}
-.cs-name{
-  font-family:var(--font-display);font-size:1rem;font-weight:700;
-  color:var(--color-ink-soft);margin-bottom:3px;
-}
-.cs-desc{font-size:12px;color:var(--muted)}
-.cs-badge{
-  margin-left:auto;
-  font-size:10px;font-weight:700;
-  padding:4px 10px;border-radius:20px;
-  background:rgba(53,120,137,0.08);
-  color:var(--teal);letter-spacing:0.05em;
-  flex-shrink:0;
-}
-
-/* ── CHALLENGE CARDS ── */
-.challenge-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
-  gap:12px;
-}
-.challenge-card{
-  background:white;border-radius:16px;
-  padding:24px;
-  border:1.5px solid #e8e0d4;
-  text-decoration:none;color:inherit;
-  display:flex;flex-direction:column;
-  transition:border-color 0.2s,transform 0.15s;
-  position:relative;overflow:hidden;
-}
-.challenge-card::before{
-  content:'';position:absolute;
-  left:0;top:0;bottom:0;width:3px;
-  background:var(--orange);border-radius:3px 0 0 3px;
-}
-.challenge-card:hover{
-  border-color:#c8bfb3;transform:translateY(-2px);
-}
-.challenge-card-icon{
-  font-size:28px;margin-bottom:14px;
-}
-.challenge-card-name{
-  font-family:var(--font-display);
-  font-size:1.05rem;font-weight:700;
-  color:var(--dark);margin-bottom:6px;
-}
-.challenge-card-desc{
-  font-size:12px;color:var(--muted);
-  line-height:1.6;flex:1;margin-bottom:18px;
-}
-.challenge-card-footer{
-  display:flex;align-items:center;
-  justify-content:space-between;
-}
-.challenge-card-meta{font-size:11px;color:var(--muted)}
-.challenge-cta{
-  font-size:11px;font-weight:700;
-  color:var(--teal);
-  display:flex;align-items:center;gap:4px;
-}
-.challenge-cta svg{width:12px;height:12px;transition:transform 0.15s}
-.challenge-card:hover .challenge-cta svg{transform:translateX(3px)}
-
-/* ── EDUCATOR STRIP ── */
-.edu-strip{
-  margin-top:56px;
-  background:var(--dark);
-  border-radius:20px;
-  padding:36px 40px;
-  display:flex;align-items:center;
-  justify-content:space-between;gap:24px;
-  flex-wrap:wrap;
-}
-.edu-strip-text{}
-.edu-strip-eyebrow{
-  font-size:11px;font-weight:700;color:var(--teal-light);
-  letter-spacing:0.08em;margin-bottom:8px;
-}
-.edu-strip-title{
-  font-family:var(--font-display);font-size:1.3rem;font-weight:700;
-  color:white;margin-bottom:8px;
-}
-.edu-strip-desc{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;max-width:480px}
-.edu-strip-desc a{color:var(--teal-light);text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.2)}
-.edu-strip-desc a:hover{border-bottom-color:var(--teal-light)}
-.edu-strip-btn{
-  display:inline-flex;align-items:center;gap:8px;
-  background:rgba(255,255,255,0.08);
-  color:white;border:1px solid rgba(255,255,255,0.15);
-  padding:12px 24px;border-radius:50px;
-  font-family:var(--font-ui);font-size:12px;font-weight:700;
-  cursor:pointer;text-decoration:none;white-space:nowrap;
-  transition:background 0.15s;
-}
-.edu-strip-btn:hover{background:rgba(255,255,255,0.14)}
-
-/* ── FOOTER ── */
-footer{
-  background:var(--dark);
-  padding:28px 24px;
-  text-align:center;
-}
-.footer-inner{max-width:960px;margin:0 auto}
-.footer-logo{
-  font-family:var(--font-display);font-size:14px;font-weight:700;
-  color:rgba(255,255,255,0.6);margin-bottom:6px;
-}
-.footer-tagline{font-size:11px;color:rgba(255,255,255,0.6)}
-
-/* ── RESPONSIVE ── */
-@media(max-width:680px){
-  .game-card-hero{grid-template-columns:1fr}
-  .game-card-hero-visual{display:none}
-  .game-card-hero-body{padding:28px 24px}
-  .hero{padding:48px 20px 40px}
-  .hero-h1{font-size:2rem}
-  .radar{display:none}
-  .edu-strip{padding:28px 24px}
-  .page{padding:0 16px 60px}
-}
-@media(max-width:480px){
-  .challenge-grid{grid-template-columns:1fr}
+/* ---------- the save sheet (save, "I have a save code", join name, sign-out) ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(15,25,35,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font-ui);font-size:14px;line-height:1.5;color:var(--ink)}
+.sheet{background:var(--surface);border-radius:20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;padding:26px 24px 22px;position:relative;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.sheet h2{font-size:24px;margin:0 34px 6px 0;line-height:1.2}
+.sheet p{color:var(--ink-soft);font-size:14px;margin:0 0 14px}
+.sheet label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.sheet .inp{display:block;width:100%;margin:0 0 8px}
+.sheet hr{border:0;border-top:1px solid var(--hairline);margin:16px 0}
+.sheet .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--teal-wash);color:var(--teal-deep);font-size:22px;line-height:1;cursor:pointer}
+.sheet .stack{display:grid;gap:10px}
+.step{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--teal-deep);margin:0 0 8px;text-transform:uppercase}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .btn{padding:14px;font-size:15px}
+.bigcode{font-family:'Courier New',monospace;font-weight:700;font-size:24px;letter-spacing:.08em;text-align:center;background:var(--teal-wash);color:var(--teal-deep);border-radius:14px;padding:18px 10px;margin:4px 0 12px;overflow-wrap:anywhere}
+.btn.goog{width:100%;background:var(--surface);color:var(--ink);border:1.5px solid var(--hairline)}
+.btn.goog:hover{border-color:var(--teal-deep)}
+.btn.goog svg{width:18px;height:18px}
+.sheet .full{width:100%}
+/* IW1 (AA-162): "saved", said on screen. The checkmark alone may fade in: never a button, and
+   no motion when Motion is Less or the device asks for reduced motion. */
+.sheet .saved{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--teal-deep);margin:0 34px 6px 0}
+.tick{width:18px;height:18px;flex:none;animation:tick-in .15s ease-out both}
+.tick.big{display:block;width:44px;height:44px;margin:0 0 10px;color:var(--teal-deep)}
+@keyframes tick-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tick{animation:none}}
+.ag-motion-less .tick{animation:none}
+#save-sheet .btn.goog,#save-sheet [data-a="mkcode"],#save-sheet .btn.done{min-height:44px}
+/* Print just the save code card. */
+#print-card{display:none}
+@media print{
+  body.printing-code > *:not(#print-card){display:none !important}
+  body.printing-code #print-card{display:block;font-family:var(--font-ui);padding:24px;border:2px dashed #333;max-width:420px;margin:24px auto}
+  #print-card .bigcode{background:none;border:2px solid #333;color:#000}
 }
 </style>
 </head>
 <body>
-
+<main id="hub-plain">
+<p class="hub-home"><a href="/">Allgood Academy</a></p>
+<h1>Games</h1>
+<p>Play. Practice. Actually get better.</p>
+<ul>
+<li><a href="/educational-games/read-the-signal/">Read the Signal</a> Safe or not safe? Ten real DMs, app permissions and follow requests a round.</li>
+<li><a href="/educational-games/before-you-send/">Before You Send</a> Send it, edit it, or delete it — then watch what happens.</li>
+<li><a href="/educational-games/the-rumor-mill/">The Rumor Mill</a> Forward it, verify it, or stop it — everything you forward spreads.</li>
+<li><a href="/educational-games/money-moves/">Money Moves</a> Smart move or costly mistake? The consequences play out either way.</li>
+<li><a href="/educational-games/takethebait/">Take the Bait</a> Blast your crew through the gates and smash Scam HQ. Then spot its bait.</li>
+<li><a href="/espanol/ser-o-estar/" lang="es">¿Ser o estar?</a> Pick the domino that says what the picture means. 10 sentences, new order every time.</li>
+</ul>
+<h2>Challenges</h2>
+<ul>
+<li><a href="/educational-games/digital-decisions/">Digital Decisions Challenge</a> What would you actually do? Four topics, 7 real situations in each: social intelligence, privacy, digital citizenship and professional brand. Do one, or all four for the badge.</li>
+<li><a href="/educational-games/real-world-ready/">Real World Ready Challenge</a> What would you actually do? Three topics, 8 real situations in each: money, conflict and reading the room. Do one, or all three for the badge.</li>
+<li><a href="/educational-games/room-to-think/">Room to Think Challenge</a> 24 situations, scored. Start here if you want — nothing is locked.</li>
+<li><a href="/educational-games/ai-decisions/">AI Decisions Challenge</a> One week in Jodi's class. 24 moments with AI. Can you clear 64?</li>
+</ul>
+</main>
 <!-- BEGIN GENERATED NAV -->
-<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
-     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
-     change a link in nav/nav.js and every page picks it up. -->
-<div class="nav-shell">
-  <div class="wrap">
-    <nav class="nav site-nav">
-      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
-      <div class="nav-right">
-        <div class="nav-links" id="site-nav-links">
-          <a class="nav-link" href="/jsh/">Labs</a>
-          <a class="nav-link" href="/espanol/">Español</a>
-          <a class="nav-link here" href="/educational-games/">Games</a>
-          <a class="nav-link" href="/simulations/">Simulations</a>
-          <a class="nav-link" href="/for-teachers/">For teachers</a>
-          <a class="nav-link" href="/how-i-build/">Articles</a>
-          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
-        </div>
-        <a class="nav-cta" href="/">Start learning</a>
-        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      </div>
-    </nav>
-  </div>
-</div>
-<style>
-.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
-.nav-shell.activity{z-index:61;flex:0 0 auto;background:var(--nav-fade,transparent);padding-bottom:12px}
-.nav-shell.activity.stuck{background:var(--nav-fade,var(--page-bg,transparent))}
-:where(html:has(.nav-shell.activity)){scroll-padding-top:var(--site-h,0px)}
-@media(max-width:960px){.nav-shell.activity{padding:6px 0}}
-@media(min-width:961px) and (max-height:760px){.nav-shell.activity{padding:7px 0}.nav-shell.activity .nav{padding:4px 6px 4px 22px}.nav-shell.activity .wordmark{font-size:19px;line-height:1.5}.nav-shell.activity .nav-link{padding-top:5px;padding-bottom:5px}.nav-shell.activity .nav-cta{padding:5px 18px}}
-body.present .nav-shell.activity{display:none}
-.nav-shell,.nav-shell *{box-sizing:border-box}
-.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
-.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
-.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
-.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
-.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
-.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
-.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
-.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
-.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
-.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
-.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
-.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
-@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
-@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
-</style>
-<style>
-.site-nav .nav-links{display:flex;align-items:center;gap:4px}
-.nav-shell .nav-menu{display:none}
-@media(max-width:960px){
-  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
-  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
-  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
-  .site-nav .nav-right{display:contents}
-  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
-  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
-  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
-  .nav-shell{padding-top:10px}
-  .nav-shell .wrap{padding-left:12px;padding-right:12px}
-  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
-  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
-  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
-  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
-  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
-  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
-  .site-nav.has-menu.open .nav-menu .x{display:block}
-  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
-  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
-  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
-}
-@media(max-width:400px){
-  .nav-shell .wrap{padding-left:10px;padding-right:10px}
-  .site-nav.nav{padding-left:14px;padding-right:8px}
-  .site-nav .wordmark{font-size:18px}
-  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
-  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
-  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
-  .site-nav.has-menu .wordmark{font-size:17px}
-  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
-  .site-nav.has-menu .nav-menu{width:38px;height:38px}
-}
-</style>
+<!-- Generated from nav/nav.js and nav/app-bar.js by `npm run build:nav`. Do NOT hand-edit: the
+     next build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
 <script>
 (function(){
-  var s=false,a=false;
-  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
-  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
-  if((s||a)&&cta)cta.textContent='My dashboard';
-  if(a&&signin)signin.remove();
   // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
   // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
   // writes it onto the session doc. See docs/insider-analytics.md.
   try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
-  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
-  if(!btn)return;
-  nav.classList.add('has-menu');
-  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
-  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
-  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
-  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
 })();
 </script>
 <!-- END GENERATED NAV -->
 
-<section class="hero">
-  <div class="radar" aria-hidden="true">
-    <div class="radar-ring"></div>
-    <div class="radar-ring"></div>
-    <div class="radar-ring"></div>
-    <div class="radar-dot"></div>
-  </div>
-  <div class="hero-inner">
-    <h1 class="hero-h1">Play. <em>Practice.</em><br>Actually get better.</h1>
-    <p class="hero-sub">Games that teach by doing, not by telling. Free for every student — no account required to start. Times are our estimates.</p>
-    <div class="hero-pills">
-      <span class="hero-pill">No login required</span>
-      <span class="hero-pill">Any device</span>
-      <span class="hero-pill">Free for every learner</span>
+<!-- THE WELCOME CARD (AA-45; a card over the live dashboard since WL1 / AA-89): static, painted
+     with the page, never after Firebase. The inline script in <head> decides whether it shows;
+     the script below runs it. The Showcase is drawn behind it, dimmed, blurred and inert, until
+     it goes. A modal dialog: focus starts on its title, Tab stays inside, and Esc does nothing,
+     because there is no "no choice": every way out is a choice. -->
+<section class="pu" id="welcome">
+  <div class="pu-card" role="dialog" aria-modal="true" aria-labelledby="pu-title" aria-describedby="pu-lede">
+    <img class="bulb" src="/assets/brand/allgood-lightbulb.svg" alt="" width="48" height="48">
+    <h1 id="pu-title" tabindex="-1">Welcome to Allgood Academy.</h1>
+    <p class="lede" id="pu-lede">Free lessons, games, simulations and Spanish stories. Pick one way in. You can switch any time.</p>
+    <div class="roles" role="group" aria-label="Pick one way in">
+      <button class="role s" type="button" data-role="student">
+        <b>I'm a student</b>
+        <span class="d">Jump in. Your progress saves on this device.</span>
+        <span class="go">Start learning →</span>
+      </button>
+      <button class="role t" type="button" data-role="teacher">
+        <b>I'm a teacher</b>
+        <span class="d">See what students see, plus your free class tools.</span>
+        <span class="go">Show me around →</span>
+      </button>
     </div>
+    <!-- AA-140 (DS1): on a device with nothing on it yet, asked before the class code row
+         (/js/join-question.js). The script below decides which of the two shows. -->
+    <div class="pu-join pu-ask" id="pu-ask" hidden>
+      <p class="q" id="pu-ask-q">Have you used Allgood Academy before?</p>
+      <div class="two" role="group" aria-labelledby="pu-ask-q"><button class="btn ghost" type="button" data-ask="saved">Yes, I have a save code</button><button class="btn ghost" type="button" data-ask="new">No, I'm new</button></div>
+      <p class="more"><button class="lk" type="button" data-ask="didnt_save">I used it before but didn't save</button></p>
+    </div>
+    <form class="pu-join" id="pu-join" novalidate>
+      <p class="pu-note" id="pu-note" hidden></p>
+      <label for="pu-code">Have a class code?</label>
+      <div class="row"><input class="inp code" id="pu-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MAPLE-42"><button class="btn" type="submit">Join</button></div>
+      <p class="msg bad" id="pu-msg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="below"><button class="lk" type="button" id="pu-have">I have a save code</button><a href="/mission-control/">Teacher sign in</a></p>
   </div>
 </section>
 
-<main class="page">
+<!-- THE WELCOME CARD'S SCRIPT (AA-45, WL1). A plain script, not the module below, so the card
+     works the moment the page paints, before Firebase or the catalog load. Every choice stores
+     ag_role, so the card never shows again on this device:
+       - a role: counted (/welcome/student/ or /welcome/teacher/), the card fades out in 0.4s (at
+         once under reduced motion) and the Showcase hears 'ag:role' and draws Home for that role.
+         A teacher also gets the 3-step tour (/dashboard/welcome.js starts it).
+       - Join with a class code: ag_role = student, counted (/welcome/join/), the card goes, and
+         the dashboard's own join flow runs with that code (the join-name sheet).
+       - "I have a save code" opens the save sheet ON TOP of the card; closing it comes back here.
+       - AA-140 (DS1): on a device with nothing on it yet, "Have you used Allgood Academy before?"
+         stands where the class code row is. "Yes, I have a save code" opens the save sheet (and,
+         once her progress is back, the module asks for her class code); "No, I'm new" shows the
+         class code row; "I used it before but didn't save" shows it under a short note. Each
+         answer is one join_q count (/js/join-question.js). A save code typed into the class
+         code row is caught and offered as a save code.
+     Also counted: each page load that shows the card, /welcome/. Counts are virtual paths through
+     the cookie-free counter, built only by /dashboard/welcome-core.js track(). / is not counted.
+     No GA. sessionStorage ag_wl_first marks this browser session as the first visit, so the
+     return-visit strip (welcome.js) waits for the next one. -->
+<script>
+(function () {
+  var html = document.documentElement, pu = document.getElementById('welcome');
+  var card = pu.querySelector('.pu-card'), title = document.getElementById('pu-title');
+  function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function sput(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function count(action, arg) { import('/dashboard/welcome-core.js').then(function (m) { m.count(action, arg); }).catch(function () { /* a lost count is fine */ }); }
+  // The dashboard's module publishes window.agDash once the catalog is in.
+  function whenDash(fn) {
+    if (window.agDash) { fn(window.agDash); return; }
+    window.addEventListener('ag:dash', function h() { window.removeEventListener('ag:dash', h); fn(window.agDash); });
+  }
 
-  <!-- GAMES -->
-  <div class="sec-head">
-    <h2 class="sec-title">Games</h2>
-    <span class="sec-count">5 live</span>
+  var open = html.classList.contains('ag-welcome');
+  var askBox = document.getElementById('pu-ask'), joinForm = document.getElementById('pu-join'), haveLink = document.getElementById('pu-have');
+  var asking = false, answered = false;
+  function jq() { return import('/js/join-question.js'); }
+  // AA-140: the question replaces the class code row (and the "I have a save code" link, which
+  // its Yes is) until it is answered.
+  function ask() {
+    if (!open || asking || answered) return false;
+    asking = true;
+    askBox.hidden = false; joinForm.hidden = true; haveLink.hidden = true;
+    return true;
+  }
+  function showRow(note) {
+    asking = false;
+    askBox.hidden = true; joinForm.hidden = false; haveLink.hidden = false;
+    var n = document.getElementById('pu-note');
+    if (note) { n.textContent = note; n.hidden = false; } else n.hidden = true;
+  }
+  // A browser that has never had a session on this site is new for certain: ask at once.
+  // Any other: the module asks (agWelcome.ask) once it knows there is no progress here.
+  try { if (open && !localStorage.getItem('ag_signed_in')) ask(); } catch (e) { /* storage blocked: no question */ }
+  if (open) {
+    count('shown');
+    sput('ag_wl_first', '1');
+    try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
+  } else { pu.hidden = true; pu.inert = true; }
+  function close() {
+    if (!open) return;
+    open = false;
+    pu.classList.add('off');
+    pu.inert = true;
+    var reduce = window.AG_REDUCED_MOTION || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setTimeout(function () { pu.hidden = true; html.classList.remove('ag-welcome'); }, reduce ? 0 : 400);
+  }
+  function picked(role, via) {
+    powerOn();
+    put('ag_role', role);
+    close();
+    try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role, via: via } })); } catch (err) { /* old browser */ }
+  }
+  // The old "power on" tone (sfx.powerOn, removed in #62): generated, made on the click, fails silent.
+  function powerOn() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () { /* blocked */ });
+      var now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.4);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.4, now + 0.1);
+      gain.gain.linearRampToValueAtTime(0, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+      osc.onended = function () { try { var c = ctx.close(); if (c && c.catch) c.catch(function () {}); } catch (e) { /* already closed */ } };
+    } catch (e) { /* no sound: the welcome card still closes */ }
+  }
+  pu.addEventListener('click', function (e) {
+    if (!open) return;
+    var b = e.target.closest('[data-role]');
+    if (b) {
+      var role = b.dataset.role === 'teacher' ? 'teacher' : 'student';
+      count('pick', role);
+      picked(role, 'welcome');
+      return;
+    }
+    if (e.target.closest('#pu-have')) {
+      // The save sheet opens over the card; the card waits, inert, until it closes.
+      pu.inert = true;
+      whenDash(function (d) { d.openSave('have'); });
+      return;
+    }
+    var a = e.target.closest('[data-ask]');
+    if (a) {
+      var answer = a.dataset.ask;
+      answered = true;
+      jq().then(function (m) {
+        m.trackJoinQ(answer);
+        if (answer === 'saved') m.writeHandoff({ after: true });
+      }).catch(function () { /* a lost count is fine */ });
+      if (answer === 'saved') {
+        // The save sheet, as "I have a save code" opens it; once her progress is back the
+        // module asks for her class code (the hand-off written just above).
+        pu.inert = true;
+        whenDash(function (d) { d.openSave('have'); });
+        return;
+      }
+      // The note is DIDNT_SAVE_NOTE in /js/join-question.js, word for word (tests/join-question.test.mjs).
+      showRow(answer === 'didnt_save' ? "That's OK. Join with your class code. Ask your teacher if your old work needs to move over." : '');
+      document.getElementById('pu-code').focus();
+    }
+  });
+  document.getElementById('pu-join').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!open) return;
+    var raw = document.getElementById('pu-code').value;
+    var code = raw.replace(/\s+/g, '').toUpperCase();
+    var msg = document.getElementById('pu-msg');
+    if (!code) { msg.textContent = 'Type the class code from the board first.'; document.getElementById('pu-code').focus(); return; }
+    msg.textContent = '';
+    jq().then(function (m) { return m.looksLikeSaveCode(raw); }, function () { return false; }).then(function (isSave) {
+      if (!open) return;
+      if (isSave) {
+        // AA-140: a save code in the class code row. Offer it as one; nothing is joined or sent.
+        msg.textContent = 'That looks like a save code, not a class code. ';
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lk'; b.textContent = 'Use it as my save code';
+        b.addEventListener('click', function () {
+          jq().then(function (m) { m.writeHandoff({ s: raw, after: true }); }).catch(function () {}).then(function () {
+            pu.inert = true;
+            whenDash(function (d) { d.openSave('have'); });
+          });
+        });
+        msg.appendChild(b);
+        b.focus();
+        return;
+      }
+      count('join');
+      picked('student', 'join');
+      whenDash(function (d) { d.joinFromWelcome(code); });
+    });
+  });
+  // Back from the save sheet ("I have a save code", then closed): the card is live again.
+  var modal = document.getElementById('save-modal');
+  function watchSave() {
+    if (!modal) modal = document.getElementById('save-modal');
+    if (!modal) return;
+    new MutationObserver(function () {
+      if (open && modal.hidden && pu.inert) {
+        pu.inert = false;
+        // Closed without opening a save: nothing to hand on (AA-140).
+        jq().then(function (m) { m.clearHandoff(); }).catch(function () {});
+        var back = asking ? askBox.querySelector('[data-ask="saved"]') : (haveLink.hidden ? null : haveLink);
+        if (!back && answered && askBox.hidden) back = document.getElementById('pu-code');
+        (back || title).focus();
+      }
+    }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (modal) watchSave(); else document.addEventListener('DOMContentLoaded', watchSave);
+  // A modal dialog: Tab cycles inside the card, focus can't wander behind it, and Esc does
+  // nothing (the card only goes with a choice).
+  var FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled])';
+  document.addEventListener('keydown', function (e) {
+    if (!open || pu.inert) return;
+    if (e.key === 'Escape') { e.preventDefault(); return; }
+    if (e.key !== 'Tab') return;
+    var list = Array.prototype.slice.call(card.querySelectorAll(FOCUSABLE));
+    if (!list.length) return;
+    var i = list.indexOf(document.activeElement);
+    e.preventDefault();
+    if (i === -1) { list[e.shiftKey ? list.length - 1 : 0].focus(); return; }
+    list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+  });
+  document.addEventListener('focusin', function (e) {
+    if (open && !pu.inert && !card.contains(e.target)) title.focus();
+  });
+
+  // For the module: a student found to be in a class or saved (no flag on the device yet)
+  // skips the welcome card.
+  window.agWelcome = {
+    isOpen: function () { return open; },
+    dismiss: close,
+    // AA-140: the module found no progress on this device. Ask, unless the student is already
+    // using the class code row.
+    ask: function () {
+      var c = document.getElementById('pu-code');
+      if (c.value || document.activeElement === c) return false;
+      return ask();
+    },
+    // The module opens the save sheet over the card (a hand-off from /join/).
+    hold: function () { if (open) pu.inert = true; }
+  };
+})();
+</script>
+
+<!-- SAVE YOUR PROGRESS: the optional save flow (/js/student-save.js). Opened only by the
+     student, from this page. -->
+<div class="overlay" id="save-modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="save-title">
+    <button class="x" type="button" aria-label="Close" data-a="close">&times;</button>
+    <div id="save-sheet"></div>
+    <!-- IW1: outside #save-sheet, so it is already there when a step changes: screen readers hear it. -->
+    <p class="sr" id="save-live" role="status" aria-live="polite"></p>
   </div>
+</div>
+<div id="print-card" aria-hidden="true"></div>
 
-  <!-- Read the Signal is the flagship. It is the widest net of the four — no reading
-       required, quick to finish, and it diagnoses across phishing, permissions and
-       social — so it is the one most likely to land with a stranger who arrived cold.
-       The slot is a deliberate choice, not "whatever shipped last": Money Moves is the
-       newer game and now sits in the grid below.
+<script type="module">
+// Help Center (/help/help.js): the dashboard announces real successes, so help can tell
+// whether an article or a tour worked (help_success within 10 minutes). Names only, no data.
+const agTrack = (name) => { try { window.dispatchEvent(new CustomEvent('ag:track', { detail: { name } })); } catch (e) { /* never break the page */ } };
+import {
+    doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, deleteField, collection, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { updateProfile } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { pickLead } from '/dashboard/lead-core.js';
 
-       On the time figures: all four games read "5–10 min" by request, so the row of
-       cards states one thing rather than four. It is an outer bound, not a measurement
-       — Read the Signal is 10 tap-judgements with no reading and finishes well inside
-       it. Mission Control costs every game at GAME_MINUTES = 8 (derive.js) when a
-       teacher assigns one, which is the closest thing to a canonical figure and sits
-       inside this range. If these ever need to be per-game again, that constant and each
-       game's round size are where the real numbers are. -->
-  <article class="game-card-hero">
-    <div class="game-card-hero-body">
-      <div style="display:flex;gap:8px;margin-bottom:14px">
-        <span class="game-tag tag-game">Game</span>
-      </div>
-      <h3 class="game-card-hero-title">Read the Signal</h3>
-      <p class="game-card-hero-desc">Safe or not safe? Ten real DMs, app permissions and follow requests a round, drawn from 55 scenarios.</p>
-      <div class="game-meta">
-        <span class="game-meta-item">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
-          5–10 minutes
-        </span>
-        <span class="game-meta-item">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l1.5 4.5H14l-3.7 2.7 1.4 4.3L8 11l-3.7 2.5 1.4-4.3L2 6.5h4.5z"/></svg>
-          Replayable
-        </span>
-        <span class="game-meta-item">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="12" height="8" rx="2"/><path d="M5 5V4a3 3 0 016 0v1"/></svg>
-          No account needed
-        </span>
-      </div>
-      <a href="/educational-games/read-the-signal/" class="play-btn">
-        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3l10 5-10 5V3z"/></svg>
-        Play now
-      </a>
-    </div>
-    <div class="game-card-hero-visual" aria-hidden="true">📡</div>
-  </article>
+const { auth, db, appId } = window.AuthCore;
+// Lazily imported: a failure in either must never stop the catalog rendering.
+const classroomJoin = () => import('/js/classroom-join.js');
+const studentSave = () => import('/js/student-save.js');
+const joinQuestion = () => import('/js/join-question.js');   // AA-140: the returning-student question
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  <!-- The rest live in a compact grid — same info (icon, title, one-line hook, time,
-       play link), just not a full hero treatment each. A 5th game adds one more small
-       card here, not another full screen. -->
-  <div class="game-grid">
-    <a href="/educational-games/money-moves/" class="game-card-mini">
-      <div class="game-card-mini-icon" aria-hidden="true">💸</div>
-      <div class="game-card-mini-title">Money Moves</div>
-      <p class="game-card-mini-desc">Smart move or costly mistake? The consequences play out either way.</p>
-      <div class="game-card-mini-foot">
-        <span>5–10 min</span>
-        <span class="game-card-mini-play">Play<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-    <a href="/educational-games/before-you-send/" class="game-card-mini">
-      <div class="game-card-mini-icon" aria-hidden="true">✉️</div>
-      <div class="game-card-mini-title">Before You Send</div>
-      <p class="game-card-mini-desc">Send it, edit it, or delete it — then watch what happens.</p>
-      <div class="game-card-mini-foot">
-        <span>5–10 min</span>
-        <span class="game-card-mini-play">Play<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-    <a href="/educational-games/the-rumor-mill/" class="game-card-mini">
-      <div class="game-card-mini-icon" aria-hidden="true">🌀</div>
-      <div class="game-card-mini-title">The Rumor Mill</div>
-      <p class="game-card-mini-desc">Forward it, verify it, or stop it — everything you forward spreads.</p>
-      <div class="game-card-mini-foot">
-        <span>5–10 min</span>
-        <span class="game-card-mini-play">Play<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-    <!-- Take the Bait is not in modules-registry.json on purpose: registering a game
-         requires Telemetry.init, and this route ships with no analytics at all
-         (localStorage only). It is reachable from this card alone. -->
-    <a href="/educational-games/takethebait/" class="game-card-mini">
-      <div class="game-card-mini-icon" aria-hidden="true">🎣</div>
-      <div class="game-card-mini-title">Take the Bait</div>
-      <p class="game-card-mini-desc">Blast your crew through the gates and smash Scam HQ. Then spot its bait.</p>
-      <div class="game-card-mini-foot">
-        <span>5–10 min</span>
-        <span class="game-card-mini-play">Play<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-    <!-- ¿Ser o estar? (AA-66) lives with the Español stories (/espanol/), as a La Habana
-         práctica. Listed here too so a teacher browsing games finds it. -->
-    <a href="/espanol/ser-o-estar/" class="game-card-mini">
-      <div class="game-card-mini-icon" aria-hidden="true">🁫</div>
-      <div class="game-card-mini-title" lang="es">¿Ser o estar?</div>
-      <p class="game-card-mini-desc">Spanish: place the ES or ESTÁ domino, then hear what you actually said.</p>
-      <div class="game-card-mini-foot">
-        <span>5 min</span>
-        <span class="game-card-mini-play">Play<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg></span>
-      </div>
-    </a>
-  </div>
+// Pack copy and hub links. Which lessons belong to a pack, and in what order, comes from the
+// registry; this is only the heading a student reads above them.
+const PACKS = [
+    { id: 'digital-decisions', name: 'Digital Decisions', hub: '/jsh/digital-decisions-lab/', start: 'Start here · our most-played Lab Pack', tagline: 'Group chats, scams, what you share and what it says about you.' },
+    { id: 'real-world-ready', name: 'Real World Ready', hub: '/jsh/real-world-ready-lab/', tagline: "The stuff school doesn't get around to teaching: money, conflict, and reading a room." },
+    { id: 'room-to-think', name: 'Room to Think', hub: '/jsh/room-to-think-lab/', tagline: 'Situations where doing more made it worse, and what to do instead.' },
+    { id: 'ai-decisions', name: 'AI Decisions', hub: '/jsh/ai-decisions-lab/', tagline: 'Using AI without handing over your thinking.' },
+];
+// A Challenge only counts as done at its badge threshold (registry badgeThreshold). The
+// Digital Decisions Challenge also has to be a current-version run: a v1 score still shows
+// as played, but is not a current completion.
+const CURRENT_VERSION = { ddc: 'dd-v3' };
+const KIND = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', simulation: 'Simulation', story: 'Historia' };
 
-  <!-- CHALLENGES -->
-  <div class="sec-head">
-    <h2 class="sec-title">Challenges</h2>
-    <span class="sec-count">2 live</span>
-  </div>
+async function getJSON(url) {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`${url} HTTP ${res.status}`);
+    return res.json();
+}
+const [registryData, simsData, espanolData] = await Promise.all([
+    fetch('/data/modules-registry.json', { cache: 'no-cache' }).then((r) => r.json()).catch((e) => { console.error('[Dashboard] registry', e); return { modules: [] }; }),
+    getJSON('/data/simulations.json').catch((e) => { console.error('[Dashboard] simulations', e); return { simulations: [] }; }),
+    getJSON('/data/espanol.json').catch((e) => { console.error('[Dashboard] español', e); return { stories: [] }; }),
+]);
+// Everything live and listed: retired modules have no page, and a hidden module (Pattern
+// Lab) is deliberately on no surface of the site, this one included.
+// Simulations are in the registry too (type 'sim', so Mission Control can assign them), but
+// this page renders them from simulations.json, so they are left out of MODULES here.
+// Español stories (type 'story') are in the registry too, for tracking and assigning; their
+// cards come from espanol.json (STORIES below), so they are left out of MODULES as well.
+const MODULES = (registryData.modules || []).filter((m) => m.url && !m.retired && !m.hidden && m.type !== 'sim' && m.type !== 'story');
+// A simulation's finish, and The Dig's place (AA-180), are in the student's own module_progress
+// (AA-192, /js/game-finish.js) under its registry id, which can differ from
+// its simulations.json id. The status map and the Showcase's cards go by the registry id.
+const SIM_REG = new Map((registryData.modules || []).filter((m) => m.type === 'sim').map((m) => [m.simulationId || m.id, m.id]));
+// A hidden one (AA-255) stays in the list, marked: the Showcase puts it on no page, but a student whose teacher assigned it
+// (a tester's class) still finds it under their teacher's lessons.
+const SIM_HIDDEN = new Set((registryData.modules || []).filter((m) => m.type === 'sim' && m.hidden).map((m) => m.simulationId || m.id));
+const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...s, type: 'simulation', hidden: SIM_HIDDEN.has(s.id), progressId: SIM_REG.get(s.id) || s.id }));
+// Español stories: the card text from espanol.json, joined to the registry entry (same id) for
+// gameNames, so a finished story (game_scores) reads Done like everything else.
+// Skills Labs (AA-166): the registry rows on a shelf. Unlike the simulations, their progress shows
+// on the tile, from the student's own module_progress (step of stepsTotal), so loadStatus reads them.
+const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired);   // a hidden one too: a tester's class may have it
+const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
+const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
+// AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
+// Estampa tile over its niveles (which stay in STORIES, so their progress is read like any story's).
+const SERIES = (espanolData.series || []).filter((s) => s.url && s.series);
+// Comms (/js/message-hq.js) builds its topic chips from this.
+window.MODULE_REGISTRY = MODULES.filter((m) => m.type !== 'game').map((m) => ({ ...m, category: m.type }));
 
-  <div class="challenge-grid">
-    <a href="/educational-games/digital-decisions/" class="challenge-card">
-      <div class="challenge-card-icon">⚖️</div>
-      <div class="challenge-card-name">Digital Decisions Challenge</div>
-      <p class="challenge-card-desc">What would you actually do? Four topics, 7 real situations in each: social intelligence, privacy, digital citizenship and professional brand.</p>
-      <div class="challenge-card-footer">
-        <span class="challenge-card-meta">28 situations · about 8 min a topic · Scored</span>
-        <span class="challenge-cta">
-          Start
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg>
-        </span>
-      </div>
-    </a>
+let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at }
+// False until this device's progress has been read (or there is no session to read it from),
+// so a returning student never sees the new-student Home flash up first.
+let STATUS_READY = false;
+// True once everything about this visitor is known (profile, progress, class, save state), so
+// the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
+let SETTLED = false;
+let CLASS_LIVE = [];      // the student's classes that are live right now (AA-188): [{ code, lesson, name, url }]
+let LIVE_STOP = null;
+let LIVE_FOR = '';
+let CLASS_INFO = null;   // { code, name, teacher, items, focus, nickname } once renderClass has read the class
+let CLASSES = [];        // AA-151: every class the student is in, the same shape, oldest join first
+let CLASS_NEW = '';      // LA1: "New from your teacher: …" while those items are still assigned
+let CLASS_GONE = false;  // the class this profile names was deleted by its teacher
+let CLASS_STOP = null;   // stops the live class listeners (watchAssignedItems)
+let CLASS_GEN = 0;       // which renderClass call is current; an older one never subscribes
 
-    <a href="/educational-games/real-world-ready/" class="challenge-card">
-      <div class="challenge-card-icon">🌍</div>
-      <div class="challenge-card-name">Real World Ready Challenge</div>
-      <p class="challenge-card-desc">24 real-world situations covering conflict resolution, money as a skill, and reading the room socially. No right answers — just better ones.</p>
-      <div class="challenge-card-footer">
-        <span class="challenge-card-meta">24 scenarios · about 30 min · Scored</span>
-        <span class="challenge-cta">
-          Start
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h8M6 2l4 4-4 4"/></svg>
-        </span>
-      </div>
-    </a>
-  </div>
+function minutesOf(m) {
+    if (m.minutes) return String(m.minutes);
+    if (m.durationMinutes) return `${m.durationMinutes} min`;
+    return m.type === 'game' ? '5–10 min' : '';
+}
 
-  <!-- EDUCATOR STRIP -->
-  <div class="edu-strip">
-    <div class="edu-strip-text">
-      <div class="edu-strip-eyebrow">For educators</div>
-      <div class="edu-strip-title">Assign it in 60 seconds.</div>
-      <p class="edu-strip-desc">Assigning takes a free teacher sign-in, with Google or an email and password. Choose &ldquo;Teacher sign in&rdquo;, set up your class, and you land in your own roster &mdash; assign any game or challenge from there and share one Task Force code with your class. Students go to allgoodacademy.com/join and type it with a nickname &mdash; no account, ever.<br><br>Mission Control shows a live roster, completion data, and a best score per game and challenge for every student who has joined with that code. Students play with no account at all; a play only shows up on your roster once that device has joined your class.<br><br>The games are diagnostics, not lessons: each one ends by routing a student into the Lab Pack lesson that teaches the skill it just tested. The Digital Decisions facilitation guide is free on <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>, and guides for the other Lab Packs are available there too. New to all of this? <a href="/for-teachers/">Start with the explainer</a>.</p>
-    </div>
-    <a href="/mission-control/" class="edu-strip-btn">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 7h12M7 1l6 6-6 6"/></svg>
-      Teacher sign in
-    </a>
-  </div>
+// --- Who is here (AA-45). ag_role is what the welcome screen stored: 'student' | 'teacher'.
+// A teacher who picked "I'm a teacher" and is not signed in gets TEACHER PREVIEW: the
+// Showcase's teacher face with "Make my free class" where a class would be, and Assign leading
+// to the Mission Control sign-in. A signed-in teacher's dashboard (users/{uid}.role ===
+// 'teacher', Mission Control in the Class tab) is never a preview.
+const readFlag = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const writeFlag = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+let ROLE = readFlag('ag_role');
+const asStudentLook = () => { try { return sessionStorage.getItem('aa_asstu') === '1'; } catch (e) { return false; } };
+// A teacher with no class (AA-181: she deleted her last one). Home shows the preview's face, with
+// Make my free class, until she makes one; Mission Control is not loaded. `noClass` tells it apart
+// from a visitor's preview, so nothing says "not signed in" or offers the student switch.
+const noClass = () => PROFILE.role === 'teacher' && !PROFILE.classroomCode && !TEACHER;
+const isPreview = () => ROLE === 'teacher' && PROFILE.role !== 'teacher' && readFlag('ag_account') !== '1' && !TEACHER;
 
-</main>
+// What a new device's Home starts on (the Showcase's "Start here"): one of two leads, kept on
+// this device (AA-174, /dashboard/lead-core.js). { id, forced }; forced is a ?lead= test.
+const LEAD = pickLead({ search: location.search });
+const START_CHALLENGE = 'ddc';
 
-<!-- BEGIN GENERATED FOOTER -->
-<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
-     build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
-<footer class="site-footer">
-  <div class="wrap">
-    <div class="foot">
-      <div>
-        <a class="brand" href="/">Allgood<em>Academy</em></a>
-        <p>Life skills, taught properly. Free for learners, forever.</p>
-        <div class="social">
-          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
-          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
-          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--color-teal-deep)"/></svg></a>
-          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
-        </div>
-      </div>
-      <div>
-        <h4>Learn</h4>
-        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
-        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
-        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
-        <a href="/jsh/room-to-think-lab/">Room to Think</a>
-        <a href="/jsh/ai-decisions-lab/">AI Decisions</a>
-        <a href="/espanol/">Español</a>
-        <a href="/educational-games/">Games</a>
-        <a href="/simulations/">Simulations</a>
-      </div>
-      <div>
-        <h4>Teach</h4>
-        <a href="/for-teachers/">For teachers</a>
-        <a href="/for-schools/">For principals and IT</a>
-        <a href="/help/">Help Center</a>
-        <a href="/mission-control/">Teacher sign in</a>
-        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
-      </div>
-      <div>
-        <h4>Company</h4>
-        <a href="/about/">About us</a>
-        <a href="/how-i-build/">Articles</a>
-        <a href="/about/#contact">Contact</a>
-        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
-        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
-      </div>
-    </div>
-    <div class="legal">
-      <span>© 2026 Allgood Academy</span>
-      <span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
-    </div>
-  </div>
-</footer>
-<style>
-footer.site-footer{display:block;background:var(--color-surface);color:var(--color-ink);padding:0 0 44px;margin:0;border:0;font-family:var(--font-ui);font-size:16px;line-height:1.6;text-align:left;letter-spacing:normal}
-.site-footer,.site-footer *{box-sizing:border-box;min-width:0}
-.site-footer .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-.site-footer .foot{border:0;border-top:1px solid var(--color-hairline);padding:34px 0 0;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;align-items:stretch;justify-content:normal}
-.site-footer h4{font-family:var(--font-ui);font-size:11px;line-height:1.6;color:var(--color-ink-soft);margin:0 0 14px;padding:0;font-weight:700;letter-spacing:normal;text-transform:none}
-.site-footer p{font-family:var(--font-ui);font-size:12.5px;color:var(--color-ink-soft);margin:0;padding:0;line-height:1.7}
-.site-footer .foot a{color:var(--color-ink-soft);text-decoration:none;display:block;font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:2;margin:0;padding:0;background:none}
-.site-footer .foot a:hover{color:var(--color-teal-deep);text-decoration:underline}
-.site-footer .foot a.brand{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:2;color:var(--color-teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block;text-decoration:none}
-.site-footer .foot a.brand em{font-style:normal;color:var(--color-orange)}
-.site-footer .social{display:flex;gap:10px;margin-top:14px}
-.site-footer .social a{width:32px;height:32px;border-radius:50%;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;line-height:1}
-.site-footer .social a:hover{background:var(--color-teal-wash)}
-.site-footer .social svg{display:block;width:15px;height:15px;fill:var(--color-teal-deep)}
-.site-footer .legal{border-top:1px solid var(--color-hairline);margin:32px 0 0;padding:20px 0 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--font-ui);font-size:11.5px;line-height:1.6;color:var(--color-ink-soft)}
-.site-footer .legal a{display:inline;margin:0 0 0 20px;padding:0;font-size:11.5px;color:var(--color-ink-soft);text-decoration:underline;background:none}
-.site-footer .legal a:hover{color:var(--color-teal-deep)}
-.site-footer :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
-@media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
-</style>
-<!-- END GENERATED FOOTER -->
+// --- MILESTONE BADGES (AA-154, BD1: the second section of My badges, /dashboard/#badges). Effort
+// and finishing, computed from this student's real progress (STATUS); nothing is stored for them.
+// A Challenge badge is earned at the registry's badgeThreshold, the same rule the Challenge card
+// uses. A milestone NEVER changes a skill badge: skill badges are worked out only from first-try
+// answers (/js/skill-badges-core.js), which this list never reads or writes.
+// Each one: { name, icon, tone, earned, how (how it's earned, shown on the badge), status (the
+// student's place on it: "Earned", "2 of 5", "Not yet", "8 points to go"), progress 0..1 }.
+// BD1 added three (Five Historias, Heredia: Every Nivel, A Video to the End): Español and the
+// videos had none.
+const isDone = (m) => (STATUS.get(m.progressId || m.id) || {}).state === 'done';
+const countOf = (n, of) => `${n} of ${of}`;
+function badgeList() {
+    const labs = MODULES.filter((m) => m.type === 'lab');
+    const labsDone = labs.filter(isDone).length;
+    const games = MODULES.filter((m) => m.type === 'game');
+    const gamesDone = games.filter(isDone).length;
+    const mk = (name, icon, tone, how, n, of) => ({ name, icon, tone, how, earned: of > 0 && n >= of,
+        status: of > 0 && n >= of ? 'Earned' : (of > 1 && n > 0 ? countOf(n, of) : 'Not yet'), progress: of ? Math.min(1, n / of) : 0 });
+    const fiveLabs = Math.min(5, labs.length);
+    const list = [
+        mk('First Steps', 'footprints', 'teal', 'Finish any lesson', Math.min(1, labsDone), 1),
+        mk('On a Roll', 'flame', 'teal', `Finish ${fiveLabs} lessons`, Math.min(labsDone, fiveLabs), fiveLabs),
+        mk('Every Lesson', 'award', 'teal', 'Finish every lesson', labsDone, labs.length),
+        mk('Game On', 'gamepad-2', 'plum', 'Finish any game', Math.min(1, gamesDone), 1),
+        mk('Full Arcade', 'joystick', 'plum', 'Finish every game', gamesDone, games.length),
+    ];
+    for (const p of PACKS) {
+        const inPack = labs.filter((m) => m.pack === p.id);
+        if (!inPack.length) continue;
+        list.push(mk(`${p.name} Pack`, 'book-open-check', 'sage', `Finish every lesson in ${p.name}`, inPack.filter(isDone).length, inPack.length));
+    }
+    for (const c of MODULES.filter((m) => m.type === 'challenge')) {
+        const st = STATUS.get(c.id) || {};
+        const earned = st.state === 'done';
+        const name = /challenge$/i.test(c.name) ? c.name : `${c.name} Challenge`;
+        const how = c.badgeThreshold ? `Score ${c.badgeThreshold}+ in the Challenge` : 'Finish the Challenge';
+        const status = earned ? (c.badgeThreshold && st.best != null ? `Earned · best ${st.best} of ${c.maxScore}` : 'Earned')
+            : c.badgeThreshold && st.best != null ? `${Math.max(0, c.badgeThreshold - st.best)} points to go` : 'Not yet';
+        list.push({ name, icon: 'trophy', tone: 'orange', how, earned, status, progress: earned ? 1 : (st.best != null && c.badgeThreshold ? st.best / c.badgeThreshold : 0) });
+    }
+    // BD1: Español and the videos.
+    const serOf = (s) => (STORY_REG.get(s.id) || {}).series || null;   // a nivel's place: the registry's `series`
+    const historias = STORIES.filter((s) => !serOf(s));
+    if (historias.length) {
+        const n = Math.min(5, historias.length);
+        list.push(mk(n === 5 ? 'Five Historias' : 'Every Historia', 'book-open', 'gold', `Finish ${n} historias`, Math.min(n, historias.filter(isDone).length), n));
+    }
+    for (const se of SERIES) {
+        const niveles = STORIES.filter((s) => serOf(s) && serOf(s).id === se.series.id && serOf(s).place === se.series.place);
+        if (!niveles.length) continue;
+        const place = String(se.name || '').split(' · ').pop() || se.name;
+        list.push(mk(`${place}: Every Nivel`, 'leaf', 'gold', `Finish all ${niveles.length} niveles of Estampas · ${place}`, niveles.filter(isDone).length, niveles.length));
+    }
+    const videos = MODULES.filter((m) => m.type === 'video');
+    if (videos.length) list.push(mk('A Video to the End', 'clapperboard', 'plum', 'Watch any video to the end', Math.min(1, videos.filter(isDone).length), 1));
+    return list;
+}
 
-<!-- One anonymous, cookie-free page-view count (no uid, no cookie): see /js/pageview.js. -->
-<script type="module" src="/js/pageview-hub.js"></script>
+// This device's progress: module_progress (opened, and where they got to) and game_scores
+// (finished runs and scores). Labs write game_scores only on completion, so a lesson that
+// has been opened but not finished reads "In progress" from module_progress alone.
+const ms = (ts) => (ts && typeof ts.toMillis === 'function' ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : 0));
+function isComplete(m, d) {
+    if (d.completed !== true) return false;
+    if (m.type !== 'challenge') return true;
+    if (CURRENT_VERSION[m.id] && d.challengeVersion !== CURRENT_VERSION[m.id]) return false;
+    return typeof d.finalScore === 'number' && d.finalScore >= (m.badgeThreshold || 0);
+}
+// How far through a lesson: the share of its pages marked complete, when the lesson
+// records them (pageCompletion). Otherwise unknown, and no bar is drawn.
+function fractionOf(data) {
+    const pc = data && data.pageCompletion;
+    if (!pc || typeof pc !== 'object') return null;
+    const vals = Object.values(pc);
+    return vals.length ? vals.filter((v) => v === true).length / vals.length : null;
+}
+async function loadStatus(uid) {
+    const status = new Map();
+    const bump = (id, patch) => status.set(id, { ...(status.get(id) || { state: 'go' }), ...patch });
+    const [progress, scores] = await Promise.all([
+        getDocs(collection(db, 'artifacts', appId, 'users', uid, 'module_progress')).catch(() => ({ docs: [] })),
+        getDocs(collection(db, 'artifacts', appId, 'users', uid, 'game_scores')).catch(() => ({ docs: [] })),
+    ]);
+    const TRACKED = [...MODULES, ...STORIES, ...SHELF, ...SIMS];
+    for (const d of progress.docs) {
+        const m = TRACKED.find((x) => (x.progressId || x.id) === d.id);
+        if (!m) continue;
+        const data = d.data();
+        // The Dig (AA-180) and What Did You Just Tell It? (AA-216) and The Whole Computer (AA-220) resume at their saved place, and Talking Through Conflict (AA-255) keeps its levels; any other simulation counts once finished.
+        if (m.type === 'simulation' && !['the-dig', 'what-did-you-just-tell-it', 'the-whole-computer', 'talking-through-conflict'].includes(m.id) && data.completed !== true) continue;
+        const sim = m.shelf || m.type === 'simulation';
+        // A finished game writes { completed: true } here (/js/game-finish.js), and so does a
+        // finished video (/js/watch-answer.js, AA-129), with `pct` watched so far.
+        const gameDone = (m.type === 'game' || m.type === 'video' || sim) && data.completed === true;
+        const frac = m.type === 'video' && Number.isFinite(data.pct) ? Math.min(1, Math.max(0, data.pct / 100)) : fractionOf(data);
+        // A story's furthest step (/js/story-tracking.js, AA-23); old saves have none.
+        const steps = (m.type === 'story' || sim) && Number.isFinite(data.step) && Number.isFinite(data.stepsTotal) && data.stepsTotal > 0 && data.step > 0
+            ? { n: Math.min(Math.floor(data.step), data.stepsTotal), of: data.stepsTotal } : null;
+        // Your Move (AA-262): which levels are finished, for its five tiles.
+        let levels = null;
+        if (m.assignByLevel) try { levels = Object.keys(JSON.parse(data.state).done || {}); } catch (e) { levels = []; }
+        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(levels ? { levels } : {}), ...(gameDone ? { state: 'done' } : {}) });
+    }
+    for (const d of scores.docs) {
+        const data = d.data();
+        for (const m of TRACKED) {
+            if (!(m.gameNames || []).includes(data.gameName)) continue;
+            const prev = status.get(m.id) || { state: 'go' };
+            const best = (m.type === 'challenge' || m.type === 'game') && typeof data.finalScore === 'number' && data.completed === true
+                ? Math.max(prev.best ?? 0, data.finalScore) : prev.best;
+            bump(m.id, { best: m.maxScore ? best : undefined, state: prev.state === 'done' || isComplete(m, data) ? 'done' : 'go', at: Math.max(prev.at || 0, ms(data.lastUpdated || data.timestamp)) });
+        }
+    }
+    return status;
+}
+
+// --- Name -----------------------------------------------------------------------------
+// The name a student chose (join, save or rename). A made-up startSession() nickname
+// ("Swift Falcon 42") does not count: we ask once, the first time a name is needed.
+let PROFILE = {};
+let currentName = '';
+const chosenName = () => (currentName && !window.AuthCore.isGeneratedNickname(currentName) ? currentName : '');
+const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+// Returns true once the name is really stored. It used to return silently when there was
+// no session (e.g. sign-in blocked), so the new name showed and then vanished on reload.
+async function saveName(name) {
+    if (!name) return false;
+    const user = auth.currentUser || await window.AuthCore.startSession();
+    if (!user) return false;
+    try {
+        await window.AuthCore.accountChange(() => updateProfile(user, { displayName: name }));
+        await setDoc(doc(db, 'artifacts', appId, 'users', user.uid), { displayName: name }, { merge: true });
+        // AA-151: a class that knows the student by the old name (or by the profile's, a row
+        // from before MC1) follows the rename, as it always did. A class given a different
+        // nickname keeps it: that's the name that teacher knows.
+        const old = currentName;
+        await Promise.all(CLASSES.filter((c) => !c.nickname || c.nickname === old).map((c) =>
+            setDoc(doc(db, 'artifacts', appId, 'classroom_members', `${c.code}_${user.uid}`), { classroomCode: c.code, uid: user.uid, nickname: name }, { merge: true })
+                .catch((e) => console.warn('[Dashboard] rename in class', c.code, e && e.code))));
+        currentName = name;
+        return true;
+    } catch (err) {
+        console.error('[Dashboard] rename', err);
+        return false;
+    }
+}
+
+// --- My class: what the teacher assigned (classroom-join.js, the same logic /join/ uses),
+// joining and leaving. The Showcase draws it: From <teacher> on Home, the class card on Profile.
+//
+// LIVE (AA-113, LA1): renderClass listens (watchAssignedItems) instead of reading once, so a
+// student who joined before the teacher assigned anything sees it arrive on Home, with a
+// "New from your teacher: …" line, without reloading. It resolves on the first answer (so
+// refresh() still settles on the facts), then re-publishes on every change. Calling it again
+// (refresh after a join or rename), leaving the class and signing out stop the old listeners.
+// Teacher preview (isPreview) reads nothing, as before.
+function stopClass() {
+    if (CLASS_STOP) { const stop = CLASS_STOP; CLASS_STOP = null; stop(); }
+    if (LIVE_STOP) { LIVE_STOP(); LIVE_STOP = null; }
+    LIVE_FOR = ''; CLASS_LIVE = [];
+}
+// YOUR CLASS IS LIVE (AA-188, TL1): one listener per class on its live record, so the card is there
+// the moment the teacher starts and gone when class ends (/js/live-watch.js).
+async function watchClassesLive() {
+    const codes = CLASSES.map((c) => c.code), key = codes.join(',');
+    if (key === LIVE_FOR) return;
+    LIVE_FOR = key;
+    if (LIVE_STOP) { LIVE_STOP(); LIVE_STOP = null; }
+    CLASS_LIVE = [];
+    if (!codes.length) return;
+    try {
+        const { watchLive } = await import('/js/live-watch.js');
+        if (LIVE_FOR !== key) return;
+        LIVE_STOP = watchLive(codes, (list) => { CLASS_LIVE = list; publish(); });
+    } catch (e) { console.warn('[Dashboard] live classes not watched', e); }
+}
+async function renderClass(uid, profile) {
+    const gen = ++CLASS_GEN;
+    stopClass();
+    CLASS_INFO = null;
+    CLASSES = [];
+    CLASS_NEW = '';
+    CLASS_GONE = false;
+    // SEVERAL CLASSES (AA-151, MC1): every membership, not just the profile's classroomCode (the
+    // class joined most recently), so a student in a math class and an advisory class sees what
+    // both teachers assigned, each under its teacher. watchMyClasses adds that classroomCode
+    // itself when no membership names it (students from before the join table). Every join
+    // sets classroomCode and leaving moves it to a class still joined, so a student with none
+    // is in no class: nothing is read for them, as before.
+    const legacyCode = profile.role !== 'teacher' ? (profile.classroomCode || null) : null;
+    if (!legacyCode || isPreview()) return;
+    try {
+        const { watchMyClasses, newAssignedItems, newFromTeacherLine } = await classroomJoin();
+        if (gen !== CLASS_GEN) return;
+        await new Promise((settle) => {
+            const prev = new Map();     // code -> the items last published
+            const shown = new Map();    // code -> the items its "New from …" line names
+            let first = true;
+            const done = () => { if (first) { first = false; settle(); } else publish(); };
+            const stop = watchMyClasses(uid, (classes) => {
+                const live = [];
+                const lines = [];
+                for (const c of classes) {
+                    if (!c.assigned) { prev.delete(c.code); shown.delete(c.code); continue; }   // its teacher deleted it
+                    const a = c.assigned;
+                    const was = prev.has(c.code) ? prev.get(c.code) : null;
+                    const fresh = newAssignedItems(was, a.items);
+                    const ids = new Set(a.items.map((it) => it.id));
+                    shown.set(c.code, fresh.length ? fresh : (shown.get(c.code) || []).filter((it) => ids.has(it.id)));
+                    prev.set(c.code, a.items);
+                    const teacher = (a.classroom && a.classroom.teacherName) || '';
+                    // AA-134: each class's focus skills (ids only), from the same listener.
+                    const focus = (a.classroom && a.classroom.focus) || null;
+                    live.push({ code: c.code, name: a.name, teacher, items: a.items, focus, nickname: c.nickname || '', label: (a.classroom && a.classroom.name) || '' });
+                    lines.push([shown.get(c.code), teacher]);
+                }
+                CLASSES = live;
+                watchClassesLive();
+                // The Profile card and the account menu still talk about "your class": the one
+                // the profile names (most recent join) if it's live, else the newest one.
+                CLASS_INFO = live.find((c) => c.code === legacyCode) || live[live.length - 1] || null;
+                // The class in the profile is gone (deleted, or its teacher removed this student,
+                // AA-187), and there's nothing else: the join form again.
+                CLASS_GONE = !live.length && !!legacyCode;
+                // LA1: "New from your teacher: …"; with several classes, each teacher by name.
+                const many = live.length > 1;
+                CLASS_NEW = lines.map(([items, teacher]) => newFromTeacherLine(items, many ? teacher : '')).filter(Boolean).join(' ');
+                done();
+            }, { legacyCode });
+            // Stopping before the first answer (a second renderClass) must not leave this waiting.
+            CLASS_STOP = () => { stop(); if (first) { first = false; settle(); } };
+        });
+    } catch (e) {
+        console.error('[Dashboard] class', e);
+    }
+}
+// Leave ONE class (AA-151: a student may be in several). The profile's classroomCode moves to
+// another class they're still in, or goes when this was the last.
+async function leaveClass(uid, code) {
+    if (!confirm('Leave this class? Your teacher will stop seeing your progress. You can join again any time with the code.')) return;
+    stopClass();
+    try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${uid}`));
+        const rest = CLASSES.filter((c) => c.code !== code);
+        // Unless the profile already names a class they stay in (it can name one a teacher has since
+        // removed them from, AA-187).
+        if (!rest.some((c) => c.code === PROFILE.classroomCode)) {
+            const next = rest.length ? rest[rest.length - 1].code : null;
+            await setDoc(doc(db, 'artifacts', appId, 'users', uid), { classroomCode: next || deleteField() }, { merge: true });
+        }
+        location.reload();
+    } catch (e) {
+        console.error('[Dashboard] leave class', e);
+        // Still in the class: keep its list live.
+        await renderClass(uid, PROFILE);
+        publish();
+    }
+}
+
+
+async function joinWith(code, nickname, msgEl, btn) {
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Joining…'; }
+    try {
+        const { joinClassroom } = await classroomJoin();
+        const result = await joinClassroom(code, { nickname });
+        if (!result.ok) {
+            msgEl.className = 'msg bad';
+            msgEl.textContent = result.message;
+            // AA-140: a save code in a class code box. Offer to open it as one (not for a student
+            // whose save is already open on this device: there is nothing to open).
+            if (result.reason === 'save_code' && !SAVE_STATE) {
+                typedSave = code;
+                msgEl.insertAdjacentHTML('beforeend', ' <button class="link" type="button" data-a="usesave">Use it as my save code</button>');
+            }
+            return false;
+        }
+        closeSave();
+        agTrack('class_joined');
+        await refresh();
+        const live = document.getElementById('sc-join-msg');
+        // AA-151: a second class gets the one plain line, nothing else.
+        const more = result.alreadyMember ? '' : (await classroomJoin()).classCountLine(result.classCount);
+        if (live) { live.className = 'msg ok'; live.textContent = `You're in ${result.name}.${more ? ` ${more}` : ''}`; }
+        return true;
+    } finally {
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
+    }
+}
+
+// --- Keep your progress: the optional save (/js/student-save.js). ------------------------
+let SAVE = null;        // the loaded student-save module
+let SAVE_STATE = null;  // null (not saved) | 'code' | 'google' | 'account'
+let lastCode = '';        // the code just made, in case this browser blocks storage
+let typedSave = '';       // AA-140: a save code typed into a class code box, offered as one
+let FOUND_SAVE = false;   // AA-170: a save from before a reload is being shown or asked about
+const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
+
+const tickSvg = (cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`;
+
+// What a screen reader hears. Set a moment later, so it follows the focus moving to the new step.
+let announcing = 0;
+function announce(text) {
+    clearTimeout(announcing);
+    const el = $('save-live');
+    el.textContent = '';
+    if (text) announcing = setTimeout(() => { el.textContent = text; }, 150);
+}
+// IW1: a save still running after 8 seconds says so, in the step's own message line. Returns
+// the call that ends the wait.
+const STILL = 'Still working. Keep this window open.';
+function slowNote() {
+    const el = $('save-msg');
+    const timer = setTimeout(() => { if (el) { el.className = 'msg'; el.textContent = STILL; } }, 8000);
+    return () => { clearTimeout(timer); if (el && el.textContent === STILL) el.textContent = ''; };
+}
+
+// The save sheet: one step at a time.
+let lastOpener = null;
+let pendingJoin = null;
+function sheet(html, after) {
+    announce('');
+    $('save-sheet').innerHTML = html;
+    $('save-modal').hidden = false;
+    const first = $('save-sheet').querySelector('input, .btn:not([disabled])');
+    if (first) first.focus();
+    if (after) after();
+}
+// The save code step: "I saved it" stays off for 3 seconds, so a quick tap can't skip past
+// the code before the student has had a chance to screenshot or write it down.
+function holdSavedIt() {
+    let left = 3;
+    const tick = () => {
+        const btn = $('saved-it');
+        if (!btn) return;
+        left -= 1;
+        if (left > 0) { btn.textContent = `I saved it (${left})`; setTimeout(tick, 1000); return; }
+        btn.disabled = false;
+        btn.textContent = 'I saved it';
+    };
+    setTimeout(tick, 1000);
+}
+function closeSave() {
+    if ($('save-modal').hidden) return;
+    $('save-modal').hidden = true;
+    pendingJoin = null;
+    if (lastOpener && document.contains(lastOpener)) lastOpener.focus();
+}
+const STEPS = {
+    age: () => sheet(`<p class="step">Save your progress</p><h2 id="save-title">Are you 13 or older?</h2>
+        <p>We ask so we know which way of saving to offer. Either answer is fine.</p>
+        <div class="two"><button class="btn ghost" type="button" data-a="u13">No</button><button class="btn ghost" type="button" data-a="o13">Yes</button></div>`),
+    name: () => sheet(`<p class="step">Save with a code · 1 of 2</p><h2 id="save-title">What should we call you?</h2>
+        <p>Your first name or a nickname. No last names.</p>
+        <input class="inp" id="save-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname" value="${esc(chosenName())}">
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="mkcode">Get my save code</button></div>`),
+    code: (code, name) => sheet(`<p class="step">Save with a code · 2 of 2</p><p class="saved">${tickSvg('tick')}Your progress is saved.</p><h2 id="save-title">Here's your save code${name ? `, ${esc(name)}` : ''}</h2>
+        <div class="bigcode" id="big-code">${esc(code)}</div>
+        <p><b>📸 Take a screenshot or write this down.</b> It's the only way to get your progress back on a different device. We can't email it to you.</p>
+        <div class="row"><button class="btn ghost" type="button" data-a="copy">Copy</button><button class="btn ghost" type="button" data-a="print">Print</button><button class="btn" type="button" data-a="done" id="saved-it" disabled style="margin-left:auto">I saved it (3)</button></div>
+        <p class="small">You can see it again any time on your dashboard on this device.</p>`, holdSavedIt),
+    gsaved: () => sheet(`${tickSvg('tick big')}<h2 id="save-title">Your progress is saved to your Google account.</h2>
+        <button class="btn full done" type="button" data-a="close" style="margin-top:14px">Done</button>`),
+    // AA-170: the save from before a reload went through, but this tab is someone else now.
+    found: () => sheet(`<p class="step">Welcome back</p><h2 id="save-title">We found your saved progress. Open it?</h2>
+        <p class="small">Anything done on this device before you open your save stays with this device.</p>
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="two"><button class="btn ghost" type="button" data-a="close">No</button><button class="btn" type="button" data-a="foundopen">Yes, open it</button></div>`),
+    google: () => sheet(`<p class="step">Save your progress</p><h2 id="save-title">Save with Google</h2>
+        <p>Use your school or personal Google account. Your progress comes with you.</p>
+        <button class="btn goog" type="button" data-a="gsave">${GOOGLE_SVG}Continue with Google</button>
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <p class="small" style="text-align:center;margin-top:14px"><button class="link" type="button" data-a="usecode">Use a save code instead</button></p>`),
+    have: (prefill) => sheet(`<p class="step">Welcome back</p><h2 id="save-title">Enter your save code</h2>
+        <p>It looks like <b>WORD-WORD-WORD-1234</b>.</p>
+        <input class="inp code" id="have-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Save code" aria-label="Save code" value="${esc(prefill || '')}">
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="open">Open my progress</button>
+        ${SAVE && SAVE.googleAllowed() ? '<span class="small" style="margin:0">Saved with Google? <button class="link" type="button" data-a="gopen">Use Google</button></span>' : ''}</div>
+        <p class="small">Anything done on this device before you open your save stays with this device.</p>`),
+    joinname: () => sheet(`<p class="step">Join your class</p><h2 id="save-title">What should your teacher call you?</h2>
+        <p>Your first name or a nickname. No last names.</p>
+        <input class="inp" id="join-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname" value="${esc(chosenName())}">
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="joinname">Join my class</button></div>`),
+    // AA-140: straight after a save is opened from the returning-student question (or a save
+    // code caught in a class code box). The class code now joins THIS student: same uid, so
+    // never a second roster row.
+    classcode: (code, name) => sheet(`<p class="step">Welcome back</p><h2 id="save-title">Your progress is back${name ? `, ${esc(name)}` : ''}${/\.$/.test(name || '') ? '' : '.'}</h2>
+        <p>Got a class code from your teacher? Type it to join your class as you.</p>
+        <input class="inp code" id="cc-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code" value="${esc(code || '')}">
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="ccjoin">Join my class</button><button class="btn ghost" type="button" data-a="close">No class code</button></div>`),
+};
+async function openSave(step, extra) {
+    lastOpener = document.activeElement;
+    if (!SAVE) { try { SAVE = await studentSave(); } catch (e) { console.error('[Dashboard] save module', e); return; } }
+    if (step === 'joinname') { pendingJoin = extra; STEPS.joinname(); return; }
+    if (step === 'have') {
+        // A save code typed into a class code box comes along to fill the box (AA-140): from
+        // `extra`, or once from the hand-off /join/ left in this tab.
+        let prefill = (extra && extra.code) || '';
+        if (!prefill) { try { prefill = (await joinQuestion()).takeSaveCode(); } catch (e) { /* an empty box */ } }
+        STEPS.have(prefill);
+        return;
+    }
+    if (step === 'save') {
+        // A student who already answered this session is not asked again, so "No" can't be
+        // changed by asking again; "Yes" goes straight to Google.
+        const answered = SAVE.ageAnswer();
+        if (answered === 'no') return STEPS.name();
+        if (answered === 'yes') return STEPS.google();
+        return STEPS.age();
+    }
+    STEPS[step]();
+}
+const firstWord = (raw) => cleanName(raw).split(' ')[0];
+const saveMsg = (text) => { const el = $('save-msg'); if (el) { el.className = 'msg bad'; el.textContent = text; } };
+const SAVE_ERRORS = {
+    'auth/network-request-failed': 'Check your internet connection and try again.',
+    'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
+    'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
+    'auth/operation-not-allowed': 'Saving isn\'t switched on yet. Ask your teacher to let us know.',
+};
+const errText = (e) => SAVE_ERRORS[e && e.code] || 'Something went wrong. Try again in a moment.';
+async function copyText(text, btn) {
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied ✓'; } catch (e) { btn.textContent = 'Select it and copy'; }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+}
+function printCode(code) {
+    $('print-card').innerHTML = `<p><b>Allgood Academy save code</b></p><div class="bigcode">${esc(code)}</div>
+        <p>To open your progress on another device: go to allgoodacademy.com/dashboard and choose "I have a save code."</p>
+        <p>Keep this somewhere safe. Anyone with this code can open your progress.</p>`;
+    document.body.classList.add('printing-code');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-code'), 500);
+}
+
+// AA-170: the save code screen for a save confirmed only after a reload.
+function showRecovered(code) {
+    writeFlag('ag_role', 'student');
+    lastCode = code;
+    SAVE_STATE = 'code';
+    publish();
+    STEPS.code(code, chosenName());
+    announce('Your progress is saved.');
+    agTrack('save_code_created');
+}
+// Before a session is started: did a save that was never confirmed go through? The page
+// waits about 5 seconds at most, offline or not.
+async function resumeSave() {
+    const until = Date.now() + 5000;
+    try {
+        const mod = await Promise.race([studentSave(), new Promise((ok) => setTimeout(ok, 5000, null))]);
+        if (!mod) return null;
+        SAVE = mod;
+        return await SAVE.resumePendingSave(until - Date.now());
+    } catch (e) {
+        console.warn('[Dashboard] resume save', e);
+        return null;
+    }
+}
+
+// --- Sign out (2026-11-25): the rail button and Profile's "This device" card open the same
+// sheet, worded for the account. The one that matters is an unsaved student on a shared
+// Chromebook: signing out drops this device's anonymous session, so nothing can bring that
+// progress back. The sheet leads with saving first.
+const isTeacher = () => PROFILE.role === 'teacher' || SAVE_STATE === 'account';
+function openSignOut(opener) {
+    lastOpener = opener || document.activeElement;
+    const stay = '<button class="link" type="button" data-a="close" style="justify-self:center">Stay signed in</button>';
+    const go = (label) => `<button class="btn full" type="button" data-a="signout-go">${label}</button>`;
+    if (isTeacher()) {
+        sheet(`<p class="step">Sign out</p><h2 id="save-title">Sign out?</h2>
+            <p>You'll be signed out of your dashboard and Mission Control on this computer. Sign in with Google to get back in.</p>
+            <div class="stack">${go('Sign out')}${stay}</div>`);
+    } else if (SAVE_STATE) {
+        sheet(`<p class="step">Sign out</p><h2 id="save-title">Sign out on this device?</h2>
+            <p>Your progress is saved. ${SAVE_STATE === 'code' ? 'To get back in here, choose "I have a save code" and type your code.' : 'Sign in with Google to get back in.'}</p>
+            <div class="stack">${go('Sign out')}${stay}</div>`);
+    } else if (!STATUS.size) {
+        sheet(`<p class="step">Sign out</p><h2 id="save-title">Sign out on this device?</h2>
+            <p>You haven't finished anything yet, so there's nothing to lose. The next person starts fresh.</p>
+            <div class="stack">${go('Sign out')}${stay}</div>`);
+    } else {
+        sheet(`<p class="step">Sign out</p><h2 id="save-title">Save first, or it's gone</h2>
+            <p>Your progress is only on this device. If you sign out now, nobody can get it back, not even your teacher.</p>
+            <div class="stack"><button class="btn full" type="button" data-a="save">Save my progress first</button>
+            <button class="btn ghost full" type="button" data-a="signout-go">Sign out and erase it</button>${stay}</div>`);
+    }
+}
+async function signOutHere(btn) {
+    if (btn) btn.disabled = true;
+    const teacher = isTeacher();
+    // AA-45: the next person on this device starts at the welcome screen.
+    ['ag_role', 'ag_callout_student', 'ag_callout_preview'].forEach((k) => writeFlag(k, null));
+    stopClass();
+    try {
+        if (SAVE && teacher) SAVE.forgetCodes();
+        if (SAVE && !teacher) await SAVE.signOutDevice();
+        else { window.AuthCore.clearSignedIn(); await window.AuthCore.signOut(auth); }
+    } catch (err) { console.error('[Dashboard] sign out', err); }
+    if (teacher) { window.location.href = '/'; return; }
+    if (!/^(\/demo)?\/$/.test(location.pathname)) { window.location.href = '/'; return; }   // /jsh/ and the others show no welcome screen
+    location.hash = '';
+    location.reload();
+}
+
+document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'save' || a === 'have') { openSave(a); return; }
+    if (a === 'close') { closeSave(); return; }
+    if (a === 'signout') { openSignOut(b); return; }
+    if (a === 'signout-go') { await signOutHere(b); return; }
+    if (!SAVE) return;
+    if (a === 'u13') { SAVE.setAgeAnswer('no'); STEPS.name(); return; }
+    if (a === 'o13') { SAVE.setAgeAnswer('yes'); STEPS.google(); return; }
+    if (a === 'usecode') { STEPS.name(); return; }
+    if (a === 'mkcode') {
+        const name = firstWord($('save-name').value);
+        if (!name) { saveMsg('Type a first name or nickname.'); return; }
+        b.disabled = true; b.textContent = 'Saving…';
+        saveMsg('');
+        const done = slowNote();
+        try {
+            const { code } = await SAVE.saveWithCode(name);
+            done();
+            writeFlag('ag_role', 'student');
+            lastCode = code;
+            currentName = name;
+            SAVE_STATE = 'code';
+            publish();
+            STEPS.code(code, name);
+            announce('Your progress is saved.');
+            agTrack('save_code_created');
+        } catch (err) {
+            done();
+            console.error('[Dashboard] save with code', err);
+            saveMsg(errText(err));
+            b.disabled = false; b.textContent = 'Get my save code';
+        }
+        return;
+    }
+    if (a === 'copy') { const code = SAVE.shownCode() || lastCode; if (code) copyText(code, b); return; }
+    if (a === 'print') { const code = SAVE.shownCode() || lastCode; if (code) printCode(code); return; }
+    if (a === 'done') { closeSave(); refresh(); return; }
+    if (a === 'gsave') {
+        // The popup has to open on this click, before anything else is awaited.
+        const pending = SAVE.saveWithGoogle();
+        const label = b.innerHTML;
+        b.disabled = true; b.textContent = 'Waiting for Google…';
+        saveMsg('');
+        announce('Waiting for Google…');
+        const done = slowNote();
+        try {
+            const { existing } = await pending;
+            done();
+            writeFlag('ag_role', 'student');
+            if (existing) {
+                sheet(`<p class="step">Saved with Google</p><h2 id="save-title">Welcome back</h2>
+                    <p>That Google account already had saved progress, so we opened it. Anything done on this device before stays with this device.</p>
+                    <button class="btn done" type="button" data-a="reload">Open my dashboard</button>`);
+                announce('That Google account already had saved progress, so we opened it.');
+                return;
+            }
+            // Said only here, after Google and the link both succeeded.
+            SAVE_STATE = 'google';
+            publish();
+            STEPS.gsaved();
+            announce('Your progress is saved to your Google account.');
+            agTrack('save_google');
+            refresh().catch((err) => console.error('[Dashboard] refresh after save', err));
+        } catch (err) {
+            done();
+            b.disabled = false; b.innerHTML = label;
+            announce('');
+            if (!/popup-closed-by-user|cancelled-popup-request/.test(err.code || '')) { console.error('[Dashboard] save with Google', err); saveMsg(errText(err)); }
+        }
+        return;
+    }
+    if (a === 'open') {
+        b.disabled = true; b.textContent = 'Checking…';
+        try {
+            const r = await SAVE.openWithCode($('have-code').value);
+            if (r.ok) { writeFlag('ag_role', 'student'); agTrack('save_code_used'); setTimeout(() => location.reload(), 300); return; }
+            saveMsg(r.reason === 'format' ? "That doesn't look like a save code. Check the spelling and the dashes."
+                : r.reason === 'rate' ? SAVE_ERRORS['auth/too-many-requests']
+                : "We couldn't find that save code. Check it and try again.");
+        } catch (err) { console.error('[Dashboard] open save', err); saveMsg(errText(err)); }
+        b.disabled = false; b.textContent = 'Open my progress';
+        return;
+    }
+    if (a === 'gopen') {
+        const pending = SAVE.openWithGoogle();
+        try {
+            const r = await pending;
+            if (r.ok) { writeFlag('ag_role', 'student'); agTrack('save_code_used'); setTimeout(() => location.reload(), 300); return; }
+            saveMsg(r.reason === 'not_found' ? 'That Google account has no saved progress yet.' : errText(null));
+        } catch (err) {
+            if (!/popup-closed-by-user|cancelled-popup-request/.test(err.code || '')) { console.error('[Dashboard] open with Google', err); saveMsg(errText(err)); }
+        }
+        return;
+    }
+    if (a === 'reload') { location.reload(); return; }
+    if (a === 'foundopen') {
+        b.disabled = true; b.textContent = 'Opening…';
+        try {
+            const r = await SAVE.openPendingSave();
+            if (r.ok) {
+                currentName = '';   // the other session's name; refresh() reads this student's
+                showRecovered(r.code);
+                refresh().catch((err) => console.error('[Dashboard] refresh after open', err));
+                return;
+            }
+            saveMsg(r.reason === 'rate' ? SAVE_ERRORS['auth/too-many-requests'] : errText(null));
+        } catch (err) { console.error('[Dashboard] open found save', err); saveMsg(errText(err)); }
+        b.disabled = false; b.textContent = 'Yes, open it';
+        return;
+    }
+    if (a === 'usesave') {
+        const code = typedSave;
+        typedSave = '';
+        try { (await joinQuestion()).writeHandoff({ after: true }); } catch (err) { /* no class code step after */ }
+        openSave('have', { code });
+        return;
+    }
+    if (a === 'ccjoin') {
+        const code = $('cc-code').value;
+        if (!String(code || '').trim()) { saveMsg('Type the class code from the board first.'); return; }
+        if (chosenName()) { await joinWith(code, chosenName(), $('save-msg'), b); return; }
+        pendingJoin = { code };
+        STEPS.joinname();
+        return;
+    }
+    if (a === 'joinname') {
+        const name = firstWord($('join-name').value);
+        if (!name) { saveMsg('Type a first name or nickname.'); return; }
+        const code = pendingJoin && pendingJoin.code;
+        if (!code) { closeSave(); return; }
+        await joinWith(code, name, $('save-msg'), b);
+    }
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('save-modal').hidden) closeSave();
+});
+$('save-modal').addEventListener('click', (e) => { if (e.target === $('save-modal')) closeSave(); });
+$('save-sheet').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    const go = { 'save-name': 'mkcode', 'have-code': 'open', 'join-name': 'joinname', 'cc-code': 'ccjoin' }[e.target.id];
+    const btn = go && $('save-sheet').querySelector(`[data-a="${go}"]`);
+    if (btn) { e.preventDefault(); btn.click(); }
+});
+
+// --- The save nudge (WL1): once per device, after a not-saved student's first finish. --------
+async function openNudge(name, lang) {
+    lastOpener = document.activeElement;
+    if (!SAVE) { try { SAVE = await studentSave(); } catch (e) { console.error('[Dashboard] save module', e); return; } }
+    sheet(`<p class="step">Save your progress</p><h2 id="save-title">You finished <span${lang ? ` lang="${esc(lang)}"` : ''}>${esc(name)}</span>.</h2>
+        <p>Right now it only lives on this device. Save it so you can pick up anywhere.</p>
+        <div class="row"><button class="btn" type="button" data-a="save">Save my progress</button><button class="btn ghost" type="button" data-a="close">Maybe later</button></div>`);
+}
+
+// --- Launch log: what Insider's "dashboard launches" counts. Never blocks the navigation (the
+// landing lead's own button waits for its save, briefly: see below). --
+// AA-192: a launch is activity, so it asks AuthCore.activityAllowed first. Asked once on load too, so
+// the answer is already here when a click is about to leave the page.
+window.AuthCore.onAuthStateChanged(auth, (u) => { if (u) window.AuthCore.activityAllowed(u); });
+document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-name]');
+    const user = auth.currentUser;
+    if (!a || !user) return;
+    if (typeof window.gtag === 'function') window.gtag('event', 'launch_module', { module_name: a.dataset.name, send_to: 'G-EN4M7T3BLQ' });
+    const lead = a.dataset.place === 'lead';
+    const saved = window.AuthCore.activityAllowed(user).then((ok) => ok && addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
+        courseName: a.dataset.name, targetUrl: a.getAttribute('href'), timestamp: serverTimestamp(),
+        // AA-174: opened with the landing lead's own button. `preview` marks a teacher looking
+        // around (the preview, or its "See it as a student"), so Insider counts only students.
+        ...(lead ? { place: 'lead', ...(isPreview() || asStudentLook() ? { preview: true } : {}) } : {}),
+    })).catch(() => {});
+    // The lead's launch is what the 50/50 decision counts, and a write still on its way when the
+    // page goes can be lost: a plain click waits for it, 0.8 s at the very most, then goes.
+    if (lead && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        Promise.race([saved, new Promise((r) => setTimeout(r, 800))]).then(() => { location.href = a.href; });
+    }
+});
+
+// --- A teacher: Mission Control, inside this page. ----------------------------------------
+// Imported only after users/{uid} says role === 'teacher' and names a class. A teacher with no
+// class stays on Home (noClass, above); she makes one (and gives consent, if she hasn't) on
+// /mission-control/.
+let TEACHER = null;
+// The marketing property, for a teacher's Mission Control events only (see the GA4 note at
+// the top of this file). Runs only from startTeacher(), i.e. after the profile says
+// role === 'teacher', and does nothing unless the ag_account gate already loaded gtag.
+const MARKETING_GA = 'G-P6DZJ685W6';
+function enableTeacherFunnelGA() {
+    try { if (localStorage.getItem('ag_account') !== '1') return; } catch (e) { return; }
+    if (typeof window.gtag !== 'function' || window.agTeacherFunnelGA) return;
+    // In its own group, so an event sent without send_to (the product property's) never reaches it.
+    window.AG_ANALYTICS.config(MARKETING_GA, { send_page_view: false, groups: 'teacher_funnel' });
+    window.agTeacherFunnelGA = MARKETING_GA;
+}
+// The Showcase publishes window.agShowcase once its frame is drawn (showcase.js start()).
+function showcaseReady() {
+    if (window.agShowcase) return Promise.resolve(window.agShowcase);
+    return new Promise((resolve) => window.addEventListener('ag:showcase', () => resolve(window.agShowcase), { once: true }));
+}
+async function startTeacher() {
+    if (TEACHER || noClass()) return;
+    TEACHER = 'loading';
+    enableTeacherFunnelGA();
+    try {
+        // Mission Control mounts inside the Showcase's Class tab, so the Showcase frame must
+        // exist first; it hands over its own view hooks.
+        const sc = await showcaseReady();
+        const mod = await import('/mission-control/teacher.js');
+        TEACHER = mod;
+        publish();
+        await mod.start(sc.teacherHooks());
+    } catch (e) {
+        console.error('[Dashboard] teacher views', e);
+    }
+}
+
+// --- Student, Teacher preview or signed-in teacher (AA-45) ---------------------------------
+// The role the welcome screen stored (or a switch) changes which face the Showcase draws.
+function setRole(role) {
+    ROLE = role === 'teacher' ? 'teacher' : 'student';
+    writeFlag('ag_role', ROLE);
+    publish();
+}
+// The welcome screen (the plain script above) stored the role and says so.
+window.addEventListener('ag:role', (e) => { setRole((e.detail || {}).role); });
+
+// --- This page's data and actions, for /dashboard/showcase.js (AA-56). --------------------
+// Read-only views of this page's state, and its save, class, name and sign-out functions.
+// Published once; the 'ag:dash' event says "something changed, redraw".
+function publish() {
+    if (!window.agDash) {
+        window.agDash = {
+            modules: MODULES, sims: SIMS, stories: STORIES, series: SERIES, packs: PACKS, kind: KIND,
+            registry: registryData.modules || [], start: { lead: LEAD.id, forced: LEAD.forced, challenge: START_CHALLENGE },
+            db, appId, get uid() { return (auth.currentUser || {}).uid || ''; },
+            get status() { return STATUS; },
+            // Sees lessons that are not out yet (/js/site-config.js previewFor).
+            get preview() { return !!(window.AG_CONFIG && window.AG_CONFIG.previewFor(auth.currentUser)); },
+            get ready() { return STATUS_READY; },
+            get settled() { return SETTLED; },
+            get profile() { return PROFILE; },
+            get name() { return currentName; },
+            get chosenName() { return chosenName(); },
+            get saveState() { return SAVE_STATE; },
+            get foundSave() { return FOUND_SAVE; },
+            get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
+            get classInfo() { return CLASS_INFO; },
+            get live() { return CLASS_LIVE; },
+            get classes() { return CLASSES; },
+            get classNew() { return CLASS_NEW; },
+            get classGone() { return CLASS_GONE; },
+            get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
+            // 'signed-in' (Mission Control's class is here) or 'preview' (picked "I'm a teacher").
+            // A signed-in teacher with no class is a 'preview' too, with noClass true (AA-181).
+            get noClass() { return noClass(); },
+            get teacherMode() { return noClass() ? 'preview' : PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },
+            get signedIn() { return !!auth.currentUser; },
+            isDone, minutesOf, badges: () => badgeList(),
+            openSave: (step, extra) => openSave(step, extra),
+            openSignOut: (opener) => openSignOut(opener),
+            // Profile's class card: ask for a name once, then join.
+            join: async (code, msgEl, btn) => {
+                msgEl.textContent = '';
+                if (!String(code || '').trim()) { msgEl.className = 'msg bad'; msgEl.textContent = 'Type the class code from the board first.'; return false; }
+                if (chosenName()) return joinWith(code, chosenName(), msgEl, btn);
+                openSave('joinname', { code });
+                return false;
+            },
+            // WL1: the welcome card's "Have a class code?" row. Always the join-name sheet, with
+            // the name already chosen (if any) filled in.
+            joinFromWelcome: (code) => openSave('joinname', { code }),
+            // WL1: the one-time "You finished …" save nudge (welcome.js decides when).
+            nudge: (name, lang) => openNudge(name, lang),
+            leaveClass: (code) => { const u = auth.currentUser; const c = code || PROFILE.classroomCode; if (u && c) leaveClass(u.uid, c); },
+            rename: async (raw) => { const name = cleanName(raw); if (!name) return false; const ok = await saveName(name); if (ok) await refresh(); return ok; },
+        };
+    }
+    window.dispatchEvent(new CustomEvent('ag:dash'));
+}
+
+// --- Start: the Showcase draws straight away; this device's progress fills in after. ------
+// The role may have been picked while the catalog was loading: read it again.
+ROLE = readFlag('ag_role');
+publish();
+// AA-197: one dropped connection as the page loads makes Firestore refuse the profile read ("the
+// client is offline"). Read once, that left a teacher with no Class tab, and a student with no
+// class, until they reloaded. So the page settles as it did, and asks again until it's answered.
+let profileRetry = 0;
+function readProfileAgain(uid, err) {
+    clearTimeout(profileRetry);
+    if (!err || err.code !== 'unavailable') return;   // refused, not unreachable: asking again won't help
+    profileRetry = setTimeout(async () => {
+        if ((auth.currentUser || {}).uid !== uid) return;
+        try { await getDoc(doc(db, 'artifacts', appId, 'users', uid)); } catch (e) { readProfileAgain(uid, e); return; }
+        refresh().catch((e) => console.error('[Dashboard] refresh after a missed profile', e));
+    }, 2000);
+}
+async function refresh() {
+    const user = auth.currentUser;
+    if (!user) return;
+    let profile = {};
+    try {
+        const snap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid));
+        profile = snap.exists() ? snap.data() : {};
+    } catch (e) { console.warn('[Dashboard] profile', e); readProfileAgain(user.uid, e); }
+    PROFILE = profile;
+    if (profile.role === 'teacher') startTeacher();   // does nothing while she has no class
+    STATUS = await loadStatus(user.uid);
+    STATUS_READY = true;
+    currentName = profile.displayName || user.displayName || '';
+    await renderClass(user.uid, profile);
+    try {
+        if (!SAVE) SAVE = await studentSave();
+        SAVE_STATE = SAVE.saveState(auth.currentUser);
+    } catch (e) { console.error('[Dashboard] save module', e); }
+    // AA-45: a student in a class or with a save, or a signed-in teacher, never needs the
+    // welcome screen. Their device may have no flag yet (a Google save, a class joined before
+    // the screen existed): put it away now, and remember the student so it never shows again.
+    const known = profile.role === 'teacher' || !!profile.classroomCode || (!!SAVE_STATE && SAVE_STATE !== 'account');
+    if (known && profile.role !== 'teacher' && !ROLE) { ROLE = 'student'; writeFlag('ag_role', 'student'); }
+    if (known && window.agWelcome && window.agWelcome.isOpen()) window.agWelcome.dismiss();
+    SETTLED = true;
+    publish();
+}
+const resumed = await resumeSave();
+FOUND_SAVE = !!resumed;
+const user = await window.AuthCore.startSession();
+// No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
+if (!user) { STATUS_READY = true; SETTLED = true; publish(); }
+if (user) {
+    await refresh();
+    if (resumed && resumed.ask) {
+        if (window.agWelcome) window.agWelcome.hold();
+        lastOpener = null;
+        STEPS.found();
+    } else if (resumed) {
+        showRecovered(resumed.code);
+    }
+    // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
+    else if (location.hash === '#save' && SAVE && !SAVE_STATE && PROFILE.role !== 'teacher') openSave('save');
+    else returningStudent();
+}
+
+// --- AA-140 (DS1): a returning student on a new device. -------------------------------------
+// 1. A hand-off in this tab (/js/join-question.js): from /join/'s "Yes, I have a save code" or a
+//    save code caught in a class code box, open the save code entry; once the save is open (the
+//    page reloads into it), ask for the class code, so it joins her, not a new student.
+// 2. Otherwise, on a device with nothing on it yet, the welcome card asks "Have you used Allgood
+//    Academy before?" (it already has, at paint, for a browser that never had a session).
+async function returningStudent() {
+    let jq;
+    try { jq = await joinQuestion(); } catch (e) { return; }
+    const h = jq.readHandoff();
+    if (h && PROFILE.role !== 'teacher') {
+        if (!SAVE_STATE) {
+            if (window.agWelcome) window.agWelcome.hold();
+            openSave('have');
+            return;
+        }
+        jq.clearHandoff();
+        if (h.after && SAVE_STATE !== 'account') { lastOpener = document.activeElement; STEPS.classcode(h.c, chosenName()); }
+        return;
+    }
+    if (h) jq.clearHandoff();
+    if (window.agWelcome && window.agWelcome.isOpen() && jq.isFreshDevice({
+        user: auth.currentUser, profile: PROFILE, hasProgress: STATUS.size > 0, isGenerated: window.AuthCore.isGeneratedNickname,
+    })) window.agWelcome.ask();
+}
+</script>
+<script type="module" src="/dashboard/showcase.js"></script>
+<script type="module" src="/help/help.js"></script>
+<script type="module" src="/dashboard/welcome.js"></script>
+<script type="module" src="/dashboard/nextstep.js"></script>
+<script type="module" src="/dashboard/focus.js"></script>
+<script type="module" src="/dashboard/invite.js"></script>
+<script type="module" src="/dashboard/restart.js"></script>
 </body>
 </html>
