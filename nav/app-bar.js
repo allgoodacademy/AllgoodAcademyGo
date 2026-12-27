@@ -37,9 +37,9 @@ const TABS = [
     ['home', 'Home', 'Home', '/', '', icon('<path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/>')],
     ['class', 'Class', 'Class', '/#class', 'teacher', icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>')],
     ['teachers', 'For teachers', 'Teach', '/for-teachers/', 'adult', icon('<path d="M3 4h18v12H3zM12 16v4M8 20h8M7 8h6M7 12h9"/>')],
-    ['labs', 'Labs', 'Labs', '/#labs', '', icon('<path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>')],
-    ['games', 'Games', 'Games', '/#games', '', icon('<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/>')],
-    ['sims', 'Simulations', 'Sims', '/#sims', '', icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')],
+    ['labs', 'Labs', 'Labs', '/jsh/', '', icon('<path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>')],
+    ['games', 'Games', 'Games', '/educational-games/', '', icon('<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/>')],
+    ['sims', 'Simulations', 'Sims', '/simulations/', '', icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')],
     ['espanol', 'Español', 'Español', '/#espanol', '', icon('<path d="M4 6h9M8.5 4v2M6 6c.5 3 3 5.5 6 6.5M11 6c-.6 3-3 6-6.5 7.5M13 20l4-9 4 9M14.3 17.2h5.4"/>')],
     ['videos', 'Videos', 'Videos', '/#videos', '', icon('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/>')],
 ];

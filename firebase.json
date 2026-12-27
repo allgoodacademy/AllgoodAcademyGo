@@ -162,6 +162,12 @@
         ]
       },
       {
+        "source": "/@(jsh|educational-games|simulations)/index.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        ]
+      },
+      {
         "source": "/mission-control/index.html",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
@@ -212,6 +218,24 @@
       },
       {
         "source": "/mission-control{,/,/index.html}",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        ]
+      },
+      {
+        "source": "/jsh{,/,/index.html}",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        ]
+      },
+      {
+        "source": "/educational-games{,/,/index.html}",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        ]
+      },
+      {
+        "source": "/simulations{,/,/index.html}",
         "headers": [
           { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
         ]

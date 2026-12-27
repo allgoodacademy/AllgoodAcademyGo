@@ -112,11 +112,11 @@ const PAGES = [
     // ¿Ser o estar? (AA-66): a La Habana práctica game, in the Español family like the stories.
     { file: 'public/espanol/ser-o-estar/index.html', slug: 'espanol-story', activity: true },
     // Hubs.
-    // Jodi's Schoolhouse Labs (AA-42): the landing page for the three Lab Packs, the
-    // "Labs" link in the bar. Built to docs/mockups/jsh-labs-v1.1.html.
-    { file: 'public/jsh/index.html', slug: 'labs', footer: true },
-    { file: 'public/educational-games/index.html', slug: 'games', footer: true },
-    { file: 'public/simulations/index.html', slug: 'simulations', footer: true },
+    // The dashboard open on Labs, Games and Simulations (AA-264): written whole from
+    // public/dashboard/index.html by scripts/build-hubs.js, so they draw the dashboard's own bar.
+    { file: 'public/jsh/index.html', slug: 'labs', sourceOnly: true },
+    { file: 'public/educational-games/index.html', slug: 'games', sourceOnly: true },
+    { file: 'public/simulations/index.html', slug: 'simulations', sourceOnly: true },
     { file: 'public/help/index.html', slug: 'help', tab: 'help', footer: true },
     // The How I build hub and articles: scripts/build-how-i-build.js writes them with this
     // same nav and footer, and build:nav / check:nav keep both regions in step afterwards.
