@@ -787,7 +787,21 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   .sc-lvs{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){.sc-lv{transition:none}}
-.sc-levels li small{display:block;color:var(--sc-soft)}
+/* A teacher's links to a level or one lesson (AA-281): what it teaches is the name, the rest is small. */
+.sc-d-head:has(.sc-levels.core[open])>.sc-art{align-self:start}   /* the picture stays at the top beside a long list */
+.sc-levels.core>ul{grid-template-columns:minmax(0,1fr);gap:0}
+.sc-levels.core>ul>li{display:block;padding:10px 0;border-top:1px solid var(--sc-line)}
+.sc-levels.core .r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sc-levels.core .r>span{min-width:0;overflow-wrap:anywhere}
+.sc-levels.core small{display:block;font-size:13.5px;line-height:1.4;color:var(--sc-soft)}
+.sc-levels.core .sc-mini{flex:none;max-width:60%;min-height:44px;white-space:normal}
+.sc-lvmore{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:var(--sc-text);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sc-lvmore svg{width:16px;height:16px}
+.sc-lvmore[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sc-levels.core ul ul{grid-template-columns:minmax(0,1fr);gap:0;padding-left:14px;border-left:2px solid var(--sc-line)}
+.sc-levels.core ul ul[hidden]{display:none}
+.sc-levels.core ul ul li{padding:5px 0}
+.sc-levels.core ul ul b{font-weight:600}
 
 /* The Estampa's page: progress line, facts in the text column, the three niveles side by side. */
 .sc-eprog{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;font-size:13.5px;color:var(--sc-soft)}

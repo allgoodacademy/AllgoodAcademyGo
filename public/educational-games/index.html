@@ -629,8 +629,12 @@ CORE_SUBJECTS.forEach((id, k) => {
     const row = (registryData.modules || []).find((m) => m.id === id);
     const { levels = [], lessons = [] } = coreData[k];
     for (const l of (row && row.levels) || []) {
-        l.topic = (levels.find((x) => String(x.n) === l.key) || {}).topic || '';
-        l.lessons = lessons.filter((x) => String(x.level) === l.key).length;
+        const own = levels.find((x) => String(x.n) === l.key) || {};
+        l.topic = own.topic || '';
+        l.place = own.name || '';     // the page's own name for it, shown second and small
+        l.grades = own.grades || '';
+        l.list = lessons.filter((x) => String(x.level) === l.key);   // { id, name, topic }: a teacher's link to each (AA-281)
+        l.lessons = l.list.length;
     }
 });
 // Everything live and listed: retired modules have no page, and a hidden module (Pattern

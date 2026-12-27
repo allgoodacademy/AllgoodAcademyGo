@@ -2264,7 +2264,7 @@ function studentRowsFor(it, who, cfg = null) {
             const lv = levelsOf(s, it);
             // By level, in any order: their names, so the gradebook says which. The quick check is said apart.
             if (lv) {
-                const has = lv.levels.filter((x) => x.result).map((x) => (it.levelsCount === 'lessons' ? `${x.name.split(':')[0]} (${x.result})` : x.name));
+                const has = lv.levels.filter((x) => x.result).map((x) => (it.levelsCount === 'lessons' ? `${x.name} (${x.result})` : x.name));
                 result = [p.completed ? 'Finished' : st.label, has.length ? has.join(', ') : '', lv.quick ? `Quick check: knew ${lv.quick.knew} of ${lv.quick.of}` : ''].filter(Boolean).join(' · ');
             } else result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
         }

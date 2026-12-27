@@ -4,490 +4,573 @@
   {
    "n": 1,
    "name": "The Hayfield",
-   "topic": "The four operations"
+   "topic": "The four operations",
+   "grades": "Grades 3 to 5"
   },
   {
    "n": 2,
    "name": "The Barn Workshop",
-   "topic": "Fractions"
+   "topic": "Fractions",
+   "grades": "Grades 3 to 6"
   },
   {
    "n": 3,
    "name": "The Feed Store",
-   "topic": "Decimals"
+   "topic": "Decimals",
+   "grades": "Grades 4 to 6"
   },
   {
    "n": 4,
    "name": "The Garden Stand",
-   "topic": "Ratios and percents"
+   "topic": "Ratios and percents",
+   "grades": "Grades 6 and 7"
   },
   {
    "n": 5,
    "name": "The Creek",
-   "topic": "Order of operations and negative numbers"
+   "topic": "Order of operations and negative numbers",
+   "grades": "Grades 5 to 7"
   },
   {
    "n": 6,
    "name": "The Scale House",
-   "topic": "Expressions and equations"
+   "topic": "Expressions and equations",
+   "grades": "Grades 6 to 8"
   },
   {
    "n": 7,
    "name": "The Fence Line",
-   "topic": "Shapes, angles and space"
+   "topic": "Shapes, angles and space",
+   "grades": "Grades 4 to 8"
   },
   {
    "n": 8,
    "name": "The County Fair",
-   "topic": "Data and chance"
+   "topic": "Data and chance",
+   "grades": "Grades 6 to 8"
   },
   {
    "n": 9,
    "name": "The Long Road",
-   "topic": "Lines and functions"
+   "topic": "Lines and functions",
+   "grades": "Grades 7 and 8"
   },
   {
    "n": 10,
    "name": "The Barn Raising",
-   "topic": "Powers, roots and right triangles"
+   "topic": "Powers, roots and right triangles",
+   "grades": "Grade 8"
   }
  ],
  "lessons": [
   {
    "id": "place",
    "name": "What a digit is worth",
+   "topic": "Place value",
    "level": 1,
    "parts": 5
   },
   {
    "id": "bignum",
    "name": "Compare and round big numbers",
+   "topic": "Comparing and rounding whole numbers",
    "level": 1,
    "parts": 5
   },
   {
    "id": "addsub",
    "name": "Add and subtract by trading",
+   "topic": "Adding and subtracting whole numbers with regrouping",
    "level": 1,
    "parts": 5
   },
   {
    "id": "multiply",
    "name": "What multiplying means",
+   "topic": "Meaning of multiplication: equal groups and times as many",
    "level": 1,
    "parts": 5
   },
   {
    "id": "facts",
    "name": "Quick facts",
+   "topic": "Multiplication facts",
    "level": 1,
    "parts": 5
   },
   {
    "id": "divide",
    "name": "What dividing means",
+   "topic": "Meaning of division, with remainders",
    "level": 1,
    "parts": 5
   },
   {
    "id": "bigger",
    "name": "Bigger numbers, same ideas",
+   "topic": "Multiplying and dividing larger numbers in parts, and estimating",
    "level": 1,
    "parts": 5
   },
   {
    "id": "longer",
    "name": "Three and four digits",
+   "topic": "Multiplying by one and two digits, and long division",
    "level": 1,
    "parts": 5
   },
   {
    "id": "factors",
    "name": "Factors and multiples",
+   "topic": "Factor pairs, multiples and prime numbers",
    "level": 1,
    "parts": 5
   },
   {
    "id": "which",
    "name": "Which one do I use?",
+   "topic": "Choosing the operation in word problems, including two-step",
    "level": 1,
    "parts": 5
   },
   {
    "id": "number",
    "name": "A fraction is a number",
+   "topic": "Fractions as numbers, including greater than 1",
    "level": 2,
    "parts": 5
   },
   {
    "id": "sharing",
    "name": "Sharing makes fractions",
+   "topic": "Fractions as division",
    "level": 2,
    "parts": 5
   },
   {
    "id": "same",
    "name": "Same size, different name",
+   "topic": "Equivalent fractions and simplest form",
    "level": 2,
    "parts": 5
   },
   {
    "id": "compare",
    "name": "Which one is bigger?",
+   "topic": "Comparing fractions",
    "level": 2,
    "parts": 5
   },
   {
    "id": "addfrac",
    "name": "Add and subtract fractions",
+   "topic": "Adding and subtracting fractions, like and unlike denominators",
    "level": 2,
    "parts": 5
   },
   {
    "id": "multfrac",
    "name": "Multiply fractions",
+   "topic": "Multiplying fractions",
    "level": 2,
    "parts": 5
   },
   {
    "id": "divfrac",
    "name": "Divide fractions",
+   "topic": "Dividing fractions",
    "level": 2,
    "parts": 5
   },
   {
    "id": "fracstory",
    "name": "Fraction stories",
+   "topic": "Fraction word problems",
    "level": 2,
    "parts": 5
   },
   {
    "id": "decimals",
    "name": "What a decimal says",
+   "topic": "Decimal place value",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decbig",
    "name": "Which decimal is bigger?",
+   "topic": "Comparing decimals",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decround",
    "name": "Round decimals",
+   "topic": "Rounding and estimating with decimals",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decadd",
    "name": "Add and subtract decimals",
+   "topic": "Adding and subtracting decimals and money",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decten",
    "name": "Times and divided by ten",
+   "topic": "Multiplying and dividing by powers of ten, and metric units",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decmult",
    "name": "Multiply decimals",
+   "topic": "Multiplying decimals",
    "level": 3,
    "parts": 5
   },
   {
    "id": "decdiv",
    "name": "Divide decimals",
+   "topic": "Dividing decimals",
    "level": 3,
    "parts": 5
   },
   {
    "id": "ratio",
    "name": "What a ratio says",
+   "topic": "Writing and reading ratios",
    "level": 4,
    "parts": 5
   },
   {
    "id": "ratiotable",
    "name": "Ratio tables",
+   "topic": "Equivalent ratios and ratio tables",
    "level": 4,
    "parts": 5
   },
   {
    "id": "rate",
    "name": "For one",
+   "topic": "Unit rates and better buys",
    "level": 4,
    "parts": 5
   },
   {
    "id": "units",
    "name": "Change the units",
+   "topic": "Converting units and rates",
    "level": 4,
    "parts": 5
   },
   {
    "id": "percent",
    "name": "What a percent is",
+   "topic": "Percents as fractions and decimals",
    "level": 4,
    "parts": 5
   },
   {
    "id": "percentof",
    "name": "Percent of a number",
+   "topic": "Finding the part, percent or whole",
    "level": 4,
    "parts": 5
   },
   {
    "id": "change",
    "name": "Percent up, percent down",
+   "topic": "Discount, tax, tip and percent change",
    "level": 4,
    "parts": 5
   },
   {
    "id": "order",
    "name": "Which part goes first?",
+   "topic": "Order of operations, with squares and cubes",
    "level": 5,
    "parts": 5
   },
   {
    "id": "below",
    "name": "Below zero",
+   "topic": "Negative numbers and opposites on a number line",
    "level": 5,
    "parts": 5
   },
   {
    "id": "intcompare",
    "name": "Compare negative numbers",
+   "topic": "Comparing negative numbers and absolute value",
    "level": 5,
    "parts": 5
   },
   {
    "id": "plane",
    "name": "The coordinate plane",
+   "topic": "Plotting points and finding distance on the coordinate plane",
    "level": 5,
    "parts": 5
   },
   {
    "id": "addneg",
    "name": "Add with negatives",
+   "topic": "Adding positive and negative numbers",
    "level": 5,
    "parts": 5
   },
   {
    "id": "subneg",
    "name": "Subtract with negatives",
+   "topic": "Subtracting positive and negative numbers",
    "level": 5,
    "parts": 5
   },
   {
    "id": "mulneg",
    "name": "Multiply and divide with negatives",
+   "topic": "Multiplying and dividing positive and negative numbers",
    "level": 5,
    "parts": 5
   },
   {
    "id": "letters",
    "name": "What the letter means",
+   "topic": "Variables, and writing and evaluating expressions",
    "level": 6,
    "parts": 5
   },
   {
    "id": "like",
    "name": "Clean it up",
+   "topic": "Combining like terms and the distributive property",
    "level": 6,
    "parts": 5
   },
   {
    "id": "onestep",
    "name": "One-step equations",
+   "topic": "One-step equations",
    "level": 6,
    "parts": 5
   },
   {
    "id": "twostep",
    "name": "Two-step equations",
+   "topic": "Two-step equations, including parentheses",
    "level": 6,
    "parts": 5
   },
   {
    "id": "bothsides",
    "name": "Letters on both sides",
+   "topic": "Equations with variables on both sides",
    "level": 6,
    "parts": 5
   },
   {
    "id": "inequal",
    "name": "More than, less than",
+   "topic": "Graphing and solving inequalities",
    "level": 6,
    "parts": 5
   },
   {
    "id": "storyeq",
    "name": "Stories into equations",
+   "topic": "Writing equations and inequalities from word problems",
    "level": 6,
    "parts": 5
   },
   {
    "id": "fence",
    "name": "Around it or across it?",
+   "topic": "Area and perimeter",
    "level": 7,
    "parts": 5
   },
   {
    "id": "triarea",
    "name": "Triangles and slanted shapes",
+   "topic": "Area of triangles, parallelograms and combined shapes",
    "level": 7,
    "parts": 5
   },
   {
    "id": "angles",
    "name": "Angles",
+   "topic": "Naming, measuring and adding angles",
    "level": 7,
    "parts": 5
   },
   {
    "id": "anglefacts",
    "name": "Find the missing angle",
+   "topic": "Missing angles: lines, crossing lines and triangles",
    "level": 7,
    "parts": 5
   },
   {
    "id": "circles",
    "name": "Circles",
+   "topic": "Radius, diameter, circumference and area",
    "level": 7,
    "parts": 5
   },
   {
    "id": "volume",
    "name": "Fill it or cover it",
+   "topic": "Volume and surface area of boxes, and volume of cylinders",
    "level": 7,
    "parts": 5
   },
   {
    "id": "scale",
    "name": "Scale drawings",
+   "topic": "Scale drawings and similar figures",
    "level": 7,
    "parts": 5
   },
   {
    "id": "graphs",
    "name": "Read the graph",
+   "topic": "Bar graphs, dot plots and misleading graphs",
    "level": 8,
    "parts": 5
   },
   {
    "id": "center",
    "name": "What's typical?",
+   "topic": "Mean and median",
    "level": 8,
    "parts": 5
   },
   {
    "id": "spread",
    "name": "How spread out?",
+   "topic": "Range, box plots and outliers",
    "level": 8,
    "parts": 5
   },
   {
    "id": "sample",
    "name": "Ask some, learn about all",
+   "topic": "Samples and predictions about a population",
    "level": 8,
    "parts": 5
   },
   {
    "id": "chance",
    "name": "How likely?",
+   "topic": "Probability of one event",
    "level": 8,
    "parts": 5
   },
   {
    "id": "twothings",
    "name": "Two things at once",
+   "topic": "Probability of two events",
    "level": 8,
    "parts": 5
   },
   {
    "id": "scatter",
    "name": "Do they go together?",
+   "topic": "Scatter plots, lines of fit and two-way tables",
    "level": 8,
    "parts": 5
   },
   {
    "id": "steady",
    "name": "A steady pace",
+   "topic": "Proportional relationships and y = kx",
    "level": 9,
    "parts": 5
   },
   {
    "id": "slope",
    "name": "How steep?",
+   "topic": "Slope from a graph and from two points",
    "level": 9,
    "parts": 5
   },
   {
    "id": "rules",
    "name": "What's the rule?",
+   "topic": "Functions and function rules",
    "level": 9,
    "parts": 5
   },
   {
    "id": "lineeq",
    "name": "Start and step",
+   "topic": "Slope-intercept form, y = mx + b",
    "level": 9,
    "parts": 5
   },
   {
    "id": "grow",
    "name": "Compare what grows",
+   "topic": "Comparing functions, linear and nonlinear",
    "level": 9,
    "parts": 5
   },
   {
    "id": "cross",
    "name": "Where lines meet",
+   "topic": "Systems of two linear equations",
    "level": 9,
    "parts": 5
   },
   {
    "id": "powers",
    "name": "Exponent rules",
+   "topic": "Exponent rules, zero and negative exponents",
    "level": 10,
    "parts": 5
   },
   {
    "id": "sci",
    "name": "Very big, very small",
+   "topic": "Scientific notation",
    "level": 10,
    "parts": 5
   },
   {
    "id": "roots",
    "name": "Roots",
+   "topic": "Square roots and cube roots",
    "level": 10,
    "parts": 5
   },
   {
    "id": "between",
    "name": "Roots that don't come out even",
+   "topic": "Estimating roots, and irrational numbers",
    "level": 10,
    "parts": 5
   },
   {
    "id": "pythag",
    "name": "The right triangle rule",
+   "topic": "Using the Pythagorean theorem",
    "level": 10,
    "parts": 5
   },
   {
    "id": "square",
    "name": "Is it square?",
+   "topic": "Testing for a right triangle, and distance between points",
    "level": 10,
    "parts": 5
   },
   {
    "id": "moves",
    "name": "Slide, flip, turn",
+   "topic": "Translations, reflections, rotations and dilations",
    "level": 10,
    "parts": 5
   }

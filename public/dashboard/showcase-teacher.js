@@ -355,6 +355,55 @@ function moreGuides(i, shown) {
     }
     return links.length ? `<p class="sc-tnote">Also for this lesson: ${links.join(' · ')}</p>` : '';
 }
+// LINKS A TEACHER CAN PASTE (AA-220): one per level (registry `levels`), each with its own Copy button. A core subject (AA-281)
+// has one per lesson too, under its level: what it teaches first, the student's title second.
+const copyBtn = (id, url, name) => `<button class="sc-mini" type="button" id="${esc(id)}" data-t="level-copy" data-url="${esc(`https://allgoodacademy.com${url}`)}" data-name="${esc(name)}"><span>Copy link</span><span class="sr">: ${esc(name)}</span></button>`;
+function levelLinks(i) {
+    const levels = i.levels || [];
+    if (!levels.length) return '';
+    if (i.type !== 'core') return `<details class="sc-levels"><summary>Link to one level</summary><p>Paste a link wherever your class gets its work. It opens that level first.</p><ul>${levels.map((l) => `<li><span>${esc(l.name)}</span>${copyBtn(`sc-lvc-${l.key}`, `${i.url}?level=${l.slug}`, l.name)}</li>`).join('')}</ul></details>`;
+    lessonsOff(i);
+    return `<details class="sc-levels core"><summary>Link to a level or one lesson</summary><p>Paste a link wherever your class gets its work. Pick a whole level, or just the one lesson a student needs.</p><ul>${levels.map((l) => {
+        const list = (l.list || []).filter((x) => !(OFF.get(i.id) || new Set()).has(x.id));
+        return `<li><div class="r"><span><b>${esc(l.name)}</b>${l.grades ? `<small>Usually ${esc(l.grades.replace(/^G/, 'g'))}</small>` : ''}</span>${copyBtn(`sc-lvc-${l.key}`, `${i.url}?level=${l.slug}`, l.name)}</div>${list.length ? `
+            <button class="sc-lvmore" type="button" id="sc-lvm-${esc(l.key)}" data-t="level-lessons" aria-expanded="false" aria-controls="sc-lvl-${esc(l.key)}"><span class="n">${seeLessons(list.length)}</span><span class="sr"> in ${esc(l.name)}</span>${ICON.chev}</button>
+            <ul id="sc-lvl-${esc(l.key)}" hidden>${list.map((x) => `<li class="r" data-lesson="${esc(x.id)}"><span><b>${esc(x.topic || x.name)}</b>${x.topic && x.topic !== x.name ? `<small>${esc(x.name)}</small>` : ''}</span>${copyBtn(`sc-lsc-${x.id}`, `${i.url}#${x.id}`, x.topic || x.name)}</li>`).join('')}</ul>` : ''}</li>`;
+    }).join('')}</ul></details>`;
+}
+const seeLessons = (n) => (n === 1 ? 'See the 1 lesson' : `See the ${n} lessons`);
+// One level's lessons at a time. The button she pressed stays where it is when a longer list above it closes.
+export function showLessons(btn) {
+    if (!btn) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true', dlg = $('sc-detail'), top = btn.getBoundingClientRect().top;
+    dlg.querySelectorAll('.sc-lvmore').forEach((b) => {
+        const on = open && b === btn;
+        b.setAttribute('aria-expanded', String(on));
+        $(b.getAttribute('aria-controls')).hidden = !on;
+    });
+    dlg.scrollTop += btn.getBoundingClientRect().top - top;
+}
+// Lessons switched off in Insider (config/math_lessons, AA-227): no link to one. Read once, when a teacher first opens the
+// subject's page; the list is closed then, so a row that goes is gone before she looks. No answer: every lesson shows, as on
+// the math page itself, and the lesson's own page still says it is being fixed.
+const OFF_DOC = { 'math-with-jodi': 'math_lessons' };
+const OFF = new Map();   // subject id -> Set of lesson ids
+async function lessonsOff(i) {
+    if (!OFF_DOC[i.id] || OFF.has(i.id)) return;
+    OFF.set(i.id, new Set());
+    try {
+        const d = C.D(), { getDoc, doc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+        const s = await getDoc(doc(d.db, 'artifacts', d.appId, 'config', OFF_DOC[i.id])), off = s.exists() ? s.data().off : [];
+        OFF.set(i.id, new Set(Array.isArray(off) ? off : []));
+    } catch (e) { OFF.delete(i.id); console.warn('[Showcase] lesson switches not read: every lesson shows', e && e.code); return; }
+    const dlg = $('sc-detail');
+    if (dlg.dataset.id !== i.id) return;
+    dlg.querySelectorAll('.sc-levels [data-lesson]').forEach((li) => {
+        if (!OFF.get(i.id).has(li.dataset.lesson)) return;
+        const ul = li.parentElement, btn = ul.previousElementSibling;
+        li.remove();
+        if (ul.children.length) btn.querySelector('.n').textContent = seeLessons(ul.children.length); else { btn.remove(); ul.remove(); }
+    });
+}
 export function detailAfter(i) {
     const t = T();
     let out = '';
@@ -369,9 +418,7 @@ export function detailAfter(i) {
     if (t && t.readOnly) out += '<p class="sc-tnote">This class is read-only, so its assignments can\'t change until you renew Pro.</p>';
     // Share to Google Classroom (AA-136): a signed-in teacher with a class, never a preview.
     if (t && t.ready && t.code) out += `<div class="sc-tnote sc-gcline">${gcHTML(i, 'link')}</div>`;
-    // A lesson played by level (registry `levels`, AA-220): one link per level, each with its own Copy button.
-    const levels = i.levels || [];
-    if (levels.length) out += `<details class="sc-levels"><summary>Link to one level</summary><p>Paste a link wherever your class gets its work. It opens that level first.</p><ul>${levels.map((l) => `<li><span>${esc(l.name)}${l.topic ? `<small>${esc(l.topic)}</small>` : ''}</span><button class="sc-mini" type="button" data-t="level-copy" data-url="${esc(`https://allgoodacademy.com${i.url}?level=${l.slug}`)}" data-name="${esc(l.name)}"><span>Copy link</span><span class="sr">: ${esc(l.name)}</span></button></li>`).join('')}</ul></details>`;
+    out += levelLinks(i);
     // The guide line only when this item has a guide (AA-58).
     const g = guideOf(i);
     if (g) {
@@ -664,6 +711,7 @@ export function onClick(e) {
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
     if (a === 'plan-copy') { copyPlan(t); return true; }
     if (a === 'level-copy') { copyLevel(t); return true; }
+    if (a === 'level-lessons') { showLessons(t); return true; }
     if (!api) return true;
     if (['switch', 'newclass', 'rename', 'delete', 'restart', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
     if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }

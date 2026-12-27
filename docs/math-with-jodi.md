@@ -32,13 +32,28 @@ The saved record is read once. A failed read never overwrites it. Two students o
 
 It is the first card in the **Jodi's Schoolhouse** row, the home for core subjects. The registry row says `shelf: "schoolhouse"` and `subject: "Math"`. The card's level topics ("Fractions") are the page's own `LEVELS[].sub`, written to `public/data/math-with-jodi.json` as `topic` by `npm run build:math-lessons`; nothing else holds a copy. A student's count per level comes from the saved record's `done`.
 
-**A second subject:** a registry row and a `simulations.json` row with `shelf: "schoolhouse"`, a `subject`, `levels` and `levelsCount: "lessons"`; its own `public/data/<id>.json` with `levels: [{ n, name, topic }]` and `lessons: [{ level }]`; its id in `CORE_SUBJECTS` (`public/dashboard/index.html`). `npm run check:modules` says what is missing.
+**A second subject:** a registry row and a `simulations.json` row with `shelf: "schoolhouse"`, a `subject`, `levels` and `levelsCount: "lessons"`; its own `public/data/<id>.json` with `levels: [{ n, name, topic, grades }]` and `lessons: [{ id, name, topic, level }]`; its id in `CORE_SUBJECTS` (`public/dashboard/index.html`). `npm run check:modules` says what is missing.
+
+## Names: the topic first (AA-281, MJ4)
+
+**The math topic is the name. A farm name is decoration: second and smaller, or not shown.** Each fact has one home, and the rest is carried by `npm run build:math-lessons` into `public/data/math-with-jodi.json`:
+
+| What | Where it is written | Example |
+|---|---|---|
+| A level's topic and usual grades | `LEVELS[].sub` and `.gr` (`content.js`, `map.js`, `all.js`) | Fractions, Grades 3 to 6 |
+| What a lesson teaches, for a teacher | `LESSON_TOPICS` (`map.js`), on the lesson as `topic` | Equivalent fractions and simplest form |
+| The student's title of a lesson | `name` | Same size, different name |
+| A level's name everywhere else on the site | the registry row's `levels[].name`: "Level n: topic" | Level 2: Fractions |
+
+`npm run check:modules` and `tests/math-with-jodi.test.mjs` fail when the registry and the page disagree or a lesson has no topic. The registry's `key` and `slug` never change: saved work and links use them (the slugs are still the farm names).
+
+A teacher's **Link to a level or one lesson** is `levelLinks()` in `public/dashboard/showcase-teacher.js`. It leaves out the lessons in `config/math_lessons`, read once when a teacher opens the subject's page.
 
 ## After changing a lesson
 
 1. `npm run test:math-with-jodi-math`: three separate solvers re-work the questions and every calculation written in words (about 80 seconds).
 2. `npm run check:kid-safe`.
-3. `npm run build:math-lessons` if a name, a level's topic, a skill or the number of parts changed.
+3. `npm run build:math-lessons` if a name, a topic, a level's grades, a skill or the number of parts changed.
 4. `npm run test:math-with-jodi-sweep`: every lesson and practice set, right and wrong, at three sizes. `MJ_SIZE` and `MJ_PART` split it.
 5. `npm run test:math-with-jodi-walk`: against the emulators.
 6. In Level 1, if you changed what Jodi says before a question: its clip has to be made again ([math-with-jodi-audio.md](math-with-jodi-audio.md)). `npm run test:math-with-jodi-voice` checks the buttons.

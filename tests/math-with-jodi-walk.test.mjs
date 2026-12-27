@@ -8,6 +8,7 @@
 //   whose progress  two students on one device; a teacher's look around saves nothing; a failed read never overwrites.
 //   other ways      keyboard only (open, flag, close, answer, go on), axe on each kind of screen, 200% zoom, the paper sheet.
 //   the row         Jodi's Schoolhouse on Home and Labs (AA-237): a guest, a student with progress, a teacher; search; keys; zoom.
+//   the links       a teacher's Link to a level or one lesson (AA-281): topics first, one level open, keys, zoom; both links open signed out.
 //   a teacher       Mission Control names the levels, with no quick check and no empty box.
 // Every lesson and every practice set, right and wrong, at three sizes: tests/math-with-jodi-sweep.test.mjs.
 // LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
@@ -31,6 +32,7 @@ const known = (page) => page.waitForFunction(() => localStorage.getItem('aa_math
 const clean = async (page, name, o) => { let p = await problems(page, o); if (p.length) { await page.waitForTimeout(300); p = await problems(page, o); } assert.deepEqual(p, [], name); };
 const hosts = (d) => { const seen = new Set(); d.page.on('request', (r) => seen.add(new URL(r.url()).host)); return seen; };
 const guest = (size = LAPTOP) => device(size);
+const DATA = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/data/math-with-jodi.json', import.meta.url), 'utf8')), FARM = new RegExp(DATA.levels.map((l) => l.name).join('|'), 'i');
 async function insider(hash = '#/feedback') {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' }), page = await ctx.newPage(), errors = [];
     page.setDefaultTimeout(30000); page.on('pageerror', (e) => errors.push(String(e)));
@@ -110,6 +112,8 @@ test('on or off: a switch in Insider moves the link, search, the path and mixed 
     assert.deepEqual((await D('config/math_lessons').get()).data().off, ['facts']); assert.deepEqual(Object.keys((await D('config/math_lessons').get()).data()).sort(), ['off', 'updatedAt']);
     await go(p); await p.waitForFunction(() => !document.querySelector('.path [data-go=facts]'), null, { timeout: 30000 }); assert.equal(await found(), 0, 'not in search');
     for (const h of ['#facts', '#facts-learn', '#facts-practice', '#facts-paper']) { await go(p, h); await p.waitForFunction(() => /We're fixing this lesson/.test(document.querySelector('h1')?.innerText || ''), null, { timeout: 30000 }); } await axe(p, 'a lesson that is off'); await shot(p, 'fixing');
+    // A teacher has no link to it (AA-281), and the other nine are there.
+    const L = await teacher('mjoff', [`MJO${RUN}`]); await panel(L.page); await L.page.waitForFunction(() => document.querySelector('#sc-lvm-1 .n').textContent === 'See the 9 lessons', null, { timeout: 30000 }); assert.equal(await L.page.locator('[data-lesson=facts]').count(), 0); assert.equal(await L.page.locator('#sc-lvl-1 [data-lesson]').count(), 9); assert.deepEqual(L.errors, []); await L.ctx.close();
     // Mixed practice, for a student who knows that lesson: none of its skills, over many sets.
     const used = await p.evaluate(async () => { const skills = window.MODS ? MODS : null; const id = 'facts', mine = MODS.find((m) => m.id === id).skills.map((s) => s[0]); return { mine, all: !!skills }; }).catch(() => null);
     await go(p, '#place-practice'); await p.waitForTimeout(1500); const ids = []; await player(p).set({ each: async (c) => ids.push(c.id) }); if (used) assert.deepEqual(ids.filter((x) => used.mine.includes(x)), []);
@@ -154,13 +158,13 @@ test('a teacher: Mission Control names the levels, with no quick check and no em
     const code = `MJD${RUN}`, T = await teacher('mjteach', [code], { width: 1366, height: 900 }, { assignedSims: [ID] }), s = await member(code, LAPTOP);
     await go(s.page, '#place-practice'); await known(s.page); await player(s.page).set(); await until(async () => state(await record(s.uid)).done, 'saved'); await s.page.waitForTimeout(1000); await s.ctx.close();
     const t = T.page; await t.goto(`${base}/#home`); await t.reload(); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID); await t.waitForSelector('[data-levels]', { timeout: 20000 }); const says = (await t.innerText('[data-levels]')).replace(/\s+/g, ' ');
-    assert.match(says, /lessons the student practiced to the end/); assert.match(says, /1 of 10/); assert.doesNotMatch(says, /quick check/i); assert.doesNotMatch(await t.innerText('main'), /Present mode|Worth five minutes/i); assert.equal(await t.locator('h3', { hasText: 'Predictions' }).count(), 0); assert.equal(await t.locator('[data-level-skills]').count(), 0); await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'mission-control');
+    assert.match(says, /lessons the student practiced to the end/); assert.match(says, /1 of 10/); assert.match(says, /Level 1: The four operations Level 2: Fractions/i); assert.doesNotMatch(await t.innerText('main'), FARM); assert.match(await t.innerText('main'), /Level 1: The four operations \(1 of 10\)/); assert.doesNotMatch(says, /quick check/i); assert.doesNotMatch(await t.innerText('main'), /Present mode|Worth five minutes/i); assert.equal(await t.locator('h3', { hasText: 'Predictions' }).count(), 0); assert.equal(await t.locator('[data-level-skills]').count(), 0); await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'mission-control');
     await t.goto('about:blank'); await t.goto(`${base}/#reports`); await t.locator('#rtab-schoolhouse').click(); await t.waitForFunction(() => /Math with Jodi/.test((document.querySelector('#rpanel') || {}).innerText || '')); await axe(t, 'its Reports tab');
     assert.deepEqual(T.errors, []); await T.ctx.close();
 });
 
 // JODI'S SCHOOLHOUSE (AA-237): one card, right after the first row, never twice in a row nor in another one, nothing cut off.
-const TOPICS = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/data/math-with-jodi.json', import.meta.url), 'utf8')).levels.map((l) => l.topic);
+const TOPICS = DATA.levels.map((l) => l.topic);
 const SIZE = [[1366, 650], [390, 844], [683, 325], [768, 900]];   // 683 wide is a 1366 laptop at 200% zoom
 const theRow = (page, view) => page.evaluate((v) => {
     const root = document.querySelector(`.sc-view[data-v="${v}"]`), rows = [...root.querySelectorAll('.sc-shelf')], at = rows.findIndex((r) => r.querySelector('h2').textContent === "Jodi's Schoolhouse"), r = rows[at], c = r.querySelector('.sc-core');
@@ -188,7 +192,7 @@ test('the row, a guest: after Up next, a level opens at that level, by keyboard 
     await p.focus('#sc-core-home-math-with-jodi'); await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.id), 'sc-core-home-math-with-jodi-more');
     await p.keyboard.press('Enter'); await p.waitForSelector('#sc-detail[open]'); assert.match(await p.innerText('#sc-detail'), /Math with Jodi/); await p.keyboard.press('Escape'); await p.waitForFunction(() => document.activeElement.id === 'sc-core-home-math-with-jodi-more'); await p.waitForTimeout(300);   // the dialog's own close event gives the focus back a moment later
     await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.id), 'sc-core-home-math-with-jodi-2');
-    await p.keyboard.press('Enter'); await p.waitForURL('**/jsh/math-with-jodi/?level=barn-workshop'); await p.waitForFunction(() => window.MathJodi); assert.match(await p.innerText('body'), /The Barn Workshop/);
+    await p.keyboard.press('Enter'); await p.waitForURL('**/jsh/math-with-jodi/?level=barn-workshop'); await p.waitForFunction(() => window.MathJodi); assert.match(await p.innerText('.level.open h2'), /Fractions\s+The Barn Workshop/);
     await home(p); await p.locator('.sc-view[data-v="home"] .sc-core h3 a').click({ position: { x: 5, y: 5 } }); await p.waitForURL((u) => u.pathname === PAGE && !u.search);
     await home(p); await p.locator('.sc-shelf', { has: p.locator('#sc-core-home-h') }).locator('a.all').click(); await p.waitForFunction(() => { const h = document.querySelector('#sc-core-labs-h'); return h && h.checkVisibility() && h.getBoundingClientRect().top < innerHeight; });
     for (const q of ['math', 'fractions', 'percent']) { await home(p); await p.locator('#sc-srch input').fill(q); await p.waitForFunction(() => /Math with Jodi/.test(document.querySelector('#sc-srch').innerText), null, { timeout: 10000 }).catch(() => assert.fail(`search: ${q}`)); }
@@ -210,6 +214,38 @@ test('the row, a teacher: after what is assigned, Assign from the card, a previe
     await t.locator('dialog.sc-sheet[open] .sc-btn.go').first().click(); await until(async () => ((await D(`classrooms/${code}`).get()).data().assignedSims || []).includes(ID), 'assigned');
     await t.waitForFunction(() => /Assigned/.test(document.querySelector('#sc-core-home-math-with-jodi-assign').innerText)); await shot(t, 'row-assigned'); assert.deepEqual(T.errors, []); await T.ctx.close();
     const v = await device(LAPTOP, { role: 'teacher' }); await v.ctx.addInitScript(() => { try { localStorage.removeItem('ag_account'); } catch (e) { /* */ } }); await v.page.goto(`${base}/privacy/`); await home(v.page); assert.match((await theRow(v.page, 'home')).says, /Assign… \(make a class first\)/); assert.deepEqual(v.errors, []); await v.ctx.close();
+});
+
+// A TEACHER'S LINKS (AA-281, MJ4).
+async function panel(page) {
+    await home(page); await page.waitForFunction(() => window.agTeacher && window.agTeacher.ready && document.querySelector('#sc-core-home-math-with-jodi-assign'), null, { timeout: 30000 });
+    await page.click('#sc-core-home-math-with-jodi-more'); await page.waitForSelector('#sc-detail[open] .sc-levels'); await page.click('.sc-levels > summary');
+}
+test('the links: a level or one lesson, by what it teaches, and both open signed out', { timeout: 240000 }, async () => {
+    const T = await teacher('mjlinks', [`MJL${RUN}`]), t = T.page; await T.ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    for (const [width, height] of SIZE) {
+        await t.setViewportSize({ width, height }); await panel(t);
+        assert.equal(await t.innerText('.sc-levels > summary'), 'Link to a level or one lesson'); assert.equal(await t.innerText('.sc-levels > p'), 'Paste a link wherever your class gets its work. Pick a whole level, or just the one lesson a student needs.');
+        assert.deepEqual(await t.locator('.sc-levels > ul > li > .r > span').evaluateAll((l) => l.map((x) => [x.querySelector('b').textContent, x.querySelector('small').textContent])), DATA.levels.map((l) => [`Level ${l.n}: ${l.topic}`, `Usually ${l.grades.replace('G', 'g')}`]));
+        assert.equal(await t.locator('.sc-lvmore[aria-expanded=true]').count(), 0, 'closed to start with');
+        for (const n of [10, 2]) await t.click(`#sc-lvm-${n}`); assert.deepEqual(await t.locator('.sc-lvmore').evaluateAll((l) => l.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.id)), ['sc-lvm-2'], 'one level at a time'); assert.equal(await t.locator('#sc-lvl-10').isVisible(), false);
+        assert.equal(await t.innerText('#sc-lvm-2 .n'), 'See the 8 lessons'); assert.deepEqual(await t.locator('#sc-lvl-2 li > span').evaluateAll((l) => l.map((x) => [x.querySelector('b').textContent, x.querySelector('small').textContent])), DATA.lessons.filter((l) => l.level === 2).map((l) => [l.topic, l.name]));
+        const bad = await t.evaluate(() => { const d = document.querySelector('.sc-levels').getBoundingClientRect(); return [...document.querySelectorAll('.sc-levels.core button, .sc-levels.core b, .sc-levels.core small')].filter((e) => e.checkVisibility()).filter((e) => { const b = e.getBoundingClientRect(); return b.right > d.right + 1 || b.left < d.left - 1 || (e.tagName === 'BUTTON' && b.height < 44); }).map((e) => e.textContent); }); assert.deepEqual(bad, [], `${width}: cut off or under 44px`);
+        await axe(t, `the links, ${width}`); await t.locator('.sc-levels > summary').evaluate((e) => e.scrollIntoView({ block: 'start' })); await shot(t, `links-${width}`); assert.doesNotMatch(await t.innerText('#sc-detail'), FARM);
+    }
+    // Keys alone, and a redraw underneath her keeps the level open and her place.
+    await t.setViewportSize(LAPTOP); await panel(t); await t.focus('.sc-levels > summary'); for (const id of ['sc-lvc-1', 'sc-lvm-1', 'sc-lvc-2', 'sc-lvm-2']) { await t.keyboard.press('Tab'); assert.equal(await t.evaluate(() => document.activeElement.id), id); }
+    await t.keyboard.press('Enter'); for (let i = 0; i < 3; i++) await t.keyboard.press('Tab'); assert.equal(await t.evaluate(() => document.activeElement.id), 'sc-lsc-same'); await t.keyboard.press('Enter'); const lesson = `https://allgoodacademy.com${PAGE}#same`;
+    await t.waitForFunction(() => /Copied/.test(document.activeElement.textContent)); assert.equal(await t.evaluate(() => navigator.clipboard.readText()), lesson);
+    await t.evaluate(() => window.dispatchEvent(new CustomEvent('ag:dash'))); assert.equal(await t.evaluate(() => document.activeElement.id), 'sc-lsc-same'); assert.equal(await t.locator('#sc-lvl-2').isVisible(), true);
+    await t.click('#sc-lvc-2'); await t.waitForFunction(() => /Copied/.test(document.querySelector('#sc-lvc-2').textContent)); const level = await t.evaluate(() => navigator.clipboard.readText()); assert.equal(level, `https://allgoodacademy.com${PAGE}?level=barn-workshop`);
+    await t.click('#sc-lvm-2'); assert.equal(await t.locator('#sc-lvl-2').isVisible(), false); assert.deepEqual(T.errors, []); await T.ctx.close();
+    const g = await guest(), p = g.page, open = async (u) => go(p, u.slice(`https://allgoodacademy.com${PAGE}`.length));
+    await open(level); assert.match(await p.innerText('.level.open h2'), /Fractions/); assert.equal(await p.locator('.level.open').count(), 1); await shot(p, 'level-link');
+    await open(lesson); await p.waitForSelector('.stopcard'); assert.equal(await p.innerText('.stopcard h1'), 'Same size, different name'); assert.equal(await p.innerText('.lvl'), 'Level 2: Fractions'); await shot(p, 'lesson-link');
+    // The page's own search knows the topics, and says them.
+    for (const [q, id] of [['equivalent fractions', 'same'], ['simplest form', 'same'], ['unit rates', 'rate'], ['two-way tables', 'scatter'], ['slope-intercept', 'lineeq']]) { await go(p); await p.fill('#seek', q); assert.equal(await p.locator('#hits [data-go]').first().getAttribute('data-go'), id, q); assert.equal(await p.locator('#hits .tp').first().innerText(), DATA.lessons.find((l) => l.id === id).topic); }
+    await axe(p, 'search results'); await shot(p, 'search'); assert.deepEqual(g.errors, []); await g.ctx.close();
 });
 
 // Side by side: each test has its own people, and the lesson the switch test turns off is in no other test.

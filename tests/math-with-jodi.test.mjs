@@ -16,9 +16,20 @@ const cat = MQ.catalogue(json('public/data/math-with-jodi.json'));
 test('10 levels, 73 lessons, 219 skills, and the site says the same', () => {
     assert.deepEqual([LEVELS.length, MODS.length, G.skills.length], [10, 73, 219]);
     const row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi');
-    assert.deepEqual(row.levels.map((l) => l.name), LEVELS.map((l) => `Level ${l.n}: ${l.name}`));
     assert.equal(read('public/data/math-with-jodi.json'), build(), 'stale: npm run build:math-lessons');
     assert.ok(MODS.every((m) => /^[a-z]{2,20}$/.test(m.id)), 'firestore.rules holds the ids of config/math_lessons to this shape');
+});
+// AA-281: the math topic is the name; a farm name never stands without it.
+test('a teacher can tell what is taught: every level and lesson has its topic, and the registry names levels by it', () => {
+    const row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi'), data = json('public/data/math-with-jodi.json');
+    assert.deepEqual(row.levels.map((l) => [l.key, l.name]), LEVELS.map((l) => [String(l.n), `Level ${l.n}: ${l.sub}`]));
+    assert.deepEqual(row.levels.map((l) => l.slug), ['hayfield', 'barn-workshop', 'feed-store', 'garden-stand', 'creek', 'scale-house', 'fence-line', 'county-fair', 'long-road', 'barn-raising'], 'links and saved work use these: never rename one');
+    for (const l of data.levels) assert.ok(l.topic && /^Grades? \d/.test(l.grades), `level ${l.n}`);
+    for (const m of MODS) assert.ok(m.topic && m.topic.trim() === m.topic, `${m.id} has a topic`);
+    assert.equal(new Set(MODS.map((m) => m.topic)).size, 73); assert.deepEqual(data.lessons.map((l) => [l.id, l.topic]), MODS.map((m) => [m.id, m.topic]));
+    assert.deepEqual(MQ.switches(null, cat).map((l) => l.name), LEVELS.map((l) => l.sub), 'Insider too');
+    const farm = LEVELS.map((l) => l.name);
+    for (const p of ['public/data/modules-registry.json', 'functions/shared/modules-registry.json', 'public/data/search-index.json', 'public/data/simulations.json', 'public/help/help-data.js', 'docs/playbook/math-with-jodi.md', 'public/for-teachers/standards/index.html']) for (const f of farm) assert.ok(!read(p).includes(f), `${p} says "${f}"`);
 });
 test('public words: math practice by skill, and no claim we cannot back', () => {
     const row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi'), sim = json('public/data/simulations.json').simulations.find((m) => m.id === 'math-with-jodi');

@@ -1017,7 +1017,11 @@ try {
       if (!core.includes(`'${m.id}'`)) fail(`public/dashboard/index.html: CORE_SUBJECTS does not list "${m.id}", so its card has no topics`);
       let topics = [];
       try { topics = JSON.parse(read(`public/data/${m.id}.json`)).levels; } catch (e) { fail(`public/data/${m.id}.json: missing or unreadable; "${m.id}" gets its levels' topics from it`); }
-      for (const l of m.levels || []) if (!(topics.find((t) => String(t.n) === l.key) || {}).topic) fail(`public/data/${m.id}.json: level ${l.key} has no \`topic\``);
+      for (const l of m.levels || []) {
+        const topic = (topics.find((t) => String(t.n) === l.key) || {}).topic;
+        if (!topic) fail(`public/data/${m.id}.json: level ${l.key} has no \`topic\``);
+        else if (l.name !== `Level ${l.key}: ${topic}`) fail(`registry '${m.id}': level ${l.key} is named "${l.name}"; a teacher needs what it teaches: "Level ${l.key}: ${topic}" (AA-281)`);
+      }
       if (m.url && !m.retired && !m.hidden && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: Jodi's Schoolhouse has no link to "${m.id}" (${m.url})`);
     } else if (m.subject !== undefined) fail(`registry: "${m.id}" has a \`subject\`, which only a "schoolhouse" row carries`);
   }
