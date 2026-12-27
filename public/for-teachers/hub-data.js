@@ -27,7 +27,7 @@ export const ROWS = [
     { item: 'wolves-and-deer', img: art('wolves-and-deer-v1'), name: 'Wolves & Deer', topic: 'Predator and prey', g: 'sci', what: 'Lesson plan', guide: 'wolves-and-deer' },
     { item: 'el-viaje', img: art('el-viaje-v1'), name: 'El Viaje', topic: 'Preterite and imperfect', g: 'es', what: 'Sub plan: La maleta perdida', guide: 'la-maleta-unplugged' },
     { item: 'el-mundial', img: art('el-mundial-v1'), name: 'El Mundial', topic: 'Preterite and imperfect', g: 'es', what: 'Teaching guide', guide: 'el-mundial' },
-    { item: 'la-selva', img: art('la-selva-v1'), name: 'La selva', topic: 'Singular and plural, colors, numbers', g: 'es', what: 'Teaching guide', guide: 'la-selva' },
+    { item: 'la-selva', img: art('la-selva-v1'), name: 'La selva', topic: 'One and more than one', g: 'es', what: 'Teaching guide', guide: 'la-selva' },
     { item: 'la-habana', img: art('la-habana-v1'), name: 'La Habana', topic: 'Ser and estar', g: 'es', what: 'Teaching guide', guide: 'la-habana' },
 ];
 // The row for a dashboard item: its own, or its Lab Pack's.

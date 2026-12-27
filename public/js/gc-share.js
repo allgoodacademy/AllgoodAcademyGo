@@ -55,10 +55,11 @@ export const SHARE_MAX_SKILLS = 3;
 
 export const wordCount = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 
-/** Every skill id the row's own tags name, most-measured first (items, then practicesSkills); ties keep their order. */
+/** Every skill id the row's own tags name, most-measured first (items, then practicesSkills); ties keep their order.
+ *  A retired item (a story's first version) is not something the lesson practises now. */
 export function rowSkills(row) {
     const n = new Map();
-    for (const it of Object.values((row && row.items) || {})) for (const k of (it && it.skills) || []) n.set(k, (n.get(k) || 0) + 1);
+    for (const it of Object.values((row && row.items) || {})) for (const k of (it && !it.retired && it.skills) || []) n.set(k, (n.get(k) || 0) + 1);
     for (const k of (row && row.practicesSkills) || []) n.set(k, (n.get(k) || 0) + 1);
     return [...n.entries()].map(([k, c], i) => ({ k, c, i })).sort((a, b) => b.c - a.c || a.i - b.i).map((x) => x.k);
 }

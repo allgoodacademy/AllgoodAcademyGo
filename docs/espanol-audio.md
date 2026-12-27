@@ -1,7 +1,7 @@
 # Español audio (recorded voices)
 
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
-instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva`, 2026-11-28),
+instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva-v2`, 2026-12-27),
 El Mundial (`el-mundial`, 2026-11-28), La Habana (`la-habana`, 2026-11-28) and El amanecer
 (`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
 (`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles).
@@ -83,11 +83,14 @@ Habana. The game never uses the browser voice.
 
 ### La selva
 
-Five voices: Marisol, la profe Daniela and el cuidador (Costa Rican), `voz` for item phrases and
-field cards, and `narr`, an English narrator for the `N()` lines. A narration line is looked up by
-its text without HTML tags (`data-say` already strips them). The manifest is fetched as the page
-loads so the first ▶ plays at once. `sayQ()` queues a line behind the one playing (the toucan's
-count); any `say()` drops what is still queued.
+**La selva V2** (`la-selva-v2`, AA-286): 106 lines (first render 2026-12-27, `eleven_v4`, files start `ls2-`). The words are in
+`public/espanol/la-selva/story.js`: `es` lines, the `opts` of each stop, its `yes` and `no` replies, the light bulbs, and
+every `{palabra|English}`, which is a word card with its own clip. `*la*` in a line marks letters to pick out and is never
+spoken. Same player as La Habana V2: two Audio elements, and a clip that won't play leaves its words up long enough to read.
+The passport (Embarque, Aduana and its two last sentences) has no clip on purpose: the student reads it. The test fails if
+one is ever recorded.
+
+The first version's clips and lines.json are in `archive/espanol/la-selva/`. Nothing plays them, and `archive/` is not deployed.
 
 ### El Mundial
 
@@ -111,7 +114,7 @@ Lucía's supermarket line (every ordered pair of two different foods, 12). The t
 combinations from the page's own template strings and chip values, so a new chip value or a reworded
 template fails until it is rendered. Puerta 5 says nothing but its chips.
 
-Same player as La selva: the manifest is fetched as the page loads, `say()` stops what is playing,
+Same player as El Viaje: the manifest is fetched as the page loads, `say()` stops what is playing,
 and `sayQ()` queues a Puerta's replies behind the line before them (the bubbles keep their timing;
 only the voice waits). English lines (`data-lang="en"`, Olga) use the same lookup.
 
@@ -134,7 +137,7 @@ lines.json's `prefix`). Five speakers:
 No voice speaks as William. Kate's stage direction "(crying laughing)" is shown, not spoken: `K()`
 and the test both drop a leading "(…)". The transfer has no blank to read aloud, so tapping
 *es* or *está* says the sentence the student built: both verbs are rendered for each sentence (4
-clips). Same player as La selva (one shared `Audio`, stop-before-play, manifest fetched on load);
+clips). One player (one shared `Audio`, stop-before-play, manifest fetched on load);
 there is no queued line, so no `sayQ()`.
 
 **La Habana V2** (`la-habana-v2`, AA-269): 132 lines, 3,647 characters (first render 2026-12-27, `eleven_v4`, files start `lh2-`), rendered before its page. **It is what `/espanol/la-habana/` plays (AA-267).** The words are in `public/espanol/la-habana/story.js`: `es` lines, the `opts` of each stop, the `spots`, the light bulbs, and every `{palabra|English}`, which is a word card with its own clip. Two Audio elements: one for the story, one for a tapped word. A clip that won't play leaves its words up long enough to read. Eight clips are held: the passport's sentences, which the page asks the student to read.
@@ -157,7 +160,7 @@ its `HELD` list is empty. Six speakers:
 William's lines use his own cloned voice, with his approval.
 
 **The player (EA-B).** El amanecer is an interactive film, not a page of lines: its text lives in
-`public/espanol/el-amanecer/script.js` (`CH`), its pictures in `scenes.js`. Same player as La selva
+`public/espanol/el-amanecer/script.js` (`CH`), its pictures in `scenes.js`. One player
 (manifest fetched on load, one shared `Audio` unlocked on the first gesture, stop-before-play, the
 text when a clip won't play, never the browser voice), with two additions:
 

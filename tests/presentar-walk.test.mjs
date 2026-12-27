@@ -1,4 +1,4 @@
-// PRESENTAR WALK (2026-11-27, AA-16; La selva added 2026-11-28, AA-18; La Habana 2026-11-28, AA-22): run each Español story start to finish in Presentar en
+// PRESENTAR WALK (2026-11-27, AA-16): run El Viaje and El Mundial start to finish in Presentar en
 // clase the way a teacher does on a projector. Press only Siguiente, plus the taps the bar
 // asks for (a vote, Revelar, a fork's path or scene). Asserts that:
 //   - the recap ("Resumen de la clase") opens at the end, and
@@ -118,32 +118,6 @@ async function walk(browser, base, slug, viewport, exact = false) {
         if (!m) continue;
         assert.doesNotMatch(m, /Elijan la respuesta de la clase en la historia/, `${slug}: the vote could not drive the story`);
         if (/cinco preguntas/.test(m)) { await clickShown('.ea-votes .ea-v, #ea-go'); continue; }
-        // La selva and La Habana draw their own boarding pass: the teacher taps the picture the class
-        // chose (three items in La selva, four in La Habana), then La Habana's two transfer verbs.
-        if (/tres preguntas|cuatro preguntas/.test(m)) { await clickShown('[data-pm-wait="1"] .pic:not(:disabled)'); continue; }
-        if (/dos frases/.test(m)) { await clickShown('[data-pm-wait="1"] .tr-v'); continue; }
-        // La selva's colibríes: put birds on the feeders and tap Listo. The first try places 3, so
-        // the count-together recast plays; then two more make five and Listo finishes the scene.
-        if (/cinco colibríes y toquen Listo/.test(m)) {
-            const birds = () => page.$$eval('#hums > g', (g) => g.length);
-            const target = (await birds()) === 0 ? 3 : 5;
-            for (let t = 0; t < 8 && (await birds()) < target; t++) {
-                await page.evaluate(() => { const el = Array.from(document.querySelectorAll('[data-feeder]')).find((x) => x.getClientRects().length && x.style.display !== 'none'); if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-            }
-            assert.equal(await birds(), target, `${slug}: the feeders did not take ${target} birds`);
-            await click('#hum-done');
-            if (target === 3) {
-                for (let t = 0; t < 120 && (await page.$eval('#hum-done', (b) => b.disabled)); t++) await sleep(100);
-                assert.match(await page.$eval('#hum-say', (e) => e.textContent), /Yo dije cinco/, `${slug}: no recast after 3 birds`);
-            } else assert.match(await page.$eval('#hum-say', (e) => e.textContent), /¡Perfecto!/, `${slug}: five birds did not finish`);
-            continue;
-        }
-        // A tap the scene needs (La selva: «Miren aquí», Bajar). SVG pins have no .click(), so
-        // dispatch the event.
-        if (/toquen «Miren aquí»|Toquen Bajar/.test(m)) {
-            await page.evaluate(() => { const el = Array.from(document.querySelectorAll('[data-pm-tap]')).find((x) => x.getClientRects().length); if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-            continue;
-        }
         if (exact && !counted && /Primero voten|Primero el voto/.test(m)) {
             // Count hands at the first Puerta: 3 for the first option, 1 for the second.
             counted = true;
@@ -172,8 +146,6 @@ async function walk(browser, base, slug, viewport, exact = false) {
         if (/Toquen Revelar/.test(m)) { await clickShown('.pm-vote [data-reveal]'); await checkReveal(); continue; }
         if (/No hay mayoría/.test(m)) { await clickShown('.pm-vote [data-tie]'); await clickShown('.pm-vote [data-reveal]'); await checkReveal(); continue; }
         if (/elijan un camino/.test(m)) {
-            // La selva: the counted-hands run takes the colibríes path, the other the oxcart.
-            if (slug === 'la-selva' && exact) { await clickShown('section.fork:not(.locked) .opts .opt:last-child'); continue; }
             if (!(await clickShown('section.fork:not(.locked) .path'))) {
                 if (!(await clickShown('section.fork:not(.locked) .opts .opt'))) await clickShown('section.fork:not(.locked) .mi');
             }
@@ -219,7 +191,7 @@ async function walk(browser, base, slug, viewport, exact = false) {
 }
 
 const SIZES = [{ width: 1440, height: 660 }, { width: 1280, height: 720 }];
-for (const slug of ['el-viaje', 'el-mundial', 'la-selva']) {
+for (const slug of ['el-viaje', 'el-mundial']) {   // La Habana and La selva are films now, with no Siguiente (AA-267, AA-286)
     for (const [viewport, exact] of [[SIZES[0], false], [SIZES[1], true]]) {
         test(`Presentar walk: ${slug} at ${viewport.width}×${viewport.height}, Siguiente only, never back up the page, ${exact ? 'hands counted at Puerta 1' : 'quick votes only'}`, { skip: !chromium && 'Playwright is not installed', timeout: 600000 }, async () => {
             const srv = await serve();
@@ -283,7 +255,7 @@ async function withBrowser(fn) {
     const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     try { await fn(browser, `http://127.0.0.1:${srv.address().port}`); } finally { await browser.close(); srv.close(); }
 }
-const STORIES = ['el-viaje', 'el-mundial', 'la-selva'];   // La Habana V2 (AA-267) is a film with the lesson bar's Present: its own test is below
+const STORIES = ['el-viaje', 'el-mundial'];   // La Habana V2 (AA-267) and La selva V2 (AA-286) are films with the lesson bar's Present: their own test is below
 const ACTIVITIES = [...STORIES, 'ser-o-estar'];
 // How each entry point opens an activity: the hub and a direct link are plain; the dashboard's
 // Show on screen (showcase-teacher.js presentHref) and Mission Control's (teacher.js presentUrl)
@@ -309,9 +281,9 @@ test('Present mode: students and signed-out visitors see no button and never get
     });
 });
 
-test('Present mode, La Habana: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it', SKIP, async () => {
+for (const film of ['la-habana', 'la-selva']) test(`Present mode, ${film}: a teacher only, off by default, bigger words, no reload, remembered; a student never gets it`, SKIP, async () => {
     await withBrowser(async (browser, base) => {
-        const url = '/espanol/la-habana/', on = (p) => p.evaluate(() => { const b = document.querySelector('.lr-present'); return { button: !!b && b.getClientRects().length > 0, pressed: b && b.getAttribute('aria-pressed'), on: document.body.classList.contains('present') }; });
+        const url = `/espanol/${film}/`, on = (p) => p.evaluate(() => { const b = document.querySelector('.lr-present'); return { button: !!b && b.getClientRects().length > 0, pressed: b && b.getAttribute('aria-pressed'), on: document.body.classList.contains('present') }; });
         const events = (p) => p.evaluate(() => window.__ev.filter((e) => e[0] === 'present_mode').map((e) => e[1].on));
         for (const persona of ['student', 'saved', 'out']) {
             const who = await as(browser, base, persona);
@@ -433,9 +405,9 @@ test('Present mode: the button switches, reloads in the new mode, keeps the clas
         }
         // The remembered choice is this teacher's: a student on the same browser plays solo.
         const shared = await as(browser, base, 'student');
-        const p0 = await shared.open('/espanol/la-selva/');
+        const p0 = await shared.open('/espanol/el-viaje/');
         await p0.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
-        const p1 = await shared.open('/espanol/la-selva/');
+        const p1 = await shared.open('/espanol/el-viaje/');
         const s1 = await look(p1);
         assert.deepEqual([s1.button, s1.presenting, await p1.$('.pm-cover')], [false, false, null]);
         await shared.ctx.close();
@@ -449,7 +421,7 @@ test('Present mode: a remembered choice holds even when sign-in finishes before 
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'teacher');
         await who.ctx.route('**/js/story-presentar.js', async (route) => { await sleep(1500); await route.continue(); });
-        const first = await who.open('/espanol/la-selva/');
+        const first = await who.open('/espanol/el-viaje/');
         await first.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
         for (const slug of STORIES) {
             const page = await who.open(`/espanol/${slug}/`);

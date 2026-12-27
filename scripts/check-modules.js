@@ -1391,7 +1391,7 @@ const STANDARD_CODE = [
     }
     if (typeof sc.shareQuestion === 'string' && !/\?\s*$|\.\s*$/.test(sc.shareQuestion.trim())) fail(`${where}: \`shareCopy.shareQuestion\` should end with "?" (or "." for a "Say it in Spanish." prompt)`);
     if (sc.skills !== undefined) {
-      const tags = new Set([...Object.values(m.items || {}).flatMap((it) => (it && it.skills) || []), ...(m.practicesSkills || [])]);
+      const tags = new Set([...Object.values(m.items || {}).flatMap((it) => (it && !it.retired && it.skills) || []), ...(m.practicesSkills || [])]);
       if (!Array.isArray(sc.skills) || !sc.skills.length || sc.skills.length > 3) fail(`${where}: \`shareCopy.skills\` must list 1 to 3 skill ids`);
       else for (const k of sc.skills) if (!tags.has(k)) fail(`${where}: \`shareCopy.skills\` names "${k}", which is not one of this row's own skill tags`);
     }

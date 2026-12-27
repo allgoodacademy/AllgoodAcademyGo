@@ -56,7 +56,7 @@ function parseStandard(text) {
         return fw ? `${fw} ${part}` : part;
     });
 }
-const skillIdsOf = (m) => [...new Set(Object.values(m.items || {}).flatMap((it) => it.skills || []))];
+const skillIdsOf = (m) => [...new Set(Object.values(m.items || {}).flatMap((it) => (it.retired ? [] : it.skills || [])))];
 const itemStandards = (m) => [...new Set(skillIdsOf(m).flatMap((s) => SKILLS[s].standards || []))].sort();
 // The codes a registry row's skillTags claim, in skills.json's words.
 const taggedStandards = (m) => (m.skillTags || []).filter((t) => t.framework !== 'internal').map((t) => `${t.framework.toUpperCase()} ${t.code}`);

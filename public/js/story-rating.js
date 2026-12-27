@@ -30,7 +30,7 @@
 //
 // WHERE IT SITS (RT2, AA-102). In view on arrival: each story puts its mount right under the
 // ending's first card (El Mundial and El Viaje: under the letter; La Habana: under Doña
-// Caridad's goodbye; La selva: above the passport, where its own end scroll lands; El amanecer:
+// Caridad's goodbye; La selva: under Marisol's goodbye; El amanecer:
 // over the Repaso result), above the passport and photos. Nothing scrolls the page for it.
 // While the ask is showing (`data-ag-rating`), the save card (/js/save-offer.js) waits.
 //

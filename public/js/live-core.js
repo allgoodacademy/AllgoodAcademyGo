@@ -41,6 +41,7 @@ export const LIVE_LESSONS = {
     'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
     'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
+    'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;

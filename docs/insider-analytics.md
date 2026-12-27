@@ -37,6 +37,13 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **AA-286 (La selva V2, built 2026-12-27; it counts from the day it merges).** The page is a new story. Its scored
+  stops are `scenarioIndex` 5 (En la roca), 6 (En la puerta), 7 (La hora de comer) and 8 (La carreta); Puertas 1 to 4
+  are retired, never reused. New answers carry `v: 2`, as La Habana's do. `stepsTotal` goes from 11 sections to 6
+  chapters, so the drop-off counts the new version's sessions only. **La selva now has a mastery rule**
+  (`firstTryPuertas` ≥ 3 of 4). The first version never wrote that field, so Mastered starts at zero on this date.
+  Embarque → Aduana goes from three questions to four and is never averaged across versions.
+
 - **AA-267 (La Habana V2, built 2026-12-27; it counts from the day it merges).** The page is a new story. Its
   scored stops are `scenarioIndex` 5 (La cena), 6 (El mango), 3 (El wifi) and 4 (Yoel); Puertas 1
   and 2 are retired, never reused. New answers carry `v: 2`, and so do the session `summary`,
@@ -187,14 +194,15 @@ they are ready). What each records:
   `transfer` `{ item: 0|1, choice: 'es'|'está', score: 0|1 }`.
   La Habana V2 (AA-267): four stops, `{ v: 2, scenarioIndex: 5|6|3|4, choiceIndex: 0|1, choice: 'p<n>:estar'|'p<n>:ser', score }`,
   no fork. A vote in a live class sends no `choice` at all. `mode` in the summary is `live` when the class did a stop together.
+  La selva V2 (AA-286): the same, with `scenarioIndex` 5|6|7|8 and `choice` `p<n>:uno`|`p<n>:mas`. Its `transfer` choice is the article.
 - the session `summary`: `{ gates: { 1: 0|1, … }, path: { f1, … }, mode: 'solo'|'class' }`,
   rewritten after every Puerta and fork, plus `score` at the end. Mission Control reads this.
 - `module_complete` once, on reaching la carta, and one `game_scores` doc
   `{ gameName, completed: true, score, finalScore, maxScore: 5 }` (El Viaje adds its own `confianza`;
   La selva and La Habana have 4 Puertas, so `maxScore: 4`, and complete at the passport after their Aduana).
 - `module_progress/{el-viaje|el-mundial|la-selva|la-habana}`: `{ v, finished, state }`, `state` a JSON string of
-  the Puertas and paths so far, for resume (La selva has no resume yet; it also writes its
-  Embarque → Aduana `checks` there itself, three picture taps each, instead of /js/espanol-checks.js;
+  the Puertas and paths so far, for resume (La selva writes its
+  Embarque → Aduana `checks` there itself, instead of /js/espanol-checks.js: three picture taps each in the first version, four since AA-286, when it also got resume and the same `v: 2` / `v1` rule as La Habana;
   La Habana does the same with four picture taps each, plus `tr` / `trDone` for its two transfer sentences; since
   AA-267 its row and its `checks` carry `v: 2`, and a half-finished first version is kept beside it under `v1`, and a finished one is left exactly as it was).
 - custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `present_mode` (`{on}`, a teacher switched Present mode on; it replaced `class_mode`
@@ -295,7 +303,7 @@ the moments that matter. Steps per module:
 | ¿Ser o estar? | rounds played | 10 |
 | El Viaje | sections reached | 12 |
 | El Mundial | sections reached | 10 |
-| La selva | sections reached | 11 |
+| La selva | sections reached | 6 |
 | La Habana | sections reached | 6 |
 | El amanecer | sections reached | 7 |
 | Estampas · Heredia, Nivel 1 | sections reached | 7 |
