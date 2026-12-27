@@ -145,6 +145,19 @@ for (const size of SIZES) test(`at ${size.width}, the menu stays to the bottom o
     } finally { await ctx.close(); }
 });
 
+test('a teacher: the class names the page on Home, and each tab with its own address keeps its own title', { skip }, async () => {
+    const { ctx, page } = await device(SIZES[2], FACES.teacher);
+    try {
+        await page.goto(`${base}/jsh/`); await ready(page);
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.tabTitle), '1', 'which teacher.js reads before it names the page');
+        await page.evaluate(() => { document.documentElement.dataset.classTitle = '3rd period — My dashboard'; });   // as teacher.js does
+        for (const [v, want] of [['home', '3rd period — My dashboard'], ['games', HUBS.games.title], ['class', '3rd period — My dashboard']]) { await page.click(`.sc-tab[data-sc-view="${v}"]`); assert.equal(await page.title(), want, v); }
+    } finally { await ctx.close(); }
+});
+test('teacher.js leaves the title alone on a tab that has its own', () => {
+    assert.match(readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url), 'utf8'), /if \(!html\.dataset\.tabTitle\) document\.title =/);
+});
+
 // A school network can block the database. The rows need it, so the page's own list takes their place after 6 seconds.
 for (const size of SIZES) test(`with the database blocked at ${size.width}, every lesson is still listed and opens`, { skip }, async () => {
     const { ctx, page } = await device(size);

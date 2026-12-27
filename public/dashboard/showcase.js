@@ -554,7 +554,9 @@ function show(v, { focus = false, scroll = true } = {}) {
     // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
     // listener, so this records nothing for them.
     try { window.dispatchEvent(new CustomEvent('ag:view', { detail: { view: VIEW, sub } })); } catch (e) { /* old browser */ }
-    document.title = HUBS[VIEW] ? HUBS[VIEW].title : HOME_TITLE;
+    // teacher.js reads tabTitle, and leaves the class's own title in classTitle.
+    if (HUBS[VIEW]) html.dataset.tabTitle = '1'; else delete html.dataset.tabTitle;
+    document.title = HUBS[VIEW] ? HUBS[VIEW].title : html.dataset.classTitle || HOME_TITLE;
     if (focus) {
         const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
         if (h) h.focus({ preventScroll: true });
