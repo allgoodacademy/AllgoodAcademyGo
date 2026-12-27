@@ -136,7 +136,7 @@ export function isFinished(plays) {
 /* MASTERY RULE. Written per module in the registry (public/data/modules-registry.json): a
    `mastery` object when a module has one, else, for a Challenge, its badge threshold on
    finalScore. null when the module has no rule: shown as "not measured yet".
-   Today: the Challenges (finalScore at the badge), La Habana (AA-74, 2026-12-09), La selva (AA-286) and El Mundial (AA-287:
+   Today: the Challenges (finalScore at the badge), La Habana (AA-74, 2026-12-09), La selva (AA-286), El Mundial (AA-287) and El Viaje (AA-288:
    firstTryPuertas at least 3 of its 4 Puertas, written only on a play the student made on
    their own, never in class mode). */
 export function masteryRule(module) {

@@ -31,7 +31,7 @@ const USERS = Math.round(1891 / SCALE), SCORES = Math.round(3953 / SCALE), ATTEM
 const CHALLENGES = [['Digital Decisions Challenge', 'digital-decisions', 28, 84], ['Real World Ready Challenge', 'rwr-challenge', 24, 72], ['Room to Think Challenge', 'rtt-challenge', 24, 72]];
 const LABS = [['Social Intelligence', 'social-intelligence', 7], ['Privacy & Security', 'privacy-security', 6], ['Money as a Skill', 'money-as-a-skill', 7], ['Where You Say It', 'where-you-say-it', 6]];
 const GAMES = [['Read the Signal', 'read-the-signal'], ['Before You Send', 'before-you-send'], ['The Rumor Mill', 'the-rumor-mill'], ['Money Moves', 'money-moves']];
-const OFF = [['Where rain comes from', 'water-cycle', 'water-cycle', 6], ['Wolves & Deer', 'wolves-and-deer', 'wolves-and-deer', 6], ['The Dig', 'the-dig', 'dig', 7], ['El Viaje', 'el-viaje', 'espanol', 12], ['La selva', 'la-selva', 'espanol', 6], ['Take the Bait', 'take-the-bait', 'take-the-bait', 3], ['Pattern Lab', 'pattern-lab', 'pattern-lab', 9]];
+const OFF = [['Where rain comes from', 'water-cycle', 'water-cycle', 6], ['Wolves & Deer', 'wolves-and-deer', 'wolves-and-deer', 6], ['The Dig', 'the-dig', 'dig', 7], ['El Viaje', 'el-viaje', 'espanol', 6], ['La selva', 'la-selva', 'espanol', 6], ['Take the Bait', 'take-the-bait', 'take-the-bait', 3], ['Pattern Lab', 'pattern-lab', 'pattern-lab', 9]];
 const NAMES = ['Maya', 'Jordan', 'Sam', 'Alex', 'Priya', 'Diego', 'Ava', 'Noah', 'Zoe', 'Eli', 'Lena', 'Marcus', 'Ivy', 'Theo', 'Nia', 'Owen', 'Ruby', 'Kai'];
 const SOURCES = [{}, {}, { src: 'email', utmCampaign: 'outreach-2026-11' }, { src: 'facebook' }, { src: 'tpt' }, { refHost: 'google.com' }, { src: 'test' }];
 

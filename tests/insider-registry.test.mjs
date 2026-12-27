@@ -94,7 +94,7 @@ test('Insider\'s page is served no-cache and loads every script under a versione
   for (const u of refs) assert.match(u, /\?v=[0-9a-f]{10}$/, u);
 });
 
-test('puertasOf: a story in its second version has its own four stops by name, then the first version\'s (AA-267, AA-286, AA-287)', async () => {
+test('puertasOf: a story in its second version has its own four stops by name, then the first version\'s (AA-267, AA-286, AA-287, AA-288)', async () => {
   const st = (id) => cat.ESPANOL.find((x) => x.module === id);
   assert.deepEqual(st('la-habana').puertas.map((p) => [p.n, p.v, p.label]), [
     [5, 2, 'La cena'], [6, 2, 'El mango'], [3, 2, 'El wifi'], [4, 2, 'Yoel'],
@@ -105,7 +105,11 @@ test('puertasOf: a story in its second version has its own four stops by name, t
   assert.deepEqual(st('el-mundial').puertas.map((p) => [p.n, p.v, p.label]), [
     [6, 2, 'En el hostal'], [7, 2, 'En el tren'], [8, 2, 'En el estadio'], [9, 2, 'El final'],
     ...[1, 2, 3, 4, 5].map((n) => [n, 1, `Puerta ${n}, first version`])], 'its first version had five');
-  assert.deepEqual(st('el-viaje').puertas.map((p) => [p.n, p.v]), [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0]], 'a story with one version counts every answer, as before');
+  assert.deepEqual(st('el-viaje').puertas.map((p) => [p.n, p.v, p.label]), [
+    [6, 2, 'La maleta'], [7, 2, 'La camisa'], [8, 2, 'El elote'], [9, 2, 'El correo'],
+    ...[1, 2, 3, 4, 5].map((n) => [n, 1, `Puerta ${n}, first version`])], 'so did El Viaje\'s');
+  const { puertasOf } = await import('../public/insider/registry.js');
+  assert.deepEqual(puertasOf({ id: 'one', gates: 2 }).map((p) => [p.n, p.v]), [[1, 0], [2, 0]], 'a story with one version counts every answer');
 });
 
 test('forkPath: a student\'s saved path as the Español page\'s words (Prompt HF)', async () => {

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Pre-renders every spoken line of an Español story to MP3 with ElevenLabs.
 //
-//   node scripts/render-espanol-audio.mjs el-viaje            # render what's missing
-//   node scripts/render-espanol-audio.mjs el-viaje --dry-run  # count lines/characters only
-//   node scripts/render-espanol-audio.mjs el-viaje --model eleven_v3
-//   node scripts/render-espanol-audio.mjs el-viaje --yes-over-budget
+//   node scripts/render-espanol-audio.mjs el-viaje-v2            # render what's missing
+//   node scripts/render-espanol-audio.mjs el-viaje-v2 --dry-run  # count lines/characters only
+//   node scripts/render-espanol-audio.mjs el-viaje-v2 --model eleven_v3
+//   node scripts/render-espanol-audio.mjs el-viaje-v2 --yes-over-budget
 //
 // Source:  scripts/espanol-audio/<story>.lines.json  ({ model_id, cast, lines: [{text, speaker, tag?}] })
 // Output:  public/assets/audio/espanol/<story>/ev-<speaker>-<hash8>.mp3  + manifest.json

@@ -64,7 +64,7 @@ function savedState(student, storyId, v = 0) {
     try { return JSON.parse(p.state); } catch (e) { return null; }
 }
 // module_progress keeps a Puerta's picks in the story's own shape: one key, a map of blank
-// keys, or (El Viaje's Puerta 4) the first turn under '<n>a' and the second under '<n>'.
+// keys, or (Puerta 4 of El Viaje's first version) the first turn under '<n>a' and the second under '<n>'.
 function savedPicks(state, puerta) {
     const c = state && state.choice ? state.choice[puerta.n] : undefined;
     if (c == null) return null;
@@ -203,8 +203,8 @@ export function playedStoryIds(stories, students = []) {
 
 /* EMBARQUE → ADUANA: the class's growth, skill by skill (only where ESPANOL_CHECKS_ON is
    true). Reads each student's own module_progress/{story}.checks: { form, emb: [0|1 x N],
-   adu: [0|1 x N], embDone, aduDone }, N being the story's number of slots in checks.json (five
-   for El Viaje and El Mundial's first version, four for La Habana, La selva and El Mundial, three in La selva's first version), slot i being the story's i-th skill whichever
+   adu: [0|1 x N], embDone, aduDone }, N being the story's number of slots in checks.json (four;
+   five in the first versions of El Viaje and El Mundial, three in La selva's), slot i being the story's i-th skill whichever
    form the student got. Only students who did BOTH count, so the two columns are the same people.
    A few questions is a practice check, not a test of any one student: this is a class view. */
 export function growthReport(checksCfg, storyId, students = []) {

@@ -35,11 +35,11 @@ test('each story mounts its rating box above its passport and photos', () => {
         assert.equal((src.match(/data-story-rating/g) || []).length, 1, `${slug}: one mount`);
         assert.ok(src.indexOf('data-story-rating') < src.indexOf(mark), `${slug}: the box comes before ${mark}`);
     };
-    before('el-viaje', 'PASAPORTE · EL VIAJE');
     // La Habana V2 (AA-267): under the picture from the start of the ending, over the end card's buttons.
     before('la-habana', '</main>');
     before('la-selva', '</main>');   // the same page as La Habana's since AA-286
     before('el-mundial', '</main>');   // and since AA-287
+    before('el-viaje', '</main>');   // and since AA-288
     assert.match(read('js/story-rating.js'), /class="sr-ask" data-ag-rating/);
 });
 

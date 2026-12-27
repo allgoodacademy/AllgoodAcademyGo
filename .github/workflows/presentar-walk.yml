@@ -1,8 +1,5 @@
-# Presentar en clase walk (AA-16): runs El Viaje start to finish in Presentar
-# mode in headless Chromium at projector sizes, pressing only Siguiente plus the taps the
-# bar asks for. Fails if the recap never opens or a Siguiente press scrolls the page back up
-# by more than a screen. Also checks the one Present mode (AA-60): teacher accounts only, in the
-# four stories, ¿Ser o estar? and the five simulations. Everything is served locally; Firebase is blocked, nothing is saved.
+# Present mode walk (AA-16, AA-60): the one Present mode, teacher accounts only, in the four stories, ¿Ser o estar?, the
+# simulations and the Skills Labs, in headless Chromium. Everything is served locally; Firebase is blocked, nothing is saved.
 name: Presentar walk
 
 on:

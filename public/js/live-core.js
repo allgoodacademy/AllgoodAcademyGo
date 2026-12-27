@@ -43,6 +43,7 @@ export const LIVE_LESSONS = {
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
     'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
     'el-mundial': { name: 'El Mundial', url: '/espanol/el-mundial/' },
+    'el-viaje': { name: 'El Viaje', url: '/espanol/el-viaje/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;

@@ -136,7 +136,7 @@ export function buildSeed(NOW = SEED_NOW) {
     inClass('OAK314').slice(0, 7).forEach((s, k) => play(s, 'ser-o-estar', { daysAgo: days(k + 2), done: k < 5, step: 4, minutes: 6 }));
 
     // STORIES: El Viaje 6 / 5; Estampas · Heredia, Nivel 1 5 / 4.
-    inClass('OAK314').slice(3, 9).forEach((s, k) => play(s, 'el-viaje', { daysAgo: days(k + 10), done: k < 5, step: 7, minutes: 19 }));
+    inClass('OAK314').slice(3, 9).forEach((s, k) => play(s, 'el-viaje', { daysAgo: days(k + 10), done: k < 5, step: 4, minutes: 19 }));
     inClass('OAK314').slice(0, 5).forEach((s, k) => play(s, 'estampas-heredia-n1', { daysAgo: days(k + 1), done: k < 4, step: 3, minutes: 8 }));
 
     // Messages (the Inbox) and a Help read, as in the walk.
@@ -272,7 +272,7 @@ const MODULE_REG = {
     'reasons-for-the-seasons': { module: 'reasons-for-the-seasons', stream: 'seasons', gameName: 'Reasons for the Seasons', stepsTotal: 7, prefix: 'rs' },
     'la-habana': { module: 'la-habana', stream: 'espanol', gameName: 'La Habana', stepsTotal: 6, scores: true },
     'el-mundial': { module: 'el-mundial', stream: 'espanol', gameName: 'El Mundial', stepsTotal: 6, scores: true },
-    'el-viaje': { module: 'el-viaje', stream: 'espanol', gameName: 'El Viaje', stepsTotal: 12, scores: true },
+    'el-viaje': { module: 'el-viaje', stream: 'espanol', gameName: 'El Viaje', stepsTotal: 6, scores: true },
     'estampas-heredia-n1': { module: 'estampas-heredia-n1', stream: 'espanol', gameName: 'Estampas · Heredia, Nivel 1', stepsTotal: 7, scores: true },
     'take-the-bait': { module: 'take-the-bait', stream: 'take-the-bait', gameName: 'Take the Bait', stepsTotal: 3 },
     'ser-o-estar': { module: 'ser-o-estar', stream: 'espanol', gameName: '¿Ser o estar?', stepsTotal: 10, scores: true },
