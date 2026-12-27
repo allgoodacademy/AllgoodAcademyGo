@@ -97,7 +97,7 @@ test('a new student, the first version finished, the first version halfway: each
     assert.match(first, /rico\/rica: tasty \(estar\) vs\. rich \(ser\) · Puerta 2 Embarque \(before\) 0 of 1 Aduana \(after\) 1 of 1/);
     assert.match(says, /EL MANGO · .*First version: each Puerta, hardest first 1 student played the first version.*PUERTA 2 · ESTÁ RICA/s);
     assert.match(says, /Just for fun: the paths they picked/, 'the old fork still shows');
-    await shot(t, 'mc-report'); await axe(t, 'the report, two versions');
+    if (process.env.LIVE_SHOTS) await t.locator('#pane-reports').screenshot({ path: `${process.env.LIVE_SHOTS}/mc-report.png` }); await axe(t, 'the report, two versions');
     for (const x of [neu, fin, half, T]) assert.deepEqual(x.errors, []);
     await Promise.all([T, neu, fin, half].map((x) => x.ctx.close()));
 });
@@ -124,7 +124,9 @@ test('a live class: Embarque alone, a split vote, the talk, the second vote, han
     for (let i = 0; i < 600 && await t.isDisabled('#lk-vote'); i++) { await t.evaluate(() => { const g = document.querySelector('#ll-scene .chip .go, #ll-scene .hot:not(.found)'); if (g) g.click(); else window.LaHabana.skipTo(); }); await t.waitForTimeout(60); }
     await axe(t, 'the story at the question'); await t.click('#lk-vote'); await t.waitForSelector('#lk-show'); assert.equal((await live(CODE)).stopId, 'dinner');
     await vote(['estar', 'ser', 'ser', 'estar', 'ser'], 1); await boardSays(t, '#lk-n', '5 of 5 answered');
-    await shot(t, 'live-vote'); await shot(kids[0].page, 'live-seat-vote'); await axe(t, 'the vote'); await axe(kids[0].page, 'the vote on a seat'); await axe(kids[1].page, 'the vote on a phone');
+    await shot(t, 'live-vote');
+    const sides = await t.evaluate(() => ['.ll-scene', '.ll-panel'].map((q) => document.querySelector(q).getBoundingClientRect())).then((r) => r.map((x) => [x.left, x.right]));
+    assert.ok(sides[0][1] <= sides[1][0] + 1, `the picture and the question sit side by side: ${JSON.stringify(sides)}`); await shot(kids[0].page, 'live-seat-vote'); await axe(t, 'the vote'); await axe(kids[0].page, 'the vote on a seat'); await axe(kids[1].page, 'the vote on a phone');
     assert.doesNotMatch(await t.textContent('#ll-board'), /preparado|smart|✓/, 'nothing gives the answer away before the reveal');
     await t.click('#lk-show'); await t.waitForSelector('#lk-talk');
     assert.deepEqual((await counted(CODE, 'dinner', 'r1')).counts.dinner.r1, { estar: 2, ser: 3 }); await nameless(t, 'the counts'); await shot(t, 'live-split');
