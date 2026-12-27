@@ -153,6 +153,8 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 for (const t0 = Date.now(); lines.length < 3 && Date.now() - t0 < 30000;) {
                     const c = await page.evaluate(() => { const e = document.querySelector('.cap:not([hidden]) .es'); return e ? e.textContent : ''; });
                     if (c && !lines.includes(c)) lines.push(c);
+                    // El Viaje asks for three taps after its second line; the story waits for them, then goes on.
+                    await page.evaluate(() => { const b = document.querySelector('.hot:not(.found)') || document.querySelector('.chip .go'); if (b && b.getClientRects().length) b.click(); });
                     await page.waitForTimeout(100);
                 }
                 assert.equal(lines.length, 3, `the story stopped at ${JSON.stringify(lines)}`);
