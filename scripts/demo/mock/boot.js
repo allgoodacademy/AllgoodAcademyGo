@@ -70,8 +70,12 @@
             var v = el.getAttribute(ATTRS[i]);
             if (rootAbs(v)) { var n = fix(v); if (n !== v) sa.call(el, ATTRS[i], n); }
         }
+        // Quoted or not, a path that already has the demo's folder stays: adding it again would never end.
         var st = el.getAttribute('style');
-        if (st && /url\((['"]?)\/(?!\/)/.test(st) && P !== '/' && st.indexOf('url(' + P) < 0) sa.call(el, 'style', st.replace(/url\((['"]?)\/(?!\/)/g, 'url($1' + P));
+        if (st && P !== '/' && /url\((['"]?)\/(?!\/)/.test(st)) {
+            var to = st.replace(/url\((['"]?)(\/(?!\/)[^'")]*)/g, function (all, q, path) { return 'url(' + q + (path.indexOf(P) === 0 ? path : P + path.slice(1)); });
+            if (to !== st) sa.call(el, 'style', to);
+        }
     }
     // The build made room for the "Viewing as" bar in the pages; this does the same for shared
     // stylesheets as they load, and for styles a script writes (its own <style>, or style="…").

@@ -17,7 +17,9 @@
 //   lesson             the kit's words, stops() and order() (docs/live-kit.md)
 //   scene(phase, stop) the picture side, as HTML; '' for a full-width panel
 //   before(stop, scene, ready)   optional: a stop with something to tap first; wire it, call ready() when done
-//   film()             { body, next }: Case 1 on the board, and the words on its button
+//   film(group)        { body, next }: Case 1 on the board, and the words on its button
+//   lesson.groups      optional: the lesson's own levels. The teacher picks one before the lobby, and scene() and film()
+//                      are told which; `lesson.firstGroup()` says which one is ticked first (AA-255)
 //   debrief(counts)    the lab's ending, as HTML
 //   voice              the lab's Voice. A `.jodi[data-auto="1"]` row plays by itself on the board, in order
 //   begin()            the page as it opens with nobody live (the start card, on a fresh start)
@@ -45,7 +47,7 @@
     async function core() { for (var n = 0; n < 300; n++) { if (window.AuthCore) return window.AuthCore; await sleep(50); } throw new Error('auth-core did not load'); }
 
     // ── THE BOARD ──────────────────────────────────────────────────────────────────
-    var B = null, shown = '', quiet = false, wasOn = false;
+    var B = null, shown = '', quiet = false, wasOn = false, group = '';
     function build() {
         if (B) return;
         var el = document.createElement('div');
@@ -89,7 +91,7 @@
         var key = stop ? (phase === 'rock' || phase === 'before' ? phase + '|' : 'ask|') + stop.id : phase, fresh = key !== shown;
         if (fresh || phase === 'debrief') {
             shown = key;
-            var html = cfg.scene(phase, stop);
+            var html = cfg.scene(phase, stop, group);
             B.scene.innerHTML = html; B.scene.scrollTop = 0;
             B.el.classList.toggle('ll-wide', !html); B.el.classList.toggle('ll-answer', phase === 'rock');
             // After a reload the class is mid-Case: Jodi doesn't start over by herself.
@@ -108,7 +110,7 @@
     function makeLesson() {
         lesson = Object.assign({ id: cfg.id, name: cfg.name, groups: [], groupAsk: '' }, cfg.lesson, {
             enter: function (what) { if (SEAT_AT) return; up(); if (what === 'setup') { shown = ''; scene('lobby'); } },
-            resume: function (r) { shown = ''; quiet = !!r.run; },
+            resume: function (r) { shown = ''; quiet = !!r.run; group = r.group || ''; },
             remember: function (code) { history.replaceState(null, '', location.pathname + location.search + '#teach=' + code); },
             leave: function () {
                 cfg.voice.stop(); cfg.voice.set(wasOn);
@@ -119,7 +121,7 @@
             },
             say: function (t) { B.say.textContent = t; },
             film: function (done) {
-                var f = cfg.film();
+                var f = cfg.film(group);
                 B.body.innerHTML = f.body;
                 B.foot.innerHTML = '<button class="lk-cta" id="ll-film-go" type="button">' + esc(f.next) + '</button>';
                 $('#ll-film-go').onclick = done;
@@ -128,6 +130,8 @@
             scene: scene,
             before: function (s, ready) { cfg.before(s, B.scene, ready); },
             debrief: cfg.debrief,
+            // Play the class's top line on (docs/live-kit.md): the lesson draws the picture side too.
+            playOn: cfg.lesson && cfg.lesson.playOn ? function (o) { shown = ''; cfg.lesson.playOn(Object.assign({ scene: function (html) { B.scene.innerHTML = html; B.scene.scrollTop = 0; $('.ll-main', B.el).scrollTop = 0; } }, o)); } : undefined,
             savePlace: cfg.savePlace,
             solo: function (r) { root.classList.remove('lk-seated'); mode = r ? 'solo' : ''; if (r) cfg.solo(r); else cfg.begin(); },
             pause: function () { mode = 'seat'; root.classList.add('lk-seated'); cfg.pause(); window.scrollTo(0, 0); },
@@ -152,8 +156,9 @@
         return import('/js/live-board.js').then(function (m) {
             var now = classes.filter(function (c) { return c.live; });
             var at = code ? now.filter(function (c) { return c.code === code; })[0] : now.length === 1 && classes.length === 1 ? now[0] : null;
-            if (at || classes.length === 1) return m.openBoard(lesson, { uid: uid, code: (at || classes[0]).code, group: '' });
-            return m.setUpBoard(lesson, { uid: uid, classes: classes, group: '', askGroup: false });
+            var levels = lesson.groups.length > 0, first = levels ? (lesson.firstGroup ? lesson.firstGroup() : lesson.groups[0][0]) : '';
+            if (at || (classes.length === 1 && !levels)) return m.openBoard(lesson, { uid: uid, code: (at || classes[0]).code, group: '' });
+            return m.setUpBoard(lesson, { uid: uid, classes: classes, group: first, askGroup: levels });
         });
     }
     async function find(ask) {

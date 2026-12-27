@@ -83,7 +83,7 @@ test('the standards page is the data: each lesson once, with its codes, or in a 
     const B = require('../scripts/build-for-teachers.js');
     const html = read('public/for-teachers/standards/index.html');
     const trs = new Map([...html.matchAll(/<tr[^>]*>\s*<th scope="row"[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>[\s\S]*?<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => [plain(m[1]), plain(m[2])]));
-    const off = new Set([...STD.noneYet, ...HELD]);
+    const off = new Set([...STD.noneYet, ...HELD, ...REG.filter((m) => m.hidden).map((m) => m.id)]);   // a hidden lesson isn't out yet
     assert.equal(trs.size, REG.length - off.size, 'every module is a row or in a named list');
     for (const m of REG) {
         const row = trs.get(plain(m.name));

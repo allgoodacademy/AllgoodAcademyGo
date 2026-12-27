@@ -30,6 +30,9 @@
 // for every live lesson at once. On since 2026-12-26. false: on the live site everyone keeps the earlier board, and only a
 // UAT-TEST account or an admin who opened a page with ?live=preview sees the new one.
 //
+// A LESSON THAT IS NOT OUT YET (AA-255): `hidden: true` on its registry row keeps it off every page. previewFor() is who
+// sees it anyway, to test it: an admin or a UAT-TEST teacher who opened a page with ?live=preview, on any host.
+//
 // MY SKILLS VIEWS (AA-206, 2026-12-24): which views the My skills panel on student Home offers.
 // Take one out of SKILL_VIEWS and its tab is gone; with one left, the tabs hide. The same everywhere.
 //
@@ -40,7 +43,7 @@
     var SECOND_TRIES = true;
     var SKILL_VIEWS = ['chart', 'growth', 'cards'];
     var PRODUCTION_ESPANOL_CHECKS = true;
-    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true };
+    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true, 'talking-through-conflict': false };
 
     var PRODUCTION_MISSION_CONTROL = true;
 
@@ -81,6 +84,7 @@
         teachLiveFor: function (user, lesson) { return PRODUCTION_TEACH_LIVE[lesson] === true || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         // The Mission Control board and the teacher's private view, for THIS signed-in teacher?
         missionControlFor: function (user) { return PRODUCTION_MISSION_CONTROL || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
+        previewFor: function (user) { return livePreview && (isAdmin(user) || isUatTeacher(user)); },
         staging: staging || local,
         SKILL_VIEWS: Object.freeze(SKILL_VIEWS),
         SECOND_TRIES: SECOND_TRIES,

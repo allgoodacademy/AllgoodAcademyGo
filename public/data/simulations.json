@@ -125,6 +125,23 @@
       "hub": {"icon": "message"}
     },
     {
+      "id": "talking-through-conflict",
+      "name": "Talking Through Conflict",
+      "url": "/simulations/talking-through-conflict/",
+      "present": true,
+      "steps": ["1 level done", "2 levels done", "3 levels done", "4 levels done", "5 levels done"],
+      "subject": "Conflict resolution",
+      "topic": "Conflict resolution",
+      "grades": "Grades 6–10",
+      "minutes": "About 5 min a level",
+      "added": "2026-12-27",
+      "standard": "CASEL Relationship Skills, Social Awareness, Responsible Decision-Making",
+      "blurb": "Have a hard conversation with Sarah or Marcus. Pick what you say, look back at each line, then try a different one.",
+      "learn": ["How to ask before you decide what happened", "How to look past a label at what someone wants", "How to ask for what you want, and what to do with feedback"],
+      "note": "Five short levels, in any order. Sarah and Marcus are made up. Nothing is typed.",
+      "hub": {"icon": "message"}
+    },
+    {
       "id": "the-whole-computer",
       "name": "The Whole Computer",
       "url": "/simulations/the-whole-computer/",

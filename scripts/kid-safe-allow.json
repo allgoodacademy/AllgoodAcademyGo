@@ -40,6 +40,11 @@
       "line": "The best class I ever had started with my teacher asking us to guess, and then proving half of us wrong. Nobody felt dumb. We just wanted to know why.",
       "where": "public/simulations/index.html",
       "why": "Simulations hub: a promise that guessing wrong is fine."
+    },
+    {
+      "line": "Never mind. It's dumb.",
+      "where": "public/simulations/talking-through-conflict/model.js",
+      "why": "Talking Through Conflict: a line a student can pick about their own idea. The lesson then says they turned themselves down before anyone could answer."
     }
   ]
 }

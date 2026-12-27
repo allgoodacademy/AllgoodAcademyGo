@@ -62,6 +62,13 @@ export function takeSeat(lesson, { code }) {
         }
         case 'talk': return put(mid('Talk it over', `${p1 ? `${picked(p1)} ` : ''}${esc(lesson.talkSeat)}`, '<p class="lk-note">You\'ll vote again in a minute.</p>'), 'Talk it over with someone near you.');
         case 'rock': {
+            // No right answer (AA-255): their own line and what comes back to it. Nothing says which was better.
+            if (s.noAnswer) {
+                const own = pick && choiceOf(rec, rec.stopId, pick), o = own && s.opts.find((x) => x[0] === own);
+                if (!o) return put(mid('Eyes on the board', esc(s.head)), `Eyes on the board. ${s.head}.`);
+                const back = s.back(own, rec);
+                return put(`<h1 class="sr">${esc(s.title)}</h1><div class="lk-you"><small>You picked</small>${words(o)}</div><div class="lk-you"><small>${esc(s.head)}</small>${esc(back)}</div><p class="lk-note">Eyes on the board for the rest.</p>`, `${s.head}: ${back}`);
+            }
             const right = s.opts.find((o) => o[2]), id = pick && choiceOf(rec, rec.stopId, pick), hit = id === right[0], w = id && s.opts.find((o) => o[0] === id);
             return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(s.answerWord || lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : s.answerWord || lesson.answerWord}: ${right[1]}${right[3] ? ` ${right[3]}` : ''}`);
         }
@@ -140,7 +147,7 @@ export function takeSeat(lesson, { code }) {
         if (b) b.onclick = () => { over = false; lesson.solo(rec ? { group: rec.group, done: doneStops(rec) } : null); el.remove(); };
     }
     const keepBtn = (t) => `<button class="lk-cta" type="button" data-keep>${t}</button>`;
-    const wrapUp = () => finish(mid('That\'s a wrap.', `${rec && rec.done ? 'Your place is saved. ' : ''}${esc(lesson.name)} is ${rec && rec.done ? 'on your Home' : 'here'} if you want to finish it.`, links(keepBtn('Keep going'))), 'That\'s a wrap. Class is over.');
+    const wrapUp = () => finish(mid('That\'s a wrap.', lesson.noPlace ? `${esc(lesson.name)} is here if you want to play it on your own.` : `${rec && rec.done ? 'Your place is saved. ' : ''}${esc(lesson.name)} is ${rec && rec.done ? 'on your Home' : 'here'} if you want to finish it.`, links(keepBtn('Keep going'))), 'That\'s a wrap. Class is over.');
     const notLive = () => finish(mid('Your class isn\'t live right now', 'When your teacher starts, a card shows up on your Home.', links(keepBtn(`Open ${esc(lesson.name)} on my own`))), 'Your class isn\'t live right now.');
     const notIn = () => finish(mid('Join the class first', 'Ask your teacher for the class code.', `<p class="lk-links"><a class="lk-cta" href="/join/?c=${encodeURIComponent(code)}">Join the class</a></p>`), 'Join the class first.');
 

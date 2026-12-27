@@ -39,6 +39,7 @@ export const LIVE_LESSONS = {
     'reading-the-room': { name: 'Reading the Room', url: '/jsh/real-world-ready-lab/reading-the-room/' },
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
     'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
+    'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;
@@ -134,21 +135,33 @@ export function paceOf(rec, ballots) {
 // One row per stop the class voted on, and the stop to look at again: the one whose last vote had
 // the smallest share on the lesson's answer. `stops` is the registry's liveStops or the lesson's own
 // list: [{ id, title, answer }].
+// A stop with no right answer (AA-255: `answer: null`, and `words` for its choices) gives its split instead: `lines`, how
+// many picked each one. It has no `hit` and no `share`, so it is never the stop to look at again and never "went up".
 export function reportRows(counts, stops) {
     const rows = [];
     stops.forEach((s) => {
         const c = (counts || {})[s.id];
         if (!c || !c.r1 || !sum(c.r1)) return;
+        if (s.answer === null) {
+            const again = c.r2 && sum(c.r2) ? c.r2 : null;
+            rows.push({ id: s.id, title: s.title, lines: Object.keys(s.words).map((k) => ({ id: k, words: s.words[k], first: Number(c.r1[k]) || 0, second: again ? Number(again[k]) || 0 : null })), of: sum(c.r1), of2: again ? sum(again) : 0 });
+            return;
+        }
         const pair = (r) => (r ? { hit: Number(r[s.answer]) || 0, of: sum(r) } : null);
         const first = pair(c.r1), second = c.r2 && sum(c.r2) ? pair(c.r2) : null, last = second || first;
         rows.push({ id: s.id, title: s.title, first, second, share: last.hit / last.of });
     });
-    const again = rows.length ? rows.reduce((a, b) => (b.share < a.share ? b : a)) : null;
+    const scored = rows.filter((r) => !r.lines), again = scored.length ? scored.reduce((a, b) => (b.share < a.share ? b : a)) : null;
     return { rows, again: again && again.share < 1 ? again : null };
 }
+// A vote with no right answer (AA-255): how many picked each line, and never a share who were right.
+const text = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+export const splitTable = (r, cls) => `<table class="${cls}"><caption>${text(r.title)}</caption><thead><tr><th scope="col">Line</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${r.lines.map((l) => `<tr><th scope="row">${text(l.words)}</th><td>${l.first}</td><td>${l.second === null ? 'No second vote' : l.second}</td></tr>`).join('')}</tbody></table>`;
+// The choice, or choices, with the most votes: what the class would say. Two or more when they tie.
+export const topOf = (votes) => { const m = Math.max(0, ...Object.values(votes || {})); return m ? Object.keys(votes).filter((k) => votes[k] === m) : []; };
 // The vote that moved most after talking, for the board's last screen (AA-217): counts of the class. Null when none went up.
 export function bestMove(rows) {
-    const up = rows.filter((r) => r.second && r.second.hit > r.first.hit);
+    const up = rows.filter((r) => !r.lines && r.second && r.second.hit > r.first.hit);
     return up.length ? up.reduce((a, b) => (b.second.hit - b.first.hit > a.second.hit - a.first.hit ? b : a)) : null;
 }
 

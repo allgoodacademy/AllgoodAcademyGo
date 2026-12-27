@@ -695,13 +695,14 @@ export function formatList(names) {
    generator covers the Digital Decisions lab only today); the picker still offers the rest,
    because a teacher assigning them is legitimate and the roster says plainly what it cannot
    yet show. */
-export function buildCatalog(registryModules = []) {
+export function buildCatalog(registryModules = [], { preview = false } = {}) {
     // `hidden` is dropped alongside `retired`, and for the same reason the dashboard drops
     // games: a module a teacher must not be able to assign has no row on the Assign page.
     // Pattern Lab is the one today — free CogAT-style practice published for parents
     // arriving from search, with no classroom use and no GoodBlock it routes into. See the
     // `hidden` contract in public/data/modules-registry.json.
-    const live = registryModules.filter((m) => m && m.id && !m.retired && !m.hidden);
+    // `preview` (site-config.js previewFor, AA-255): a tester also gets a finished lesson that is not out yet, to assign it.
+    const live = registryModules.filter((m) => m && m.id && !m.retired && (!m.hidden || (preview && m.type === 'sim')));
     const packOrder = [];
     const byPack = new Map();
 
@@ -1922,6 +1923,8 @@ export function drillSim(sim, students = []) {
    shows as one. Returns null for a lesson with no levels. In Math with Jodi (AA-227, `levelsCount: 'lessons'`) A of N is lessons
    with a finished practice set, and there is no quick check. */
 export const QUICK_CHECK = 'quick-check';
+// The level an item is in: '1:tabs' (The Whole Computer) and 'l1-know' (Talking Through Conflict) are both level '1'.
+export const itemLevel = (key) => (/^(?:l(\d)-|(\d):)/.exec(String(key)) || []).slice(1).find(Boolean) || '';
 export function levelsOf(student, sim) {
     if (!sim || !Array.isArray(sim.levels)) return null;
     const saved = student && student.raw && student.raw.progress && student.raw.progress[sim.id];

@@ -1,0 +1,105 @@
+// TALKING THROUGH CONFLICT (AA-255, TC1), one student and one teacher: the real page against the LOCAL emulators.
+//   npm run test:talking-walk
+//
+//   three sizes   every level played, axe on every kind of screen; the finish, the rating card, the first tries
+//   their levels  saved at the wrap, on another device; leaving halfway saves no place; a replay is practice
+//   a teacher     assigns it, links to one level, sees each level and skill; their own look saves nothing
+//   hidden        on no page for a visitor, a student or another teacher; a UAT-TEST teacher who asked can assign it
+// LIVE_SHOTS=<dir> saves screenshots. Skips without Playwright or the emulator.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, shot, until, teacher, member, device } from './helpers/live-walk.mjs';
+import { ID, PAGE, LEVELS, SLUGS, play, open, events, problems } from './helpers/talking-play.mjs';
+
+const ROW = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.find((m) => m.id === ID), ASSIGNED = { assignedSims: [ID] };
+before(async () => { if (!skip) await setUp(); });
+after(tearDown);
+const rec = async (uid) => { const d = (await D(`users/${uid}/module_progress/${ID}`).get()).data(); return d && { ...d, state: JSON.parse(d.state) }; };
+const room = async (code) => D(`classrooms/${code}`).set({ teacherUid: 'nobody', teacherName: 'Ms. Rivera', createdAt: new Date() });
+// The right answer to every question that has one, by its words' place in model.js; `wrong` takes the last one.
+const asks = new Map(LEVELS.flatMap((L) => ['pre', 'post2', 'stop', 'other'].filter((k) => L[k] && L[k].o).map((k) => [L[k].ask, L[k].o])));
+const best = (lv) => (h, ids) => { const o = asks.get(h) || (h === 'What do you say?' ? LEVELS[lv].next.o : null); return o ? String(o.findIndex((x) => x[1])) : ids.includes('cost') ? 'cost' : ids[0]; };
+const worst = (lv) => (h, ids) => { const o = asks.get(h) || (h === 'What do you say?' ? LEVELS[lv].next.o : null); return o && o.some((x) => !x[1]) ? String(o.findIndex((x) => !x[1])) : ids[0]; };
+const home = async (p) => { await p.goto(`${base}/`); await p.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 }); };
+
+for (const size of [LAPTOP, { width: 1000, height: 560 }, { width: 390, height: 844 }]) test(`all five levels, axe on every kind of screen (${size.width}x${size.height})`, { skip, timeout: 300000 }, async () => {
+    const CODE = `TT${size.width}${RUN}`; await room(CODE); const s = await member(CODE, size), seen = new Set();
+    await open(s.page, base);
+    for (let lv = 0; lv < 5; lv++) {
+        await play(s.page, lv, { pick: best(lv), look: async (p, k, h) => {
+            assert.deepEqual(await problems(p), [], `level ${lv + 1}: ${h}`);
+            const sig = `${k}${k === 'choose' ? h : lv}`; if (seen.has(sig)) return; seen.add(sig);
+            await axe(p, `level ${lv + 1}, ${k}: ${h}`); await shot(p, `solo-${size.width}-${lv + 1}-${seen.size}-${k}`);
+        } });
+        await until(async () => ((await rec(s.uid)) || { state: { done: {} } }).state.done[lv + 1] === 'Done', `level ${lv + 1} is saved`);
+        if (!lv) { await s.page.waitForSelector('#ag-rating', { timeout: 20000 }); await s.page.waitForSelector('.sf-line');
+            const clear = async (what) => { await s.page.waitForTimeout(1200); assert.deepEqual(await problems(s.page), [], what); const spare = await s.page.evaluate(() => { const S = document.querySelector('#stage').getBoundingClientRect(), r = [...document.querySelectorAll('.b,.sf-line')].map((e) => e.getBoundingClientRect()); return Math.min(Math.min(...r.map((x) => x.top)) - S.top, S.bottom - Math.max(...r.map((x) => x.bottom))); }); assert.ok(spare >= 6, `${what}: room to spare for another machine's letters (${spare}px)`); assert.deepEqual(await s.page.evaluate(() => { const c = document.querySelector('#ag-rating').getBoundingClientRect(); return [...document.querySelectorAll('#tray h1,#tray li,#tray button,.sf-line,.b')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom; }).map((e) => e.textContent); }), [], `${what}: the stars cover nothing`); };
+            await clear('the first finish'); await axe(s.page, 'the first finish, with the rating card'); await shot(s.page, `solo-${size.width}-finish`); await s.page.click('#src'); await clear('the first finish, source closed'); await s.page.click('#ag-rating [data-star="4"]');   // and leaves it open: the next level puts it away
+        }
+        const save = s.page.locator('#ag-save-offer .no'); if (lv === 1) await save.waitFor(); if (await save.isVisible()) await save.click();   // the site's own card, once
+        await s.page.click('#lev');
+    }
+    assert.equal(await s.page.locator('.lv em').count(), 5, 'every level says Done'); await axe(s.page, 'five done'); await shot(s.page, `solo-${size.width}-done`);
+    const r = await rec(s.uid), evs = await events(s.page);
+    assert.deepEqual([r.step, r.stepsTotal, r.completed], [5, 5, true]);
+    assert.deepEqual(Object.fromEntries(Object.entries(r.state.first).map(([k, v]) => [k, v[0]])), Object.fromEntries(Object.keys(ROW.items).map((k) => [k, 1])));
+    assert.deepEqual(evs.filter((e) => e.ev === 'sim_check').map((e) => [e.meta.item, e.meta.match, e.meta.firstTry]), Object.keys(ROW.items).map((k) => [k, 1, true]));
+    for (const e of evs.filter((x) => /^l3-(cost|new)$/.test((x.meta || {}).item))) { assert.equal(e.ev, 'sim_predict'); assert.equal('match' in e.meta, false, 'level 3 is never right or wrong'); }
+    assert.equal(evs.filter((e) => /^l3-(cost|new)$/.test((e.meta || {}).item)).length, 2); assert.equal(evs.filter((e) => e.ev === 'complete').length, 1);
+    assert.equal(await s.page.locator('[data-present]:visible, [data-teach-live]').count(), 0, 'a student has no teacher buttons');
+    assert.deepEqual(s.errors, []); await s.ctx.close();
+});
+
+test('their levels follow them; halfway saves no place; a replay is practice', { skip, timeout: 200000 }, async () => {
+    const CODE = `TTP${RUN}`; await room(CODE); await D(`classrooms/${CODE}`).set(ASSIGNED, { merge: true });
+    const s = await member(CODE, LAPTOP), p = s.page;
+    await open(p, base); await play(p, 1, { pick: worst(1) }); await until(async () => (await rec(s.uid))?.completed === true, 'one level finishes it');
+    let r = await rec(s.uid); assert.deepEqual([r.step, r.state.done, r.state.first['l2-new'][0]], [1, { 2: 'Done' }, 0]); const when = r.state.first['l2-new'][1];
+    // Another device has none of this browser's storage but the account: the levels come from the record.
+    await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (!/firebase|ag_role|walk/.test(k)) localStorage.removeItem(k); sessionStorage.clear(); });
+    await open(p, base); await p.waitForSelector('.lv [data-i="1"] em'); assert.equal(await p.locator('.lv em').count(), 1);
+    await play(p, 1, { pick: best(1) }); await p.waitForTimeout(800); r = await rec(s.uid); assert.deepEqual(r.state.first['l2-new'], [0, when], 'the first try stands');
+    assert.deepEqual((await events(p)).filter((e) => e.ev === 'sim_check').map((e) => [e.meta.item, e.meta.match, e.meta.firstTry]), [['l2-new', 1, false]]);
+    await p.click('#lev'); await play(p, 0, { until: 'back', pick: best(0) }); await until(async () => (await rec(s.uid)).state.first['l1-know'], 'an answer is kept'); await open(p, base); await p.waitForSelector('.lv em');
+    assert.deepEqual((await rec(s.uid)).state.done, { 2: 'Done' }, 'half a level is not a level'); assert.ok(await p.isVisible('#home'), 'and it starts over from the levels');
+    // Home: under their teacher's name, though the lesson is not out yet.
+    await home(p); await until(() => p.evaluate((id) => !!document.querySelector(`[data-id="${id}"]`), ID), 'the assigned lesson is on Home'); await shot(p, 'student-home');
+    assert.deepEqual(s.errors, []); await s.ctx.close();
+});
+
+test('a teacher assigns it, links to one level, and sees each level and skill', { skip, timeout: 200000 }, async () => {
+    const CODE = `TTT${RUN}`, T = await teacher('uat-test-talk', [CODE], LAPTOP, { assignedSims: [] }), t = T.page;
+    await t.goto(`${base}/?live=preview#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready && window.agShowcase && window.agShowcase.teacherHooks, null, { timeout: 30000 });
+    await t.evaluate((id) => window.agShowcase.teacherHooks().openDetail(id), ID); await t.waitForSelector('#sc-detail'); await axe(t, 'the lesson page'); await shot(t, 'teacher-lesson');
+    assert.match(await t.textContent('#sc-detail'), /Link to one level/); for (const [i, L] of LEVELS.entries()) assert.ok((await t.textContent('#sc-detail')).includes(L.title), `level ${i + 1}`);
+    await t.goto('about:blank'); await t.goto(`${base}/?live=preview#class`); await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 30000 }); await t.waitForTimeout(1500);
+    await t.click('#btn-assign-several'); await t.waitForSelector(`#pane-assign [data-item="${ID}"]`, { state: 'visible' }); await t.click(`#pane-assign [data-item="${ID}"]`); await t.click('#btn-save-assign');
+    await until(async () => ((await D(`classrooms/${CODE}`).get()).data().assignedSims || []).includes(ID), 'it is assigned');
+    const [a, b] = await Promise.all([member(CODE, LAPTOP), member(CODE, LAPTOP)]);
+    await a.page.goto(`${base}${PAGE}?level=${SLUGS[3]}`); await a.page.waitForSelector('#app .r'); assert.equal(await a.page.textContent('#setup'), LEVELS[3].setup);
+    await play(a.page, 3, { from: 'link', pick: best(3) }); await open(b.page, base); await play(b.page, 0, { pick: worst(0) });
+    await Promise.all([a, b].map((x) => until(async () => (await rec(x.uid))?.completed, 'saved'))); await a.page.waitForTimeout(2500);
+    await t.goto('about:blank'); await t.goto(`${base}/?live=preview#home`); await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 }); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
+    await t.waitForSelector('[data-levels]'); const levels = await t.textContent('[data-levels]'), skills = await t.textContent('[data-level-skills]');
+    assert.match(levels, /Done means they played the level to its end/); assert.equal((levels.match(/Done(?! means)/g) || []).length, 2); assert.doesNotMatch(levels, /Quick check|big job/);
+    assert.match(skills, /Made a clear ask \(1 of 1 right\)/); assert.match(skills, /Asked before deciding what happened \(0 of 1 right\)/); assert.doesNotMatch(skills, /Speak Up/);
+    await axe(t, 'the report'); await t.locator('[data-levels]').scrollIntoViewIfNeeded(); await shot(t, 'teacher-report');
+    // Their own look: Present mode is theirs, and nothing is saved.
+    await open(t, base); await t.waitForSelector('#tbar [data-present]:not([hidden])'); await play(t, 2); await t.waitForTimeout(1000); assert.equal(await rec(T.uid), undefined);
+    await t.click('#pres'); assert.equal(await t.isVisible('.nav-shell'), false); await axe(t, 'Present mode'); await shot(t, 'present'); await t.click('#pres'); assert.ok(await t.isVisible('.nav-shell'));
+    assert.deepEqual([T, a, b].flatMap((x) => x.errors), []); await Promise.all([T, a, b].map((x) => x.ctx.close()));
+});
+
+test('hidden: no page names it to a visitor, a student or another teacher', { skip: skip || (ROW.hidden ? false : 'it is out') , timeout: 200000 }, async () => {
+    const CODE = `TTH${RUN}`, v = await device(LAPTOP), T = await teacher('talk_other', [CODE], LAPTOP, { assignedSims: ['the-dig'] }), s = await member(CODE, LAPTOP), t = T.page;
+    const quiet = async (p, where) => assert.doesNotMatch(await p.evaluate(() => document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '')), /Talking Through Conflict|talking-through-conflict/i, where);
+    for (const u of ['/simulations/', '/jsh/', '/for-teachers/', '/for-teachers/standards/', '/educational-games/', '/help/', '/how-i-build/', '/about/']) { await v.page.goto(`${base}${u}`); await v.page.waitForTimeout(1200); await quiet(v.page, `a visitor on ${u}`); }
+    await v.page.goto(`${base}/simulations/`); await v.page.waitForSelector('.simcard'); assert.equal(await v.page.locator('.simcard').count(), 8);
+    for (const x of [v, s, T]) { for (const q of ['', '?live=preview']) { await x.page.goto(`${base}/${q}#home`); await x.page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 }); await x.page.waitForTimeout(1500);
+        for (const h of ['#simulations', '#labs', '#games', '#home']) { await x.page.evaluate((k) => { location.hash = k; }, h); await x.page.waitForTimeout(250); await quiet(x.page, `${h} ${q}`); }
+        } }
+    const cat = await t.evaluate(async () => { const m = await import('/mission-control/derive.js'); const r = await (await fetch('/data/modules-registry.json')).json(); return JSON.stringify(m.buildCatalog(r.modules, { preview: window.AG_CONFIG.previewFor(window.AuthCore.auth.currentUser) })); }); assert.ok(!cat.includes(ID), 'another teacher can\'t assign it, even with the preview flag');
+    await v.page.goto(`${base}${PAGE}`); assert.equal(await v.page.getAttribute('meta[name="robots"]', 'content'), 'noindex');
+    assert.deepEqual([v, s, T].flatMap((x) => x.errors), []); await Promise.all([v, s, T].map((x) => x.ctx.close()));
+});
