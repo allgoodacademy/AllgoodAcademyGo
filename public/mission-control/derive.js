@@ -695,8 +695,9 @@ export function formatList(names) {
    generator covers the Digital Decisions lab only today); the picker still offers the rest,
    because a teacher assigning them is legitimate and the roster says plainly what it cannot
    yet show. */
-/* A sim on a shelf is its own kind everywhere: Skills Labs (AA-166), Your Move (AA-262). */
-export const SHELF_KIND = { 'skills-labs': 'skill-lab', 'your-move': 'your-move' };
+/* A sim on a shelf is its own kind everywhere: Skills Labs (AA-166), Your Move (AA-262), Jodi's Schoolhouse (AA-237: a core
+   subject, whose own `subject` is the word it is labelled with). */
+export const SHELF_KIND = { 'skills-labs': 'skill-lab', 'your-move': 'your-move', schoolhouse: 'core' };
 
 export function buildCatalog(registryModules = [], { preview = false } = {}) {
     // `hidden` is dropped alongside `retired`, and for the same reason the dashboard drops
@@ -755,6 +756,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         name: m.name,
         type: 'sim',
         ...(SHELF_KIND[m.shelf] ? { kind: SHELF_KIND[m.shelf] } : {}),
+        ...(m.shelf === 'schoolhouse' ? { subject: m.subject } : {}),
         url: m.url || null,
         minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
         stream: m.stream || null,
@@ -764,6 +766,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
     const sims = allSims.filter((m) => !m.kind);
     const skillLabs = allSims.filter((m) => m.kind === 'skill-lab');
     const yourMove = allSims.filter((m) => m.kind === 'your-move');
+    const core = allSims.filter((m) => m.kind === 'core');
     // Español stories (registry type 'story', 2026-11-27). Tracked and assigned exactly like a
     // simulation (assignedSims, the sim drill-down, progress from their sessions), so they ride
     // as type 'sim' with kind 'story'. Both stories share the 'espanol' stream, so stream is
@@ -812,6 +815,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
             items: gamesByPack.get(slug),
         })),
         simPacks: [
+            ...(core.length ? [{ slug: 'schoolhouse', name: "Jodi's Schoolhouse", items: core }] : []),
             ...(skillLabs.length ? [{ slug: 'skills-labs', name: 'Skills Labs', items: skillLabs }] : []),
             ...(yourMove.length ? [{ slug: 'your-move', name: 'Your Move', items: yourMove }] : []),
             ...(sims.length ? [{ slug: 'simulations', name: 'Simulations', items: sims }] : []),
@@ -840,6 +844,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     const sms = picked.filter((it) => it.type === 'sim' && !it.kind);
     const sls = picked.filter((it) => it.type === 'sim' && it.kind === 'skill-lab');
     const yms = picked.filter((it) => it.type === 'sim' && it.kind === 'your-move');
+    const cos = picked.filter((it) => it.type === 'sim' && it.kind === 'core');
     const sts = picked.filter((it) => it.type === 'sim' && it.kind === 'story');
     const vds = picked.filter((it) => it.type === 'sim' && it.kind === 'video');
     const minutes = picked.reduce((n, it) => n + it.minutes, 0);
@@ -850,6 +855,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     if (sms.length) parts.push(`${sms.length} simulation${sms.length === 1 ? '' : 's'}`);
     if (sls.length) parts.push(`${sls.length} Skills Lab${sls.length === 1 ? '' : 's'}`);
     if (yms.length) parts.push('Your Move');
+    parts.push(...cos.map((it) => it.name));
     if (sts.length) parts.push(`${sts.length} Español stor${sts.length === 1 ? 'y' : 'ies'}`);
     if (vds.length) parts.push(`${vds.length} video${vds.length === 1 ? '' : 's'}`);
     return {
@@ -1976,6 +1982,8 @@ export function worthFiveMinutes(drill, { name = '', lessonName = '' } = {}) {
         if (!drill.low.length) return null;
         return `${drill.low.length} student${drill.low.length === 1 ? '' : 's'} scored under ${GAME_LOW_PCT}% in ${name || 'this game'}.${lessonName ? ` ${lessonName} teaches what it checks.` : ''}`;
     }
+    // Played by level with nothing graded yet (Math with Jodi, AA-227): its steps are not places in a lesson.
+    if (drill.kind === 'sim' && drill.levels && !(drill.checks || []).length) return null;
     if (drill.kind === 'sim' && (drill.skillLab || (drill.checks || []).length)) {
         const w = drill.checks.filter((c) => c.answered).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0];
         return w && w.rate < 100 ? `Only ${w.rate}% got "${w.label || skillLabItem(w.key)}" right on the first try. ${drill.levels ? 'Do that one together on the big screen.' : 'Open it in Present mode and do that part together.'}` : null;
@@ -2161,6 +2169,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
     const video = entry.type === 'video';
     return {
         id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : SHELF_KIND[entry.shelf] || entry.type, url: entry.url,
+        ...(entry.shelf === 'schoolhouse' ? { subject: entry.subject } : {}),
         // The telemetry module its sessions and events carry (registry telemetryModule, else id).
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),

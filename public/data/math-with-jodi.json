@@ -3,43 +3,53 @@
  "levels": [
   {
    "n": 1,
-   "name": "The Hayfield"
+   "name": "The Hayfield",
+   "topic": "The four operations"
   },
   {
    "n": 2,
-   "name": "The Barn Workshop"
+   "name": "The Barn Workshop",
+   "topic": "Fractions"
   },
   {
    "n": 3,
-   "name": "The Feed Store"
+   "name": "The Feed Store",
+   "topic": "Decimals"
   },
   {
    "n": 4,
-   "name": "The Garden Stand"
+   "name": "The Garden Stand",
+   "topic": "Ratios and percents"
   },
   {
    "n": 5,
-   "name": "The Creek"
+   "name": "The Creek",
+   "topic": "Order of operations and negative numbers"
   },
   {
    "n": 6,
-   "name": "The Scale House"
+   "name": "The Scale House",
+   "topic": "Expressions and equations"
   },
   {
    "n": 7,
-   "name": "The Fence Line"
+   "name": "The Fence Line",
+   "topic": "Shapes, angles and space"
   },
   {
    "n": 8,
-   "name": "The County Fair"
+   "name": "The County Fair",
+   "topic": "Data and chance"
   },
   {
    "n": 9,
-   "name": "The Long Road"
+   "name": "The Long Road",
+   "topic": "Lines and functions"
   },
   {
    "n": 10,
-   "name": "The Barn Raising"
+   "name": "The Barn Raising",
+   "topic": "Powers, roots and right triangles"
   }
  ],
  "lessons": [

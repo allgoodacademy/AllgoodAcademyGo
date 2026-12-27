@@ -102,7 +102,7 @@ function presentHref(i) {
         const t = T();
         return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
     }
-    if (i.type === 'sim' || i.type === 'skill-lab' || i.type === 'your-move') return i.src && i.src.present ? `${i.url}#present` : '';
+    if (i.type === 'sim' || i.type === 'skill-lab' || i.type === 'core' || i.type === 'your-move') return i.src && i.src.present ? `${i.url}#present` : '';
     // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Present mode on
     // (#present, as on the sims; AA-60 VS2). The page turns it on for a teacher account only.
     if (i.type === 'game') return i.src && i.src.present ? `${i.url}#present` : '';
@@ -264,6 +264,7 @@ export function homeRows() {
         // AA-134: "<class> is working on" (the class's focus skills), drawn by /dashboard/focus.js.
         if (window.AAFocus) out += window.AAFocus.stripHtml();
         out += C.row(`Assigned to ${t.className}`, assigned, { note: 'Tap one for class progress', opts });
+        out += C.schoolhouseRow({ all: 'labs', where: 'home' });
         const ck = t.checkIns();
         if (ck.length) {
             out += `<section class="sc-shelf" aria-labelledby="sc-ck-h"><div class="sc-shelf-h"><h2 id="sc-ck-h">Could use a check-in</h2><span class="note">Most useful first. Not grades, just where to look.</span>
@@ -271,6 +272,7 @@ export function homeRows() {
                 <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc([s.labels.join(' and '), s.reason].filter(Boolean).join(': '))}</small></span></button>`).join('')}</div></section>`;
         }
     }
+    if (!t) out += C.schoolhouseRow({ all: 'labs', where: 'home' });
     out += C.row('Ready to project', C.ITEMS().filter((i) => presentable(i) && !(i.n > 1)), { note: 'Present mode for the whole class', wide: true });
     for (const p of d.packs) out += C.row(p.name, C.packItems(p.id), { note: 'Lab Pack', all: 'labs' });
     out += C.skillLabsRow({ all: 'labs' });
@@ -308,25 +310,29 @@ function teachLiveBtn(i) {
     if (!url || !cfg || !cfg.teachLiveFor || !cfg.teachLiveFor(window.AuthCore && window.AuthCore.auth.currentUser, i.id)) return '';
     return `<a class="sc-btn go" href="${esc(url)}" data-name="${esc(i.name)}">${ICON.screen}<span>Teach it live</span><span class="sr">: ${esc(i.name)}</span></a>`;
 }
-export function detailButtons(i) {
+// The Assign button, on a lesson's page and on a core subject's card (AA-237), which passes an id.
+export function assignButton(i, id = '') {
     const t = T();
+    const est = i.type === 'estampa';
+    const a = id ? ` id="${esc(id)}"` : '';
+    const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
+    if (isPreview()) return `<a class="sc-btn go"${a} href="${SIGN_UP}">${what} (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
+    if (!t) return `<button class="sc-btn go"${a} type="button" disabled>${what}</button>`;
+    if (t.readOnly) return '';
+    const w = who(i);
+    const btn = (cls, html) => `<button class="sc-btn go${cls}"${a} type="button" data-t="assign" data-tid="${esc(i.id)}">${html}<span class="sr">: ${esc(i.name)}</span></button>`;
+    if (w && w.assigned) return btn(' on', `✓ Assigned · ${esc(whoLine(w))} · Edit`);
+    if (FOR) return btn('', `${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}`);
+    return w ? btn('', what) : '';
+}
+export function detailButtons(i) {
     const live = teachLiveBtn(i);
     const pres = presentHref(i);
     const est = i.type === 'estampa';
     const nm = est ? i.niveles[0].name : i.name;   // the launch log records the nivel that opens
     const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(nm)}">${ICON.screen}${est ? '<span lang="es">Presentar en clase</span>' : `<span>${i.type === 'game' ? 'Show on screen' : i.type === 'video' ? 'Present to class' : 'Present'}</span>`}<span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
     const tryIt = `<a class="sc-btn ghost" href="${esc(est ? i.niveles[0].url : i.url)}" data-name="${esc(nm)}" data-ns-try>${C.UI.play}<span>${est ? 'Try it yourself' : 'Try it'}</span><span class="sr"> ${esc(i.name)}</span></a>`;
-    const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
-    let assign = '';
-    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_UP}">${what} (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
-    else if (!t) assign = `<button class="sc-btn go" type="button" disabled>${what}</button>`;
-    else if (t.readOnly) assign = '';
-    else {
-        const w = who(i);
-        if (w && w.assigned) assign = `<button class="sc-btn go on" type="button" data-t="assign" data-tid="${esc(i.id)}">✓ Assigned · ${esc(whoLine(w))} · Edit<span class="sr">: ${esc(i.name)}</span></button>`;
-        else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
-        else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${what}<span class="sr">: ${esc(i.name)}</span></button>`;
-    }
+    const assign = assignButton(i);
     // AA-159: "Copy for lesson plan" beside Assign: plain text, the skills' I can lines and standard codes.
     const plan = C.ST.ready() && C.ST.hasMedal(i) ? `<button class="sc-btn ghost" type="button" data-t="plan-copy" data-tid="${esc(i.id)}"><span>Copy for lesson plan</span><span class="sr">: ${esc(i.name)}</span></button>` : '';
     // One main button: with Teach it live there, Assign steps back.
@@ -365,7 +371,7 @@ export function detailAfter(i) {
     if (t && t.ready && t.code) out += `<div class="sc-tnote sc-gcline">${gcHTML(i, 'link')}</div>`;
     // A lesson played by level (registry `levels`, AA-220): one link per level, each with its own Copy button.
     const levels = i.levels || [];
-    if (levels.length) out += `<details class="sc-levels"><summary>Link to one level</summary><p>Paste a link wherever your class gets its work. It opens that level first.</p><ul>${levels.map((l) => `<li><span>${esc(l.name)}</span><button class="sc-mini" type="button" data-t="level-copy" data-url="${esc(`https://allgoodacademy.com${i.url}?level=${l.slug}`)}" data-name="${esc(l.name)}"><span>Copy link</span><span class="sr">: ${esc(l.name)}</span></button></li>`).join('')}</ul></details>`;
+    if (levels.length) out += `<details class="sc-levels"><summary>Link to one level</summary><p>Paste a link wherever your class gets its work. It opens that level first.</p><ul>${levels.map((l) => `<li><span>${esc(l.name)}${l.topic ? `<small>${esc(l.topic)}</small>` : ''}</span><button class="sc-mini" type="button" data-t="level-copy" data-url="${esc(`https://allgoodacademy.com${i.url}?level=${l.slug}`)}" data-name="${esc(l.name)}"><span>Copy link</span><span class="sr">: ${esc(l.name)}</span></button></li>`).join('')}</ul></details>`;
     // The guide line only when this item has a guide (AA-58).
     const g = guideOf(i);
     if (g) {
@@ -444,7 +450,7 @@ function drawSheet(focusSel) {
     if (AS.due && !choices.includes(AS.due)) choices.push(AS.due);
     const target = AS.mode === 'class' ? 'the whole class' : plural(n, 'student');
     const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
-    const kind = i.type === 'estampa' ? `${C.KIND.estampa} · all ${i.niveles.length} levels, in order` : C.KIND[i.type];
+    const kind = i.type === 'estampa' ? `${C.KIND.estampa} · all ${i.niveles.length} levels, in order` : C.kindOf(i);
     dlg.innerHTML = `<div class="sc-sheet-h"><h2 id="sc-as-t">Assign</h2><button class="sc-round" type="button" data-asclose aria-label="Close">${C.UI.close}</button></div>
     <div class="sc-sheet-b">
       <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(kind)}${i.minutes && i.type !== 'estampa' ? ` · ${esc(i.type === 'video' ? i.minutes : C.estimate(i.minutes))}` : ''}</small></span></div>

@@ -1071,11 +1071,21 @@ test('a Skills Lab (AA-166) is a sim in its own group: own kind, own count, own 
     const cat = buildCatalog(REGISTRY.modules);
     const group = cat.simPacks.find((p) => p.items.some((i) => i.id === 'start-it'));
     assert.equal(group.name, 'Skills Labs');
-    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab'], ['make-the-call', 'sim', 'skill-lab'], ['math-with-jodi', 'sim', 'skill-lab']]);
+    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab'], ['make-the-call', 'sim', 'skill-lab']]);
     assert.ok(!cat.simPacks.find((p) => p.slug === 'simulations').items.some((i) => i.id === 'start-it'), 'not among the simulations');
     const s = assignmentSummary({ modules: [], games: [], sims: ['snowball', 'start-it'], catalog: cat });
     assert.equal(s.simCount, 1);
     assert.match(s.label, /1 simulation\b/); assert.match(s.label, /1 Skills Lab\b/);
+});
+
+test('a core subject (AA-237) is in Jodi\'s Schoolhouse: its own group and kind, named in the summary, labelled by its subject', () => {
+    const cat = buildCatalog(REGISTRY.modules);
+    const group = cat.simPacks.find((p) => p.items.some((i) => i.id === 'math-with-jodi'));
+    assert.equal(group.name, "Jodi's Schoolhouse");
+    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind, i.subject]), [['math-with-jodi', 'sim', 'core', 'Math']]);
+    assert.equal(cat.simPacks.flatMap((p) => p.items).filter((i) => i.id === 'math-with-jodi').length, 1, 'in one group only');
+    const s = assignmentSummary({ modules: [], games: [], sims: ['math-with-jodi', 'start-it'], catalog: cat });
+    assert.match(s.label, /Math with Jodi/); assert.match(s.label, /1 Skills Lab\b/); assert.doesNotMatch(s.label, /simulation/);
 });
 
 test('a Skills Lab: only the first try at an on-your-own story counts, right or not', () => {

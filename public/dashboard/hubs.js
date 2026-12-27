@@ -9,7 +9,7 @@ export const HOME_TITLE = 'Allgood Academy: free lessons, games, simulations and
 export const HUBS = {
     labs: {
         path: '/jsh/',
-        title: "Jodi's Schoolhouse Labs · Allgood Academy",
+        title: 'Labs · Allgood Academy',
         description: 'Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready, Room to Think and AI Decisions. Short labs, real consequences, no student logins.',
     },
     games: {

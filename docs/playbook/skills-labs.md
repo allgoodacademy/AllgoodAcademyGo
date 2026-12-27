@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A Skills Lab is a short lesson with Jodi, about 10 minutes a level. There are two: Start It, Plan It, Finish It (getting things done, two levels) and Make the Call (making decisions; Level 1 is open, Levels 2 and 3 say "Not open yet"). A student practices in one story, then does a new story on their own. Skills Labs have their own row on Home and their own section on the Labs page. They are not listed with the Simulations. **Math with Jodi** sits in the same row and works differently: see "Math with Jodi: reported questions and lesson switches".
+A Skills Lab is a short lesson with Jodi, about 10 minutes a level. There are two: Start It, Plan It, Finish It (getting things done, two levels) and Make the Call (making decisions; Level 1 is open, Levels 2 and 3 say "Not open yet"). A student practices in one story, then does a new story on their own. Skills Labs have their own row on Home and their own section on the Labs page. They are not listed with the Simulations.
 
 ## Steps
 

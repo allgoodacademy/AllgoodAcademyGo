@@ -13,7 +13,7 @@
 // scripts/sync-functions-shared.js rewrites that import for functions/shared/.
 import * as metrics from './metrics.mjs';
 
-const CATEGORY = { challenge: 'Challenge', lab: "Jodi's Schoolhouse lab", game: 'Game' };
+const CATEGORY = { challenge: 'Challenge', lab: 'Lab', game: 'Game' };
 
 // PRESENTATION ONLY -------------------------------------------------------------------
 // Funnel bucket: a 28-step Challenge shows "≥ 5, ≥ 10, …" instead of 28 rows.
