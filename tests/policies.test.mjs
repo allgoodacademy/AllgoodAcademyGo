@@ -173,5 +173,5 @@ test('the footer\'s legal links are Privacy and Terms; Help and For principals a
     const legal = /<div class="legal">([\s\S]*?)<\/div>/.exec(footer)[1];
     assert.deepEqual([...legal.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/privacy.html', '/terms.html']);
     for (const href of ['/help/', '/for-schools/']) assert.ok(footer.includes(`href="${href}"`));
-    for (const f of ['public/home/index.html', 'public/help/index.html', 'public/privacy.html']) assert.ok(read(f).includes(legal), `${f}: footer is current`);
+    for (const f of ['public/about/index.html', 'public/help/index.html', 'public/privacy.html']) assert.ok(read(f).includes(legal), `${f}: footer is current`);
 });

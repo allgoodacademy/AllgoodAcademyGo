@@ -36,7 +36,7 @@ const APP = 'allgood-academy';
 const PUBLIC_GA = 'G-P6DZJ685W6', PRODUCT_GA = 'G-EN4M7T3BLQ';
 
 const ARTICLES = JSON.parse(readFileSync(new URL('../content/articles.json', import.meta.url), 'utf8')).articles;
-const PUBLIC_PAGES = ['/home/', '/for-teachers/', '/about/', '/how-i-build/', ...ARTICLES.map((a) => `/how-i-build/${a.slug}/`)];
+const PUBLIC_PAGES = ['/for-teachers/', '/about/', '/how-i-build/', ...ARTICLES.map((a) => `/how-i-build/${a.slug}/`)];
 // Public, but with no analytics in any of the three.
 const NO_GA_PAGES = ['/for-schools/', '/privacy.html', '/terms.html', '/help/', '/join/'];
 const STUDENT_PAGES = {
@@ -147,13 +147,14 @@ test('every public page: analytics loads normally, and never when turned off or 
     });
 });
 
-test('turned off: the homepage buttons and the video still work, with no error', { skip, timeout: 60000 }, async () => {
+test('turned off: the video and the links on the public pages still work, with no error', { skip, timeout: 60000 }, async () => {
     const { ctx, page, google, errors } = await visitor({ off: true });
     await page.goto(`${base}/for-teachers/`);
     await page.locator('[data-welcome-video]').first().click();
     await page.keyboard.press('Escape');
-    await page.goto(`${base}/home/`);
-    await page.locator('a[onclick*="teacher"]').first().click();
+    await page.locator('footer.site-footer a', { hasText: 'About us' }).click();
+    await page.waitForURL('**/about/');
+    await page.locator('footer.site-footer a', { hasText: 'For teachers' }).click();
     await page.waitForURL('**/for-teachers/');
     assert.deepEqual(errors, []);
     assert.deepEqual(google, []);
@@ -218,7 +219,7 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
     test(`P-06 at ${width}px: footer to Privacy to Cookies, turn off by keyboard, remembered, back on, axe`, { skip, timeout: 60000 }, async () => {
         const { ctx, page, google } = await visitor({ width, height });
         const status = page.locator('#counts-status'), btn = page.locator('#counts-btn');
-        await page.goto(`${base}/home/`);
+        await page.goto(`${base}/about/`);
         await page.waitForFunction(() => document.cookie.includes('_ga='));
         // AA-191: Cookies is a section of Privacy, not a footer link. Other pages link to #cookies.
         await page.locator('footer.site-footer a', { hasText: 'Privacy' }).click();
@@ -248,7 +249,7 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
         assert.deepEqual(await axe(), []);
 
         google.length = 0;
-        await page.goto(`${base}/home/`);
+        await page.goto(`${base}/about/`);
         await page.waitForTimeout(700);
         assert.deepEqual(google, [], 'remembered on the next page');
         await page.goto(`${base}/privacy.html#turn-off`);
@@ -256,7 +257,7 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
         await btn.focus();
         await page.keyboard.press('Space');
         assert.equal(await status.innerText(), 'Visit counts are on in this browser.');
-        await page.goto(`${base}/home/`);
+        await page.goto(`${base}/about/`);
         await page.waitForFunction(() => document.cookie.includes('_ga='));
         assert.deepEqual(ids(google), [PUBLIC_GA], 'back on');
         await ctx.close();

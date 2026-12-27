@@ -4,7 +4,7 @@
 // THE SITE FOOTER: single source of truth for the footer on every site page and hub.
 //
 // Until AA-42 (2026-12-01) each page hand-wrote its own footer and they had drifted:
-// the homepage, About and For teachers carried a three-column "Product / Company"
+// the old homepage, About and For teachers carried a three-column "Product / Company"
 // footer, the legal pages a one-line legal row, the games hub a dark logo strip, the
 // Español hub a single line of text, and the Help Center, the simulations hub and the
 // three Lab Pack hubs none at all. Same failure the nav had (see nav/nav.js), same fix:
@@ -53,8 +53,6 @@ const COLUMNS = [
     {
         heading: 'Company',
         links: [
-            // AA-45: the homepage (the pitch) moved to /home/ when / became the dashboard.
-            ['About Allgood Academy', '/home/'],
             ['About us', '/about/'],
             ['Articles', '/how-i-build/'],
             ['Contact', '/about/#contact'],

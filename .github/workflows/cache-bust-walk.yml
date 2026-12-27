@@ -15,6 +15,7 @@ on:
       - 'public/dashboard/index.html'
       - 'public/jsh/shared/**'
       - 'tests/cache-bust-walk.test.mjs'
+      - 'tests/retired-home.test.mjs'
       - 'tests/asset-versions.test.mjs'
       - 'tests/page-headers.test.mjs'
       - '.github/workflows/cache-bust-walk.yml'
@@ -41,3 +42,5 @@ jobs:
       # Every page's headers, by its clean URL and its file (AA-211). Here because it needs superstatic.
       - run: node --test tests/page-headers.test.mjs
       - run: npm run test:cache-bust-walk
+      # AA-260: old addresses of the retired homepage, on Firebase's own static server.
+      - run: node --test tests/retired-home.test.mjs

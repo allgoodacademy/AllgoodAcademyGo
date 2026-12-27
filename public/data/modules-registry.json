@@ -1221,7 +1221,7 @@
     {
       "id": "ten-voices-one-source",
       "name": "Ten Voices, One Source",
-      "shareCopy": {"what": "you'll trace a claim that many people repeat back to where it started.", "lookFor": "how many sources there really are.", "shareQuestion": "Why can ten posts still be just one source?", "reviewedFor": "sha256:310da6642720"},
+      "shareCopy": {"what": "you'll trace a claim that many people repeat back to where it started.", "lookFor": "how many sources there really are.", "shareQuestion": "Why can ten posts still be just one source?", "reviewedFor": "sha256:fde59cdc1334"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1676,7 +1676,7 @@
     {
       "id": "start-it",
       "name": "Start It, Plan It, Finish It",
-      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:981aa4acfec1"},
+      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:4a93e52a7fc2"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",
@@ -1719,7 +1719,7 @@
     {
       "id": "make-the-call",
       "name": "Make the Call",
-      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:09ad7b1c88f1"},
+      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:ce347028ec47"},
       "type": "sim",
       "classFormat": "present",
       "shelf": "skills-labs",

@@ -336,7 +336,7 @@ const GOODBLOCK_NAMES = [
   'Social Intelligence', 'Privacy & Security', 'Digital Citizenship', 'Professional Brand',
   'Money as a Skill', 'Conflict Has a Winner', 'Reading the Room',
 ];
-const claimPages = ['public/for-teachers/index.html', 'public/home/index.html', 'public/about/index.html'];
+const claimPages = ['public/for-teachers/index.html', 'public/about/index.html'];
 const claimingPages = claimPages.filter((p) => exists(p) && /CASEL/.test(read(p)));
 
 // A coverage map is in exactly one of three states, read from its Status line:
@@ -748,7 +748,7 @@ function isScheduled(file) {
 // checked, the founder story says "a national education nonprofit". The job line lives in
 // nav/founder.js. When it is cleared, change it there and delete this check in the same commit.
 {
-  const FOUNDER_SURFACES = ['nav/founder.js', 'public/home/index.html', 'public/about/index.html', 'public/for-teachers/index.html', 'public/privacy.html', 'public/terms.html'];
+  const FOUNDER_SURFACES = ['nav/founder.js', 'public/about/index.html', 'public/for-teachers/index.html', 'public/privacy.html', 'public/terms.html'];
   for (const file of FOUNDER_SURFACES.filter(exists)) {
     if (/college\s*board/i.test(read(file))) {
       fail('founder-employer', `${file}: names College Board. The founder's employer is not named on the ` +
@@ -974,7 +974,7 @@ function isScheduled(file) {
     for (const p of allowed) if (!hits.includes(p)) fail(c, `${p}: no longer ${what}: update this list, so the check keeps proving something.`);
   };
   only('loads Comms (/js/message-hq.js)', /src="\/js\/message-hq\.js/, ['public/dashboard/index.html']);
-  only('has the public message form (data-contact-form)', /<[a-z]+[^>]*\sdata-contact-form/, ['public/about/index.html', 'public/for-teachers/index.html', 'public/home/index.html']);
+  only('has the public message form (data-contact-form)', /<[a-z]+[^>]*\sdata-contact-form/, ['public/about/index.html', 'public/for-teachers/index.html']);
   only('sends a message (sendMessage / sendVisitorMessage)', /\.send(Visitor)?Message\(/, ['public/js/contact-form.js', 'public/js/message-hq.js']);
   only('writes to the messages collection', /'artifacts', (appId|APP_ID), 'messages'\)/, ['public/allgoodos/message.js', 'public/js/auth-core.js', 'public/mission-control/teacher.js']);
   if (!/class="[^"]*\bsc-tonly\b[^"]*"[^>]*id="sc-comms"/.test(read('public/dashboard/showcase.js'))) fail(c, "public/dashboard/showcase.js: the Comms button (#sc-comms) must be the teacher's side only (class sc-tonly).");

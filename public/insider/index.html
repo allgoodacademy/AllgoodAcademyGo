@@ -3278,7 +3278,7 @@
             const share = (v) => (picks ? `${Math.round((v / picks) * 100)}% of picks` : '');
             const ofShown = (v) => (n.welcome ? `${Math.round((v / n.welcome) * 100)}%` : '');
             return card(`${WELCOME_LABEL} · ${rangeLabel()}`, `<div class="grid grid-cols-3 gap-3">${tile('Welcome screen shown', n.welcome, ofShown(picks) ? `${ofShown(picks)} answered` : '')}${tile("I'm a student", n.student, share(n.student))}${tile("I'm a teacher", n.teacher, share(n.teacher))}</div>
-                <p class="text-[10px] text-slate-400 mt-2">"Shown" counts each page load of allgoodacademy.com that showed the welcome screen (a new device; a device with a remembered role goes straight to its dashboard and is not counted). Cookie-free counters, no user id; counted since AA-45. The homepage itself is now /home/ (its own GA4 property).</p>`);
+                <p class="text-[10px] text-slate-400 mt-2">"Shown" counts each page load of allgoodacademy.com that showed the welcome screen (a new device; a device with a remembered role goes straight to its dashboard and is not counted). Cookie-free counters, no user id; counted since AA-45. The old homepage, /home/, was retired on Dec 27, 2026: its address now opens allgoodacademy.com, and its earlier numbers stay in the history.</p>`);
         }
 
         // AA-174: the landing lead ("Start here"), 50/50 by device. Every figure is the rollup's

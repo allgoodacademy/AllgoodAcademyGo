@@ -663,7 +663,6 @@ for (const g of games) {
 // or a teacher browses. Checked by url, so a rename cannot slip a link past it.
 const HIDDEN_SURFACES = [
   ['nav/nav.js', 'the generated site nav (every page that carries it)'],
-  ['public/home/index.html', 'the homepage (/home/)'],
   ['public/for-teachers/index.html', 'the For Teachers page'],
   ['public/about/index.html', 'the About page'],
   ['public/dashboard/index.html', 'the dashboard'],
@@ -681,7 +680,7 @@ const HIDDEN_SURFACES = [
 {
   const { LINKS } = require(path.join(root, 'nav/nav.js'));
   const { COLUMNS } = require(path.join(root, 'nav/footer.js'));
-  const hrefs = [...LINKS.map(l => l.href('home')), ...COLUMNS.flatMap(c => c.links.map(l => l[1]))];
+  const hrefs = [...LINKS.map(l => l.href('about')), ...COLUMNS.flatMap(c => c.links.map(l => l[1]))];
   for (const h of hrefs) if (/pattern-lab/.test(h)) fail(`nav/nav.js or nav/footer.js: links ${h}. Pattern Lab is hidden and one-way: the site never links to it.`);
 }
 for (const h of HIDDEN) {
@@ -940,7 +939,7 @@ const GRADE_BAND = '6–12';
 const bandRow = (teachers.match(/<dt>Grade band<\/dt><dd>([^<]*)<\/dd>/) || [])[1];
 if (bandRow === undefined) fail('public/for-teachers/index.html: the "Grade band" glance row is gone');
 else if (bandRow.trim() !== `Grades ${GRADE_BAND}`) fail(`public/for-teachers/index.html: "Grade band" reads "${bandRow}" — expected "Grades ${GRADE_BAND}"`);
-for (const page of ['public/home/index.html', 'public/404.html', 'public/about/index.html', 'public/for-teachers/index.html']) {
+for (const page of ['public/404.html', 'public/about/index.html', 'public/for-teachers/index.html']) {
   const src = read(page);
   for (const m of src.matchAll(/grades?\s*(\d{1,2})\s*(?:[–—-]|through|to)\s*(\d{1,2})/gi)) {
     if (`${m[1]}–${m[2]}` !== GRADE_BAND) fail(`${page}: states grade band "${m[0]}" — the ad and the facilitator guide say ${GRADE_BAND}`);

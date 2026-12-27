@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-Students start on their dashboard, which is allgoodacademy.com itself. A new device first sees a welcome screen: **I'm a student** or **I'm a teacher** (a teacher who picks it gets a Teacher preview until they sign in). The dashboard has tabs across the top (on a phone, along the bottom): **Home**, **Labs**, **Games**, **Simulations** and **Español**, plus **Class** for teachers. Mission Control (the teacher dashboard: the **Class** tab and the class pill at the top right) is where teachers run their classes. The homepage that explains Allgood Academy is at /home/.
+Students start on their dashboard, which is allgoodacademy.com itself. A new device first sees a welcome screen: **I'm a student** or **I'm a teacher** (a teacher who picks it gets a Teacher preview until they sign in). The dashboard has tabs across the top (on a phone, along the bottom): **Home**, **Labs**, **Games**, **Simulations** and **Español**, plus **Class** for teachers. Mission Control (the teacher dashboard: the **Class** tab and the class pill at the top right) is where teachers run their classes. The page that explains Allgood Academy is /about/.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 - Top bar, everyone: the **?** button opens "Help on this page" (articles for the tab you're on, search, Show me tours). Teachers also get the speech-bubble button, Comms: messages from us, and **Write to the team**. Students don't have it.
 - Tours pause when you step away and resume when you come back. A teacher who taps **See it as a student** during the welcome tour is told to tap **Back to teacher view** to finish it, and the tour carries on from the same step. In the Assign sheet, the tour's card sits inside the sheet.
 - /mission-control/: teacher sign-in and first-class setup, then it sends the teacher to the dashboard's Class tab.
-- /home/: the homepage (what Allgood Academy is, the founder story), linked as **About Allgood Academy** in the footer.
+- /about/: what Allgood Academy is and who makes it, linked as **About Allgood Academy** at the bottom of the dashboard and "About us" in the other pages' footer. The old homepage, /home/, is retired: its address opens the dashboard.
 - /jsh/: Jodi's Schoolhouse Labs, the landing page for all four Lab Packs (the **Labs** link at the top of the site).
 - Lab Packs: Digital Decisions (/jsh/digital-decisions-lab/), Real World Ready (/jsh/real-world-ready-lab/), Room to Think (/jsh/room-to-think-lab/) and AI Decisions (/jsh/ai-decisions-lab/). Each leads to a Challenge.
 - /simulations/: the simulations hub.

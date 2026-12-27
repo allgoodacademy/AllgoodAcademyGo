@@ -18,7 +18,7 @@
 # Edit nav/nav.js and run `npm run build:nav` — never hand-edit the region in a page.
 #
 # And the founder check: the founder's job line lives in nav/founder.js and is generated into
-# the homepage strip and the About page (`npm run build:founder`), so switching its wording
+# the About page (`npm run build:founder`), so switching its wording
 # is one change in one file.
 # And the help check (scripts/check-help.js): every button a Help Center article or tour names
 # must still exist on the dashboard, so help can't quietly describe a screen that changed.
@@ -73,3 +73,5 @@ jobs:
       - run: node --test tests/activity-off.test.mjs
       # AA-183, AA-191: the policies in Help and /for-schools/ match the prices, the policy files and the CSP.
       - run: node --test tests/policies.test.mjs tests/for-schools.test.mjs
+      # AA-260: the old homepage is retired, and nothing links to it. (Its redirects are followed in cache-bust-walk.yml.)
+      - run: node --test tests/retired-home.test.mjs

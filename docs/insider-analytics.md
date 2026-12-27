@@ -913,7 +913,7 @@ Three options, in order of effort:
    | Property | Loads on | Gate |
    |---|---|---|
    | `G-EN4M7T3BLQ` (product) | `/dashboard/` only | `ag_account === '1'` (a signed-in teacher; students never are) |
-   | `G-P6DZJ685W6` (public marketing) | `/home/`, `/for-teachers/`, `/about/` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
+   | `G-P6DZJ685W6` (public marketing) | `/for-teachers/`, `/about/` (and `/home/` until it was retired, AA-260, 2026-12-27; its numbers stay in the history) | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
    | `G-P6DZJ685W6` (public marketing) | `/how-i-build/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
    | `G-P6DZJ685W6` (public marketing) | `/mission-control/` (since 2026-11-25) | `ag_account === '1'` AND load() confirmed `role: 'teacher'`; fails closed |
    | `G-P6DZJ685W6` (public marketing) | `/dashboard/`, a signed-in teacher's six Mission Control events only (since 2026-11-28) | `ag_account === '1'` (no gtag exists without it) AND `users/{uid}.role === 'teacher'` (`startTeacher()` → `enableTeacherFunnelGA()`); fails closed |
@@ -934,7 +934,7 @@ Three options, in order of effort:
    module page would send `module_open`, `step`, `choice` and `module_complete` to GA4 as
    well, where they can be used in Explorations or Looker Studio's GA4 connector.
 
-   The marketing property is scoped to the three signed-out pages so that top-of-funnel
+   The marketing property is scoped to those signed-out pages so that top-of-funnel
    traffic can be measured without any authenticated-student surface being instrumented.
    Those pages load no auth, no identity gate and no `telemetry.js`, so a hit there can
    carry no learner identity. Do not add `G-P6DZJ685W6` to `/jsh/` or
