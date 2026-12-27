@@ -131,6 +131,7 @@ const LEARNER_SURFACES = [
   'public/simulations/what-did-you-just-tell-it/index.html',
   'public/simulations/the-whole-computer/index.html',
   'public/simulations/talking-through-conflict/index.html',
+  'public/your-move/index.html',
   'public/educational-games/jolenes-lemonade-challenge/index.html',
   'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html',
   'public/jsh/skills-labs/make-the-call/index.html',

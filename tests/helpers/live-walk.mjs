@@ -50,7 +50,7 @@ export async function setUp() {
             const file = normalize(join(ROOT, p));
             if (!file.startsWith(ROOT)) throw new Error('outside');
             const body = await readFile(file);
-            res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+            res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-length': body.length });
             res.end(body);
         } catch { res.writeHead(404); res.end(); }
     });

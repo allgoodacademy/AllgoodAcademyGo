@@ -90,7 +90,8 @@ test('the standards page is the data: each lesson once, with its codes, or in a 
         if (off.has(m.id)) { assert.equal(row, undefined, `${m.id} is held back, so it has no row`); continue; }
         assert.ok(B.standardsOf(m).length && row, `${m.id} has no standards: tag its items, or add it to noneYet in content/standards.json`);
         // Every code an item's skill carries is in the row, read here straight from skills.json.
-        const codes = Object.values(m.items || {}).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
+        // A lesson content/standards.json tags by hand shows those codes instead.
+        const codes = STD.casel[m.id] || Object.values(m.items || {}).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
         for (const c of new Set(codes)) assert.ok(row.includes(c.replace(/^\S+ /, '')), `${m.id}: ${c}`);
     }
     for (const id of STD.noneYet) assert.equal(B.standardsOf(REG.find((m) => m.id === id)).length, 0, `${id} has standards now: take it off noneYet`);
