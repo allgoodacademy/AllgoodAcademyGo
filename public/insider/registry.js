@@ -49,11 +49,11 @@ const num = (v) => (typeof v === 'number' ? v : null);
 
 // The scored Puertas of a story, as the bars of its first-try chart: [{ n, v, label }]. A story in a later
 // version (`storyVersion`: La Habana, AA-267) lists its own stops first, by name, then the first version's
-// Puertas 1 to 4; `v` is the version whose answers each bar counts. 0: the story has only ever had one.
+// Puertas (`firstGates` of them, 4 when absent; El Mundial had 5, AA-287); `v` is the version whose answers each bar counts. 0: the story has only ever had one.
 export function puertasOf(m) {
     if (!num(m.storyVersion)) return Array.from({ length: num(m.gates) || 0 }, (_, i) => ({ n: i + 1, v: 0, label: `Puerta ${i + 1}` }));
     const own = Object.entries(m.items || {}).filter(([k, it]) => /^puerta:\d+$/.test(k) && it && !it.retired).map(([k, it]) => ({ n: Number(k.slice(7)), v: num(m.storyVersion), label: it.name || `Puerta ${k.slice(7)}` }));
-    return [...own, ...[1, 2, 3, 4].map((n) => ({ n, v: 1, label: `Puerta ${n}, first version` }))];
+    return [...own, ...Array.from({ length: num(m.firstGates) || 4 }, (_, i) => i + 1).map((n) => ({ n, v: 1, label: `Puerta ${n}, first version` }))];
 }
 
 // One registry entry (lab, Challenge or game) as an Insider course.
@@ -124,7 +124,7 @@ export function buildCatalog(registryJson) {
     const ESPANOL = modules.filter((m) => m.type === 'story' && !m.retired).map((m) => ({
         module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,
         gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
-        gates: num(m.gates) || 0, forks: STORY_FORKS[m.id] || [],
+        gates: num(m.gates) || 0, firstGates: num(m.firstGates) || num(m.gates) || 0, forks: STORY_FORKS[m.id] || [],
         version: num(m.storyVersion) || 0, puertas: puertasOf(m),
         // The story's mastery rule, or null: "not measured yet" (La Habana has one, AA-74).
         mastery: metrics.masteryRule(m),

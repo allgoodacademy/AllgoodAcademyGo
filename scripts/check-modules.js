@@ -1242,6 +1242,14 @@ const STANDARD_CODE = [
       if (String(sl.k).toLowerCase() !== `s${i + 1}`) fail(`${dir}checks.json: slot ${i + 1} is "${sl.k}"; the skills join reads slot i as s<i+1>`);
       slots.add(`emb:s${i + 1}`); slots.add(`adu:s${i + 1}`);
     });
+    // The slots a first version asked (checks.json `older`) stay tagged, and only as `retired`: derive.js storyCheckRounds
+    // reads version 1's answers for them, never the new story's (AA-287).
+    if (chk && chk.older) {
+      (chk.older.slots || []).forEach((sl, i) => { slots.add(`emb:s${i + 1}`); slots.add(`adu:s${i + 1}`); });
+      for (const [k, it] of Object.entries(m.items)) if (/^(emb|adu):/.test(k) && !(it && it.retired === true)) fail(`${where}: "${k}" must be \`retired: true\`: slots are only read from a story's first version`);
+    }
+    const firstGates = ((rep.older && rep.older.puertas) || []).length;
+    if (firstGates && (Number(m.firstGates) || 4) !== firstGates) fail(`${where}: \`firstGates\` must be ${firstGates}, the Puertas in ${dir}report.json \`older\``);
     const parts = new Set();
     const scriptFile = path.join(dir, 'script.js');
     if (fs.existsSync(path.join(root, scriptFile))) {

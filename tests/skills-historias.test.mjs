@@ -43,7 +43,8 @@ test('every historia is tagged, every key names catalog skills, and Estampas are
     }
     // Every scored Puerta in a story's report.json is tagged.
     for (const id of ['el-viaje', 'el-mundial', 'la-selva', 'la-habana']) {
-        for (const p of json(`../public/espanol/${id}/report.json`).puertas) assert.ok(ROW[id].items[`puerta:${p.n}`], `${id} Puerta ${p.n}`);
+        const rep = json(`../public/espanol/${id}/report.json`);
+        for (const p of [...rep.puertas, ...((rep.older || {}).puertas || [])]) assert.ok(ROW[id].items[`puerta:${p.n}`], `${id} Puerta ${p.n}`);
     }
     // El Mundial: each Embarque slot and its Aduana twin name the same skills (growth per skill).
     const m = ROW['el-mundial'].items;
@@ -60,7 +61,7 @@ test('every historia is tagged, every key names catalog skills, and Estampas are
     }
 });
 
-test('an El Mundial answer set shows its skills on the Skills card, Embarque and Aduana counted separately', () => {
+test('El Mundial\'s first version: an answer set shows its skills on the Skills card, Embarque and Aduana counted separately', () => {
     // Five students. At Embarque, slot 4 (conocía vs. conocí) is right for 1 of 5; at the Aduana, 4 of 5.
     const students = five.map((u, i) => stu(u,
         [gate('el-mundial', 1, 1), gate('el-mundial', 2, i < 3 ? 1 : 0), gate('el-mundial', 4, 1), fork('el-mundial')],
@@ -87,12 +88,11 @@ test('an El Mundial answer set shows its skills on the Skills card, Embarque and
     const be = Object.fromEntries(skillOf(res, BE).items.map((x) => [x.step, x.right]));
     assert.equal(be['emb:s3'], 0);
     assert.equal(be['adu:s3'], 5);
-    // Scene or event is at 50% (10 of 20), so it is what to reteach first, at an Embarque item.
+    // Scene or event is at 50% (10 of 20), so it is what to reteach first; every El Mundial item for it is retired, so none is named (AA-287).
     const re = reteachFirst(res, CAT);
     assert.ok(re);
     assert.equal(re.skill.id, BE);
-    assert.equal(re.where.module, 'el-mundial');
-    assert.match(String(re.where.step), /^emb:s[35]$/);
+    assert.ok(!re.where || !(ROW[re.where.module].items[re.where.step] || {}).retired, `sent to a retired item: ${JSON.stringify(re.where)}`);
 });
 
 test('an unfinished Aduana does not count; Embarque does', () => {
@@ -120,6 +120,18 @@ test('La Habana V2: every id keeps its meaning; a retired Puerta still counts fo
     const old = stu('a', [gate('la-habana', 1, 1), gate('la-habana', 2, 0)]), now = stu('b', [v2(5, 1), v2(6, 1), v2(3, 0), v2(4, 1)]);
     const k = skillOf(skillSplits(MODULE_DATA, { 'la-habana': items }, [old, now]), 'es.grammar.ser-estar');
     assert.deepEqual([k.right, k.checks], [4, 6]);
+});
+
+test('El Mundial V2: four stops, one skill; the first version\'s items are retired but still count, and its checks are never read from the new story (AA-287)', () => {
+    const items = ROW['el-mundial'].items, live = Object.keys(items).filter((k) => !items[k].retired);
+    assert.deepEqual(live.sort(), ['puerta:6', 'puerta:7', 'puerta:8', 'puerta:9']);
+    for (const k of live) assert.deepEqual(items[k].skills, [MC]);
+    const v2 = { v: 2, form: 'A', emb: [1, 1, 0, 1], adu: [1, 1, 1, 1], embDone: true, aduDone: true };
+    assert.deepEqual(storyCheckRounds(stu('a', [], v2), 'el-mundial'), [], 'the new four questions are not the old five slots');
+    const half = stu('b', [], v2); half.raw.progress['el-mundial'].v1 = { checks: { form: 'A', emb: [1, 0, 1, 1, 0], adu: [], embDone: true, aduDone: false } };
+    assert.deepEqual(storyCheckRounds(half, 'el-mundial').map((r) => r.key), ['emb:s1', 'emb:s2', 'emb:s3', 'emb:s4', 'emb:s5'], 'a first version kept under v1 still counts');
+    const k = skillOf(skillSplits(MODULE_DATA, { 'el-mundial': items }, [stu('c', [gate('el-mundial', 2, 1), gate('el-mundial', 6, 0, { v: 2 })])]), MC);
+    assert.deepEqual([k.right, k.checks], [1, 2]);
 });
 
 test('El amanecer: each pause question counts by chapter and question, its first try', () => {

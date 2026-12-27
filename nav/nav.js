@@ -100,7 +100,7 @@ const PAGES = [
     // directly under this one, and their own footer; the hub carries the shared footer.
     { file: 'public/espanol/index.html', slug: 'espanol', footer: true },
     { file: 'public/espanol/el-viaje/index.html', slug: 'espanol-story', activity: true },
-    { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', activity: true },
+    { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', activity: true, row: { name: 'El Mundial', step: 'Capítulo', present: true, jump: true, accent: '#7A2A24' } },
     { file: 'public/espanol/la-selva/index.html', slug: 'espanol-story', activity: true, row: { name: 'La selva', step: 'Capítulo', present: true, jump: true, accent: '#1F5A43' } },
     // row: the shared row 2 (nav/lesson-bar.js, AA-264). La Habana V2 is the first page on it (AA-267).
     { file: 'public/espanol/la-habana/index.html', slug: 'espanol-story', activity: true, row: { name: 'La Habana', step: 'Capítulo', present: true, jump: true, accent: '#24525E' } },

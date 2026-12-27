@@ -2,7 +2,7 @@
 id: teach-it-live
 title: Teach it live, and Present mode
 type: how
-summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It?, La Habana, La selva, a Math with Jodi lesson or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
+summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It?, La Habana, La selva, El Mundial, a Math with Jodi lesson or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
 verified: 2026-12-27
 help: teach-live
 draft: false
@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A teacher opens The Dig, Privacy & Security, What Did You Just Tell It?, a Spanish story (La Habana or La selva), any Math with Jodi lesson or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. On her phone or in a second window, the teacher can see who has answered, never what they picked. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab, Monday in What Did You Just Tell It?
+A teacher opens The Dig, Privacy & Security, What Did You Just Tell It?, a Spanish story (La Habana, La selva or El Mundial), any Math with Jodi lesson or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. On her phone or in a second window, the teacher can see who has answered, never what they picked. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab, Monday in What Did You Just Tell It?
 
 Present mode is the older, simpler way: the lesson gets big for the projector and students raise hands. Nobody joins, and nothing is saved.
 
@@ -27,6 +27,7 @@ Present mode is the older, simpler way: the lesson gets big for the projector an
 - In What Did You Just Tell It?, students have a message to fix on their own screen while the class joins. Nobody else sees what they cut: it isn't on the board or in the report. A student who joins late skips it, and their ending shows Monday only. The class votes four times, then each student does Monday alone. Its free lesson plan (PDF, with student worksheets and a paper version) is on **For teachers** (/for-teachers/), with its playbook: /for-teachers/what-did-you-just-tell-it/.
 - In La Habana, each student does Embarque (four picture questions) alone while the class joins. Then the story plays on the board and stops four times for a vote: La cena, El mango, El wifi, Yoel. She can press **Skip to the vote**. After that each student does Aduana and Caridad's house alone. Votes don't count toward skills or Mastered; Embarque and Aduana show in the story's report.
 - La selva works the same way. Its four votes are En la roca, En la puerta, La hora de comer and La carreta: the class picks one or more than one, and the fog on the board shows what they said. After that each student does Aduana alone. Its teacher guide (PDF) is on **For teachers** (/for-teachers/).
+- El Mundial works the same way. Its four votes are En el hostal, En el tren, En el estadio and El final: the class picks between two past tenses (conocí or conocía), and the VAR, the video replay on the board, shows what each one says. After that each student does Aduana alone. Its teacher guide (PDF) is on **For teachers** too.
 - In Math with Jodi, the button on a lesson starts that lesson. Two votes, with the steps, the words and one to try on their own screens in between, then each student's own ten questions. A teacher with no class gets the same board with raised hands. `docs/playbook/math-with-jodi.md` has the rest.
 - In Talking Through Conflict, the teacher picks one of five levels first. Its free lesson plan (PDF, with partner cards, a worksheet and a paper version) is on **For teachers** (/for-teachers/), with its playbook: /for-teachers/talking-through-conflict/. Its vote has no right answer: the board shows what the other person says back to each line, and the report shows how many picked each one. `docs/playbook/talking-through-conflict.md` has the rest.
 - In The Dig, students read a small warm-up wall on their own screen while the class joins. Nobody else sees their order, and nothing says if it was right; their own dig report at the end shows their before and after. A student who joins late skips it.

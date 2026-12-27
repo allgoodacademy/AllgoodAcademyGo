@@ -99,7 +99,7 @@ export function buildSeed(NOW = SEED_NOW) {
     const mun = [...inClass('OAK314'), ...inClass('RIV3RA')].slice(0, 15);
     mun.forEach((s, k) => {
         if (k < 13) { const p = play(s, 'el-mundial', { daysAgo: days(k + 5), done: true, minutes: [26, 28, 31, 27, 29, 33, 25, 28, 30, 24, 28, 35, 22][k], classPlay: k === 12 }); if (k < 4) rate(s, 'el-mundial', [5, 5, 4, 4][k], p.start); }
-        else play(s, 'el-mundial', { daysAgo: days(k + 5), step: k === 13 ? 6 : 8, done: false, minutes: 14 });
+        else play(s, 'el-mundial', { daysAgo: days(k + 5), step: k === 13 ? 3 : 4, done: false, minutes: 14 });
     });
 
     // WHERE RAIN COMES FROM: 9 / 3, 3 stopped at step 1.
@@ -271,7 +271,7 @@ const MODULE_REG = {
     'water-cycle': { module: 'water-cycle', stream: 'water-cycle', gameName: 'Where rain comes from', stepsTotal: 6, prefix: 'wc' },
     'reasons-for-the-seasons': { module: 'reasons-for-the-seasons', stream: 'seasons', gameName: 'Reasons for the Seasons', stepsTotal: 7, prefix: 'rs' },
     'la-habana': { module: 'la-habana', stream: 'espanol', gameName: 'La Habana', stepsTotal: 6, scores: true },
-    'el-mundial': { module: 'el-mundial', stream: 'espanol', gameName: 'El Mundial', stepsTotal: 10, scores: true },
+    'el-mundial': { module: 'el-mundial', stream: 'espanol', gameName: 'El Mundial', stepsTotal: 6, scores: true },
     'el-viaje': { module: 'el-viaje', stream: 'espanol', gameName: 'El Viaje', stepsTotal: 12, scores: true },
     'estampas-heredia-n1': { module: 'estampas-heredia-n1', stream: 'espanol', gameName: 'Estampas · Heredia, Nivel 1', stepsTotal: 7, scores: true },
     'take-the-bait': { module: 'take-the-bait', stream: 'take-the-bait', gameName: 'Take the Bait', stepsTotal: 3 },

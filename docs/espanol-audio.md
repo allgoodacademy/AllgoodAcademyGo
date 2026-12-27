@@ -2,7 +2,7 @@
 
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
 instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva-v2`, 2026-12-27),
-El Mundial (`el-mundial`, 2026-11-28), La Habana (`la-habana`, 2026-11-28) and El amanecer
+El Mundial (`el-mundial-v2`, 2026-12-27), La Habana (`la-habana`, 2026-11-28) and El amanecer
 (`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
 (`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles).
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
@@ -33,8 +33,8 @@ so a clip that starts after an `await` still plays on iPhone Safari.
 
 **No browser voice (AA-60, 2026-12-09).** No story calls `speechSynthesis`. If a line is not in
 the manifest, or its clip fails or `play()` is refused, the line's text is shown instead (El Viaje
-and El Mundial turn on `body.showtext`, the "Always show the Spanish text" setting; La selva and
-La Habana clear that line's blur) and `say()` resolves after the line's estimated time
+turns on `body.showtext`, the "Always show the Spanish text" setting; the film stories keep the
+words up long enough to read) and `say()` resolves after the line's estimated time
 (900 ms + 75 ms a character), so timed scenes carry on. `tests/espanol-audio.test.mjs` fails if
 any story page or ¿Ser o estar? mentions `speechSynthesis`; `npm run test:audio-play` plays the
 stories in headless Chromium, with `play()` working and with it refused.
@@ -42,8 +42,8 @@ stories in headless Chromium, with `play()` working and with it refused.
 ## Re-render
 
 ```bash
-npm run audio:el-mundial -- --dry-run # line count + characters, spends nothing
-npm run audio:el-mundial              # renders only the files that don't exist yet
+npm run audio:el-mundial-v2 -- --dry-run # line count + characters, spends nothing
+npm run audio:el-mundial-v2              # renders only the files that don't exist yet
 npm run test:espanol-audio            # every story: every line has an MP3, every say() string is covered
 ```
 
@@ -94,29 +94,16 @@ The first version's clips and lines.json are in `archive/espanol/la-selva/`. Not
 
 ### El Mundial
 
-122 lines, 5,604 characters (first render 2026-11-28, `eleven_v4`). Seven speakers:
+**El Mundial V2** (`el-mundial-v2`, AA-287): 104 lines (first render 2026-12-27, `eleven_v4`, files start `em2-`). The words are in
+`public/espanol/el-mundial/story.js`, in the same places as La selva V2's. `*era*` in a line marks the verb to pick out and is
+never spoken. Five voices: `voz` (William's lines and the word cards), `facu`, `lucia`, `rosa` and `olga` (Olga speaks English).
+The passport has no clip on purpose, and the test fails if one is ever recorded.
 
-| Speaker | Who | Voice |
-|---|---|---|
-| `facu` | Facu, Argentine fan (voseo kept as written) | Tomás |
-| `lucia` | Lucía, Argentine fan | Julieta |
-| `rosa` | Rosa, Peruvian mom on the train | Nelly |
-| `olga` | Olga, Russian train attendant, in English | Natasha |
-| `tu` | the student's own Spanish (the sentences built at the Puertas) | El Viaje's narrador |
-| `tu_en` | the student's own English to Olga | Carolyn (in the cast; the page speaks no such line today) |
-| `voz` | word list, glossary taps, verb chips, plan words, food words | Ninoska |
+- **The two past tenses must be easy to tell apart by ear.** In "No, no conocí a nadie." the last vowels run together and sound
+  like *conocía*, so that line has the tag `[slowly]`. Keep it when you re-render.
+- Five word cards (`hinchas`, `literas`, `intérprete`, `Penal`, `gané`) have no tag: `[clearly]` garbled them.
 
-Mateo has no spoken lines; no voice speaks as William or Jodi.
-
-The **templated** lines are rendered whole, one clip per combination the page can build, because
-every template is small: Puerta 3's voice note (2 × 2 × 2 = 8), Puerta 4's answer (2 × 2 = 4) and
-Lucía's supermarket line (every ordered pair of two different foods, 12). The test builds the same
-combinations from the page's own template strings and chip values, so a new chip value or a reworded
-template fails until it is rendered. Puerta 5 says nothing but its chips.
-
-Same player as El Viaje: the manifest is fetched as the page loads, `say()` stops what is playing,
-and `sayQ()` queues a Puerta's replies behind the line before them (the bubbles keep their timing;
-only the voice waits). English lines (`data-lang="en"`, Olga) use the same lookup.
+The first version's clips and lines.json are in `archive/espanol/el-mundial/`. Nothing plays them.
 
 ### La Habana, first version (no page says it now)
 

@@ -156,8 +156,8 @@
         "ACTFL Interpretive Communication"
       ],
       "reteach": {
-        "module": "el-mundial",
-        "step": "puerta:3"
+        "module": "el-viaje",
+        "step": "puerta:1"
       }
     },
     "es.verb.past.meaning-change": {
@@ -169,7 +169,7 @@
       ],
       "reteach": {
         "module": "el-mundial",
-        "step": "puerta:4"
+        "step": "puerta:6"
       }
     },
     "es.culture.ar.vos": {

@@ -1880,7 +1880,7 @@ function skillWhere(row, step) {
         }
         if (kind === 'cat') return { where: `its ${id.replace(/-/g, ' ')} rounds`, title: '' };
         // AA-145, the historias: "Puerta 2", "the stop in chapter 4", "its Aduana, item 3".
-        if (kind === 'puerta') return { where: `Puerta ${id}`, title: '' };
+        if (kind === 'puerta') return { where: it && it.name ? esc(it.name) : `Puerta ${id}`, title: '' };   // a story in its second version names its stops
         if (kind === 'part') return { where: `the stop in chapter ${String(id).replace(/^c(\d+).*$/, '$1')}`, title: '' };
         if (kind === 'emb' || kind === 'adu') return { where: `its ${kind === 'emb' ? 'Embarque' : 'Aduana'}, item ${String(id).replace(/\D+/g, '')}`, title: '' };
         return { where: 'one of its rounds', title: '' };
@@ -2422,7 +2422,7 @@ function growthBox(g, who, checks, first) {
         ${body}${transferHtml(g.transfer)}
         <p class="note">${((first && checks.older) || checks).slots.length} questions is a practice check, not a test of any one student.</p></div>`;
 }
-/* The transfer in La Habana and La selva (two sentences after the Aduana): how many picked the right word. */
+/* The transfer in La Habana, La selva and El Mundial (two sentences after the Aduana): how many picked the right word. */
 function transferHtml(t) {
     if (!t || !t.n) return '';
     return `<div class="eblank"><p class="q">${esc(t.label)} <span class="muted" style="font-weight:400">· ${t.n} did it</span></p>
@@ -2431,8 +2431,10 @@ function transferHtml(t) {
 /* The postcard rubric, in a student's panel: four rows, three levels. The postcard itself is
    on paper or in Google Classroom; only these taps are saved, by the teacher, to their class. */
 const RUBRIC_LEVELS = ['Todavía no', 'Casi', '¡Listo!'];
-function rubricHtml(it, s) {
-    const checks = storyChecks(it);
+function rubricHtml(it, s, v) {
+    const all = storyChecks(it);
+    // El Mundial's postcard belongs to its first version: a student of the new one never wrote it (AA-287).
+    const checks = all && all.older ? (v === (Number(all.older.v) || 1) ? all.older : null) : all;
     if (!checks || !Array.isArray(checks.rubric)) return '';
     const saved = state.rubrics[`${s.uid}_${it.id}`];
     const levels = (saved && saved.levels) || {};
@@ -2807,7 +2809,7 @@ function panelItemBody(s, id) {
             <div>${esc(p.name)} <span class="meta">· ${esc(p.label)}</span></div>
             <span class="meta">${p.answered ? (p.right ? '✓ Right on the first try' : 'Not yet') : p.together ? 'Voted with the class' : 'Not reached'}</span></div>`).join('');
         const path = d.forks.filter((f) => f.text).map((f) => `<span lang="es">${esc(f.label)}: ${esc(f.text)}</span>`).join(' · ');
-        return `${top}${rows}${path ? `<div class="pick">Path: ${path}</div>` : ''}${rubricHtml(it, s)}`;
+        return `${top}${rows}${path ? `<div class="pick">Path: ${path}</div>` : ''}${rubricHtml(it, s, d.v)}`;
     }
     if (it.kind === 'video') {
         const w = videoWatchOf(it);

@@ -61,7 +61,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 27 | Why Your Brain Does That, ep. 1 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.first-ten-minutes` (stops s2, s3) | C ✅ AA-144 |
 | 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.quiz-yourself` (stops s2, s3) | C ✅ AA-144 |
 | 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event`, ✅ `es.register.tu-usted`, ✅ `es.verb.conditional`, ✅ `es.verb.subjunctive.unknown` (all 5 Puertas) | D ✅ AA-145 |
-| 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ✅ `es.culture.ar.vos`, ✅ `es.verb.past.meaning-change`, ✅ `es.grammar.past.background-event` (5 Puertas; Embarque and Aduana slot by slot, same skills) | D ✅ AA-145 |
+| 30 | El Mundial | story · Español | ✅ | Proves | ✅ `es.verb.past.meaning-change` (all 4 stops, `puerta:6` to `9`, since AA-287; the first version also proved `es.culture.ar.vos` and `es.grammar.past.background-event`) | D ✅ AA-145 |
 | 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article` (all 4 stops, `puerta:5` to `8`, since AA-286; the first version also proved `es.adj.color` and `es.number.1-10`) | D ✅ AA-145 |
 | 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 stops; V2 since AA-267) | D ✅ AA-145 |
 | 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ✅ `es.grammar.tener-que`, ✅ `es.grammar.hay`, ✅ `es.time.day-parts`; reused `es.listen.question-words`, `es.adj.size`, `es.adj.color` (all 9 graded stops) | D ✅ AA-145 |
@@ -288,21 +288,25 @@ Keys: `docs/skills.md`, "Historias". 9 new skills, 6 reused. Few, clear skills: 
 | El Viaje | `puerta:3` | escucharía (would) vs. escuché and escucho | `es.verb.conditional` | new |
 | El Viaje | `puerta:4` | usted, then tú after “háblame de tú” | `es.register.tu-usted` | new |
 | El Viaje | `puerta:5` | esté (still looking) vs. está | `es.verb.subjunctive.unknown` | new |
-| El Mundial | `puerta:1` | vos (Argentina) means tú | `es.culture.ar.vos` | new |
-| El Mundial | `puerta:2` | tenía vs. tuvo | `es.verb.past.meaning-change` | new |
-| El Mundial | `puerta:3` | background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
-| El Mundial | `puerta:4` | conocía vs. conocí | `es.verb.past.meaning-change` | new |
-| El Mundial | `puerta:5` | telling a past story with both tenses | `es.grammar.past.background-event`, `es.verb.past.meaning-change` | new, new |
-| El Mundial | `emb:s1` | Embarque S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | new |
-| El Mundial | `emb:s2` | Embarque S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | new |
-| El Mundial | `emb:s3` | Embarque S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
-| El Mundial | `emb:s4` | Embarque S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | new |
-| El Mundial | `emb:s5` | Embarque S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | new |
-| El Mundial | `adu:s1` | Aduana S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | new |
-| El Mundial | `adu:s2` | Aduana S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | new |
-| El Mundial | `adu:s3` | Aduana S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
-| El Mundial | `adu:s4` | Aduana S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | new |
-| El Mundial | `adu:s5` | Aduana S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | new |
+| El Mundial | `puerta:6` En el hostal | conocí (met) vs. conocía (already knew) | `es.verb.past.meaning-change` | reused, AA-287 |
+| El Mundial | `puerta:7` En el tren | tenía (had) vs. tuvo (got) | `es.verb.past.meaning-change` | reused, AA-287 |
+| El Mundial | `puerta:8` En el estadio | supe (found out) vs. sabía (already knew) | `es.verb.past.meaning-change` | reused, AA-287 |
+| El Mundial | `puerta:9` El final | no conocía (didn't know) vs. no conocí (didn't meet) | `es.verb.past.meaning-change` | reused, AA-287 |
+| El Mundial | `puerta:1` | vos (Argentina) means tú | `es.culture.ar.vos` | retired AA-287: old answers still count |
+| El Mundial | `puerta:2` | tenía vs. tuvo | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `puerta:3` | background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | retired AA-287: old answers still count |
+| El Mundial | `puerta:4` | conocía vs. conocí | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `puerta:5` | telling a past story with both tenses | `es.grammar.past.background-event`, `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `emb:s1` | Embarque S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `emb:s2` | Embarque S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `emb:s3` | Embarque S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | retired AA-287: old answers still count |
+| El Mundial | `emb:s4` | Embarque S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `emb:s5` | Embarque S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | retired AA-287: old answers still count |
+| El Mundial | `adu:s1` | Aduana S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `adu:s2` | Aduana S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `adu:s3` | Aduana S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | retired AA-287: old answers still count |
+| El Mundial | `adu:s4` | Aduana S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | retired AA-287: old answers still count |
+| El Mundial | `adu:s5` | Aduana S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | retired AA-287: old answers still count |
 | La selva | `puerta:5` En la roca | las ranas (more than one) vs. la rana (one) | `es.plural.article` | reused, AA-286 |
 | La selva | `puerta:6` En la puerta | la mariposa (one) vs. las mariposas | `es.plural.article` | reused, AA-286 |
 | La selva | `puerta:7` La hora de comer | el tucán (one) vs. los tucanes | `es.plural.article` | reused, AA-286 |
@@ -331,7 +335,8 @@ The seats' calls, one line each:
 - **La Habana → `es.grammar.ser-estar` only.** All its stops, in both versions, are the same ability ¿Ser o estar? proves (it plays La Habana's own clips); a second ser/estar skill would split one history in two.
 - **La selva V2 is one ability at all four stops:** one or more than one, heard and read in el / la / los / las and the ending. Colors and numbers are in the story but not scored, so they are not tagged.
 - **La selva's first version reused the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
-- **El Mundial's Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
+- **El Mundial V2 is one ability at all four stops:** what conocer, tener and saber mean in each past tense. Its vos (Facu, Lucía) is heard, never scored, so it is not tagged. Since then no story proves vos, and only El Viaje proves scene-or-event.
+- **El Mundial's first version, Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
 - **El Viaje Puerta 1** (facturaba: what was going on when the gate changed) is the same ability as El Mundial's Puerta 3, so one skill, two stories.
 - **Vos** is its own skill, like `es.culture.cr.regional-words`: understanding a regional form, not register. Tú vs. usted (El Viaje 2 and 4) is register.
 - **El amanecer c2** ("¿Qué animal es?") is `es.listen.question-words`: a qué-question answered from what's on screen. **c7's "¿Cuándo es el amanecer?"** gets `es.time.day-parts` rather than stretching `question-words` (its Can-Do names quién, dónde, qué and is shown on the Estampas pages).

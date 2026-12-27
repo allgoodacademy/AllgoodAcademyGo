@@ -45,6 +45,7 @@ export const LIVE_LESSONS = {
     'math-with-jodi': { name: 'Math with Jodi', url: '/jsh/math-with-jodi/' },
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
     'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
+    'el-mundial': { name: 'El Mundial', url: '/espanol/el-mundial/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;
