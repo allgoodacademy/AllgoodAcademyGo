@@ -117,6 +117,37 @@ ${own}${renderRow(row)}
         } finally { await ctx.close(); }
     });
 
+    // Who sees which tabs, settled before the page's own content is drawn, on a lesson and on a site page; at each size, and at
+    // 683x384 (a 1366 laptop at 200% zoom): nothing runs off the side, every target is big enough, axe is clean, keys work.
+    const SIGNED_OUT = ['Home', 'For teachers', 'Labs', 'Games', 'Simulations', 'Español', 'Videos'];
+    const FACES = {
+        'signed out': [{}, SIGNED_OUT, 'Teacher sign in'],
+        student: [{ ag_role: 'student' }, SIGNED_OUT.filter((t) => t !== 'For teachers'), 'Teacher sign in'],
+        teacher: [{ ag_account: '1' }, ['Home', 'Class', ...SIGNED_OUT.slice(1)], 'Account menu'],
+    };
+    if (part === parts && (!only || only === 'faces')) for (const [face, [stored, tabs, button]] of Object.entries(FACES)) for (const url of ['/simulations/seasons/', '/about/']) test(`the menu for ${face} on ${url}`, { timeout: 120000 }, async () => {
+        for (const size of [...SIZES, { width: 1100, height: 768 }, { width: 961, height: 700 }, { width: 683, height: 384 }, { width: 320, height: 640 }]) {
+            const at = `${size.width}x${size.height}`, { ctx, page } = await student(browser, base, size), slim = url !== '/about/' && size.width <= 960;
+            try {
+                await ctx.addInitScript((kv) => { for (const k in kv) localStorage.setItem(k, kv[k]); document.addEventListener('DOMContentLoaded', () => { window.first = document.documentElement.className; }); }, stored);
+                await page.goto(base + url); await page.waitForTimeout(300);
+                if (slim) { await page.locator('.ab-more').focus(); await page.keyboard.press('Enter'); assert.equal(await page.getAttribute('.ab-more', 'aria-expanded'), 'true'); }
+                const seen = () => page.evaluate(() => [...document.querySelectorAll('.ab-bar .ab-tab')].filter((e) => e.checkVisibility()).map((e) => e.querySelector('.l').textContent));
+                assert.deepEqual(await seen(), tabs, at);
+                assert.equal(/ab-(teacher|student)/.exec(await page.evaluate(() => window.first))?.[1] || 'signed out', face, 'known before the page is drawn');
+                assert.equal(await page.getByRole('link', { name: 'Teacher sign in' }).or(page.getByRole('button', { name: 'Account menu' })).or(page.getByRole('button', { name: 'Sign out on this device' })).first().isVisible(), true, `${button} at ${at}`);
+                const small = await page.evaluate(() => [...document.querySelectorAll('.ab-bar a, .ab-bar button')].filter((e) => e.checkVisibility()).map((e) => [e.textContent.trim() || e.getAttribute('aria-label'), e.getBoundingClientRect()]).filter(([, r]) => r.width < 24 || r.height < 24 || r.left < 0 || r.right > innerWidth + 0.5).map(([t, r]) => `${t} ${JSON.stringify(r)}`));
+                assert.deepEqual(small, [], at);
+                const bar = await page.evaluate(() => { const r = [...document.querySelectorAll('.ab-bar > *, .ab-bar .ab-tabs, .ab-bar .ab-me')].filter((e) => e.checkVisibility() && getComputedStyle(e).display !== 'contents' && getComputedStyle(e).position !== 'fixed').map((e) => [e.className, e.getBoundingClientRect()]); const hit = []; r.forEach(([a, x], i) => r.slice(i + 1).forEach(([b, y]) => { if (!document.querySelector(`.${a.split(' ')[0]}`).contains(document.querySelector(`.${b.split(' ')[0]}`)) && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) hit.push(`${a} over ${b}`); })); return hit; });
+                assert.deepEqual(bar, [], `nothing in the menu overlaps at ${at}`);
+                if (AXE) { await page.evaluate(AXE); assert.deepEqual(await page.evaluate(async () => (await axe.run('.ab-bar', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)), [], at); }
+                if (SHOTS) await page.screenshot({ path: `${SHOTS}/_face_${face}${url.replace(/\W+/g, '_')}${size.width}.png` });
+                if (slim) { await page.keyboard.press('Escape'); assert.deepEqual(await seen(), []); assert.ok(await page.evaluate(() => document.activeElement.matches('.ab-more')), 'Escape goes back to Menu'); }
+                else if (face === 'teacher') { await page.locator('.ab-av').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'My class'); await page.keyboard.press('Escape'); assert.ok(await page.evaluate(() => document.activeElement.matches('.ab-av'))); }
+            } finally { await ctx.close(); }
+        }
+    });
+
     for (const [i, p] of PAGES.entries()) {
         const url = urlOf(p);
         if (i % parts !== part - 1) continue;

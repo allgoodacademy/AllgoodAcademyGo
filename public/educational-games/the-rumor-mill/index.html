@@ -336,7 +336,7 @@
       <a href="/#class">My class</a>
       <a href="/for-teachers/">Teaching guides</a>
       <a href="/help/">Help Center</a>
-      <button type="button" id="ab-out">Sign out on this device</button>
+      <button type="button" id="ab-signout">Sign out on this device</button>
     </div>
   </div>
   </div>
@@ -398,13 +398,14 @@ html:not(.ab-teacher) .ab-bar.ab-bar .t-teacher,html.ab-teacher .ab-bar.ab-bar .
   .ab-bar.ab-bar .ab-home:hover,.ab-bar.ab-bar .ab-more:hover{background:rgba(255,255,255,.16);color:#fff}
   .ab-bar.ab-bar .ab-panel{display:none}
   .ab-bar.ab-bar .ab-panel.open{display:block;position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);overflow-y:auto;padding:8px 12px 14px;background:var(--color-dark);border-bottom:1px solid var(--ab-line);box-shadow:0 24px 40px -12px rgba(0,0,0,.6)}
-  .ab-bar.ab-bar.ab-lesson .ab-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0;border:0;border-radius:0;background:none}
+  .ab-bar.ab-bar.ab-lesson .ab-tabs{justify-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0;border:0;border-radius:0;background:none}
   .ab-bar.ab-bar.ab-lesson .ab-tab{justify-content:flex-start;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;font-size:15px}
   .ab-bar.ab-bar.ab-lesson .ab-tab svg{display:block}
-  .ab-bar.ab-bar.ab-lesson .ab-me{flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--ab-line)}
+  .ab-bar.ab-bar.ab-lesson .ab-me{justify-self:stretch;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--ab-line)}
   .ab-bar.ab-bar.ab-lesson .ab-pill{min-height:44px;padding:0 16px;font-size:14px}
   .ab-bar.ab-bar.ab-lesson .ab-av,.ab-bar.ab-bar.ab-lesson .ab-menu a{display:none}
-  html.ab-teacher .ab-bar.ab-bar.ab-lesson .ab-menu{display:block;position:static;width:auto;padding:0;border:0;background:none;box-shadow:none}
+  /* !important because many lessons say [hidden]{display:none!important}, and here the menu shows without its button. */
+  html.ab-teacher .ab-bar.ab-bar.ab-lesson .ab-menu{display:block!important;position:static;width:auto;padding:0;border:0;background:none;box-shadow:none}
   html:not(.ab-teacher) .ab-bar.ab-bar.ab-lesson .ab-menu{display:none}
 }
 @media(max-width:340px){.ab-bar.ab-bar.ab-lesson .ab-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
@@ -421,7 +422,7 @@ body.present .ab-bar.ab-bar{display:none}
 </script>
 <script>
 (function(){
-  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-out');
+  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-signout');
   if(!btn)return;
   function set(o,f){menu.hidden=!o;btn.setAttribute('aria-expanded',o?'true':'false');if(f)btn.focus();}
   btn.addEventListener('click',function(){set(menu.hidden);});

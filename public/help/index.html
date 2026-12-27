@@ -46,7 +46,7 @@ body{margin:0;background:var(--color-canvas);color:var(--color-ink);font-family:
       <a href="/#class">My class</a>
       <a href="/for-teachers/">Teaching guides</a>
       <a href="/help/">Help Center</a>
-      <button type="button" id="ab-out">Sign out on this device</button>
+      <button type="button" id="ab-signout">Sign out on this device</button>
     </div>
   </div>
 </header>
@@ -105,7 +105,7 @@ html{scroll-padding-top:90px}
 </script>
 <script>
 (function(){
-  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-out');
+  var btn=document.getElementById('ab-av'),menu=document.getElementById('ab-menu'),out=document.getElementById('ab-signout');
   if(!btn)return;
   function set(o,f){menu.hidden=!o;btn.setAttribute('aria-expanded',o?'true':'false');if(f)btn.focus();}
   btn.addEventListener('click',function(){set(menu.hidden);});
