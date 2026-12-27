@@ -28,11 +28,17 @@ The saved record is read once. A failed read never overwrites it. Two students o
 
 `docs/playbook/math-with-jodi.md` says how to use them. The code is `public/insider/math.js` (pure) and `mathCard()` in `public/insider/index.html`. Lesson names there come from `public/data/math-with-jodi.json`, which `npm run build:math-lessons` writes from the page.
 
+## On the dashboard (AA-237, MJ3)
+
+It is the first card in the **Jodi's Schoolhouse** row, the home for core subjects. The registry row says `shelf: "schoolhouse"` and `subject: "Math"`. The card's level topics ("Fractions") are the page's own `LEVELS[].sub`, written to `public/data/math-with-jodi.json` as `topic` by `npm run build:math-lessons`; nothing else holds a copy. A student's count per level comes from the saved record's `done`.
+
+**A second subject:** a registry row and a `simulations.json` row with `shelf: "schoolhouse"`, a `subject`, `levels` and `levelsCount: "lessons"`; its own `public/data/<id>.json` with `levels: [{ n, name, topic }]` and `lessons: [{ level }]`; its id in `CORE_SUBJECTS` (`public/dashboard/index.html`). `npm run check:modules` says what is missing.
+
 ## After changing a lesson
 
 1. `npm run test:math-with-jodi-math`: three separate solvers re-work the questions and every calculation written in words (about 80 seconds).
 2. `npm run check:kid-safe`.
-3. `npm run build:math-lessons` if a name, a skill or the number of parts changed.
+3. `npm run build:math-lessons` if a name, a level's topic, a skill or the number of parts changed.
 4. `npm run test:math-with-jodi-sweep`: every lesson and practice set, right and wrong, at three sizes. `MJ_SIZE` and `MJ_PART` split it.
 5. `npm run test:math-with-jodi-walk`: against the emulators.
 6. In Level 1, if you changed what Jodi says before a question: its clip has to be made again ([math-with-jodi-audio.md](math-with-jodi-audio.md)). `npm run test:math-with-jodi-voice` checks the buttons.

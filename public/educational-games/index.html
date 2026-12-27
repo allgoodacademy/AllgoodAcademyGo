@@ -615,11 +615,24 @@ async function getJSON(url) {
     if (!res.ok) throw new Error(`${url} HTTP ${res.status}`);
     return res.json();
 }
-const [registryData, simsData, espanolData] = await Promise.all([
+// JODI'S SCHOOLHOUSE (AA-237): the core subjects, by registry id. /data/<id>.json, which each subject's own page writes, has
+// its levels' topics and its lessons. Read beside the others, so the card is right the first time it is drawn; if one can't be
+// read, its levels show their names. scripts/check-modules.js fails when a subject is missing here.
+const CORE_SUBJECTS = ['math-with-jodi'];
+const [registryData, simsData, espanolData, ...coreData] = await Promise.all([
     fetch('/data/modules-registry.json', { cache: 'no-cache' }).then((r) => r.json()).catch((e) => { console.error('[Dashboard] registry', e); return { modules: [] }; }),
     getJSON('/data/simulations.json').catch((e) => { console.error('[Dashboard] simulations', e); return { simulations: [] }; }),
     getJSON('/data/espanol.json').catch((e) => { console.error('[Dashboard] español', e); return { stories: [] }; }),
+    ...CORE_SUBJECTS.map((id) => getJSON(`/data/${id}.json`).catch((e) => { console.error('[Dashboard]', id, e); return {}; })),
 ]);
+CORE_SUBJECTS.forEach((id, k) => {
+    const row = (registryData.modules || []).find((m) => m.id === id);
+    const { levels = [], lessons = [] } = coreData[k];
+    for (const l of (row && row.levels) || []) {
+        l.topic = (levels.find((x) => String(x.n) === l.key) || {}).topic || '';
+        l.lessons = lessons.filter((x) => String(x.level) === l.key).length;
+    }
+});
 // Everything live and listed: retired modules have no page, and a hidden module (Pattern
 // Lab) is deliberately on no surface of the site, this one included.
 // Simulations are in the registry too (type 'sim', so Mission Control can assign them), but
@@ -792,7 +805,10 @@ async function loadStatus(uid) {
         // Your Move (AA-262): which levels are finished, for its five tiles.
         let levels = null;
         if (m.assignByLevel) try { levels = Object.keys(JSON.parse(data.state).done || {}); } catch (e) { levels = []; }
-        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(levels ? { levels } : {}), ...(gameDone ? { state: 'done' } : {}) });
+        // Math with Jodi (AA-237): how many lessons of each level have a finished practice set, for its card: { 1: 3 }.
+        let lessons = null;
+        if (m.levelsCount === 'lessons') try { lessons = Object.fromEntries(Object.entries(JSON.parse(data.state).done || {}).map(([k, v]) => [k, parseInt(v, 10) || 0])); } catch (e) { lessons = {}; }
+        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(levels ? { levels } : {}), ...(lessons ? { lessons } : {}), ...(gameDone ? { state: 'done' } : {}) });
     }
     for (const d of scores.docs) {
         const data = d.data();

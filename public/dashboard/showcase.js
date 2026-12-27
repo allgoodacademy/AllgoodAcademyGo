@@ -158,6 +158,8 @@ const UI = {
 // ---------------------------------------------------------------- the catalog --------------
 // One list of everything, in one shape, from the dashboard's own data.
 const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', 'your-move': 'Decision-making game', story: 'Historia', estampa: 'Estampa', video: 'Video' };
+// A core subject (AA-237, type 'core') is labelled with its subject: "Math".
+const kindOf = (i) => i.kindLabel || KIND[i.type];
 let ITEMS = [];
 let BY = new Map();
 let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
@@ -191,8 +193,8 @@ function buildItems() {
     }).map((s) => {
         const r = regSim(s);
         // SKILLS LABS (AA-166): a sim on the shelf 'skills-labs' is its own kind here, so it has its own
-        // row and is in no Simulations row, tab or filter.
-        return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [], note: s.note || '',
+        // row and is in no Simulations row, tab or filter. So is a core subject (AA-237, shelf 'schoolhouse').
+        return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : r.shelf === 'schoolhouse' ? 'core' : 'sim', ...(r.shelf === 'schoolhouse' ? { kindLabel: r.subject } : {}), name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [], note: s.note || '',
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s,
             hidden: !!s.hidden && !d.preview,   // AA-255: not out yet: in BY (an assigned one opens), never in ITEMS
             levels: r.levels || [],   // AA-220: a link to each, for a teacher
@@ -284,6 +286,7 @@ const dedupe = (ids) => ids.map((id) => BY.get(id)).filter((x, k, a) => x && a.i
 const packName = (id) => ((D().packs.find((p) => p.id === id) || {}).name || '');
 const isNew = (i) => { const t = Date.parse(`${i.added || ''}T00:00:00`); return !!t && Date.now() - t < NEW_DAYS * DAY; };
 
+const sum = (list) => list.reduce((a, b) => a + b, 0);
 // This device's progress on one item: { state: 'go' | 'done', pct (0-100 or null), line }.
 function progressOf(i) {
     if (i.type === 'estampa') {
@@ -299,6 +302,13 @@ function progressOf(i) {
         const done = s.levels || [];
         if (i.level) return done.includes(i.key) ? { state: 'done', pct: 100, line: 'Done' } : null;
         return done.length >= i.levels.length ? { state: 'done', pct: 100, line: 'Done' } : done.length ? { state: 'go', pct: Math.round((done.length / i.levels.length) * 100), line: `${done.length} of ${i.levels.length} levels done`, at: s.at || 0 } : null;
+    }
+    // A core subject (AA-237) counts the lessons practiced. Its first finished set is what a class sees as done.
+    if (i.type === 'core') {
+        const n = sum(Object.values(s.lessons || {}));
+        const total = sum(i.levels.map((l) => l.lessons || 0));
+        const line = !n ? 'Started' : total ? `${n} of ${total} lessons practiced` : `${n} ${n === 1 ? 'lesson' : 'lessons'} practiced`;
+        return s.state === 'done' ? { state: 'done', pct: 100, line } : { state: 'go', pct: null, line, at: s.at || 0 };
     }
     let pct = null;
     let line = 'In progress';
@@ -318,6 +328,7 @@ function sub(i) {
         const p = isT() ? null : progressOf(i);
         return p && p.state === 'go' && p.pct != null ? p.line : [i.type === 'sim' && (i.topic || i.subject), i.minutes].filter(Boolean).join(' · ');
     }
+    if (i.type === 'core') { const p = isT() ? null : progressOf(i); return p ? p.line : `${i.levels.length} levels · ${i.minutes}`; }
     if (i.type === 'your-move') { const p = isT() ? null : progressOf(i); return i.level ? `Level ${i.n} · ${i.minutes}` : p && p.state === 'go' ? p.line : `${i.levels.length} levels · ${i.minutes}`; }
     if (i.type === 'video') return [i.series ? `Episode ${i.series.episode}` : '', i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
@@ -384,9 +395,47 @@ function card(i, opts = {}) {
     // art and its badges are decoration, re-said once in the hidden tail.
     const words = medal && !t ? `. ${ST.tileWords(i)}` : '';
     return `<button class="sc-card" type="button" data-id="${esc(i.id)}"${medal ? ' data-medal' : ''}>
-        <span class="sc-art" aria-hidden="true">${art}<span class="sc-kind">${KIND[i.type]}</span>${badge}${flag}${bar}</span>
-        <span class="sc-cap">${whyLine(opts)}<span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${opts.compact ? '' : focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
+        <span class="sc-art" aria-hidden="true">${art}<span class="sc-kind">${kindOf(i)}</span>${badge}${flag}${bar}</span>
+        <span class="sc-cap">${whyLine(opts)}<span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${opts.compact ? '' : focusLine(i)}<span class="sr">${esc(words)}, ${kindOf(i)}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
+}
+// JODI'S SCHOOLHOUSE (AA-237, MJ3): the core subjects, one wide card each, with the levels inside. The title is a link to the
+// page and covers the card; each level is its own link (?level=), and Details and Assign sit above the cover. `where` keeps
+// the ids apart on Home and Labs, so a redraw can put the focus back. A second subject is a second card, with no new code.
+function coreCard(i, where) {
+    const t = isT();
+    const p = t ? null : progressOf(i);
+    const o = t && TCH ? TCH.cardOpts(i) : {};
+    const id = `sc-core-${where}-${i.id}`;
+    const nm = `data-name="${esc(i.name)}"${t ? ' data-ns-try' : ''}`;   // the launch log
+    const got = (!t && (D().status.get(i.statusId) || {}).lessons) || {};
+    const badge = o.assigned ? `<span class="sc-badge due">${esc(o.assigned)}</span>` : !p && isNew(i) ? '<span class="sc-badge new">New</span>' : '';
+    const levels = i.levels.map((l) => {
+        const name = l.name.replace(/^Level \d+: /, '');
+        const n = got[l.key] || 0;
+        const all = n > 0 && n >= l.lessons;
+        const count = n && l.lessons ? `${n} of ${l.lessons} practiced` : l.lessons ? `${l.lessons} lessons` : '';
+        return `<li><a class="sc-lv${n ? all ? ' done' : ' on' : ''}" id="${id}-${esc(l.key)}" href="${esc(i.url)}?level=${esc(l.slug)}" ${nm}>
+            <span class="n"><span class="sr">Level </span>${esc(l.key)}${all ? '<i aria-hidden="true">✓</i>' : ''}<span class="sr">: </span></span><b>${esc(l.topic || name)}</b><small>${l.topic ? `<span class="pl">${esc(name)}<span class="sr">, </span></span>` : ''}${count ? `<span>${esc(count)}</span>` : ''}</small></a></li>`;
+    }).join('');
+    return `<article class="sc-core" aria-labelledby="${id}-t"><div class="sc-core-in">
+        <div class="sc-core-l">
+            <div class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${esc(kindOf(i))}</span>${badge}</div>
+            <div class="sc-core-txt"><h3 id="${id}-t"><a id="${id}" href="${esc(i.url)}" ${nm}>${esc(i.name)}</a></h3>
+                <p class="b">${esc(i.blurb)}</p>${p ? `<p class="p">${esc(p.line)}</p>` : ''}
+                <div class="sc-core-b">${t && TCH ? TCH.assignButton(i, `${id}-assign`) : ''}<button class="sc-btn ghost" type="button" id="${id}-more" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div></div>
+        </div>
+        <ol class="sc-lvs" role="list">${levels}</ol>
+    </div></article>`;
+}
+function schoolhouseRow({ all = '', where = 'labs' } = {}) {
+    const items = of('core');
+    if (!items.length) return '';
+    const h = `sc-core-${where}-h`;
+    return `<section class="sc-shelf" aria-labelledby="${h}">
+        <div class="sc-shelf-h"><h2 id="${h}">Jodi's Schoolhouse</h2><span class="note">Core subjects, one skill at a time</span>${all ? `<a class="all" href="${addr(all)}" data-sc-view="${all}">See all<span class="sr"> Jodi's Schoolhouse</span></a>` : ''}</div>
+        <div class="sc-cores">${items.map((i) => coreCard(i, where)).join('')}</div>
+    </section>`;
 }
 let rowN = 0;
 function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '', lead = '' } = {}) {
@@ -674,7 +723,7 @@ function renderHero() {
         const i = h.i;
         const p = progressOf(i);
         const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
-        const meta = [KIND[i.type], i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
+        const meta = [kindOf(i), i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
         const line = h.eyebrow === 'Keep going' && p ? p.line : '';
         const place = h.lead && !D().start.forced ? 'data-place="lead"' : '';   // the launch log records it
         return `<div class="sc-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${HERO.length}"${k === heroAt ? '' : ' hidden'}>
@@ -748,6 +797,7 @@ function renderHome() {
         out += row('Keep going', keepGoing());
         out += row('New on Allgood Academy', freshItems());
     } else out += upNext(classes[0]);
+    out += schoolhouseRow({ all: 'labs', where: 'home' });
     for (const p of d.packs) {
         const items = packItems(p.id);
         if (!items.length) continue;
@@ -778,7 +828,7 @@ function skillBar() {
     SB.render($('sc-skillbar'), {
         d: D,
         announce: (t) => { $('sc-live').textContent = t; },
-        label: (id) => { const i = BY.get(id); return i ? { kind: KIND[i.type], minutes: i.minutes || '' } : {}; },
+        label: (id) => { const i = BY.get(id); return i ? { kind: kindOf(i), minutes: i.minutes || '' } : {}; },
         onScreen: homeOnScreen,
     });
 }
@@ -807,7 +857,8 @@ function freshItems() {
     const d = D();
     const unopened = (list) => [...list].reverse().find((i) => !d.status.has(i.id) && !(i.type === 'sim' && LAUNCHED.has(i.name)));
     // A game with a tile per level (AA-262) is one new thing: its first level.
-    return [...ITEMS.filter((i) => isNew(i) && !(i.n > 1)).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
+    // A core subject (AA-237) has its own row right under this one, so it isn't listed twice.
+    return [...ITEMS.filter((i) => isNew(i) && i.type !== 'core' && !(i.n > 1)).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
         .filter((x, k, a) => x && a.indexOf(x) === k);
 }
 let FOCUS_CAT = null;
@@ -868,7 +919,7 @@ function packItems(id) {
 function dropPlain() { const p = $('hub-plain'); if (p && $('sc-labs-rows').children.length) p.remove(); }
 function renderLabs() {
     const d = D();
-    $('sc-labs-rows').innerHTML = d.packs.map((p) => {
+    $('sc-labs-rows').innerHTML = schoolhouseRow() + d.packs.map((p) => {
         const items = packItems(p.id);
         if (!items.length) return '';
         const labs = items.filter((i) => i.type === 'lab');
@@ -949,10 +1000,10 @@ function openDetail(id, opener, keepFocus = false) {
     const vid = i.type === 'video';
     const ym = i.type === 'your-move';
     const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
-    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : ym ? (i.level ? 'More levels' : 'The five levels') : `More ${KIND[i.type].toLowerCase()}s`;
-    const facts = [['Type', KIND[i.type]], ['Time', i.type === 'video' ? i.minutes : estimate(i.minutes)]];
+    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : ym ? (i.level ? 'More levels' : 'The five levels') : i.type === 'core' ? "More in Jodi's Schoolhouse" : `More ${kindOf(i).toLowerCase()}s`;
+    const facts = [['Type', kindOf(i)], ['Time', i.type === 'video' ? i.minutes : estimate(i.minutes)]];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
-    const simLike = i.type === 'sim' || i.type === 'skill-lab' || ym;
+    const simLike = i.type === 'sim' || i.type === 'skill-lab' || i.type === 'core' || ym;
     if (ym && i.level) facts.push(['Game', `${i.gameName}, Level ${i.n} of 5`]);
     if (simLike) facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
@@ -977,7 +1028,7 @@ function openDetail(id, opener, keepFocus = false) {
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head">
             <div class="sc-d-txt">
-                <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}${vid && i.series ? ` · ${esc(i.series.name)}` : ''}</p>
+                <p class="sc-eyebrow"><i aria-hidden="true"></i>${kindOf(i)}${inPack ? ` · ${esc(packName(i.pack))}` : ''}${vid && i.series ? ` · ${esc(i.series.name)}` : ''}</p>
                 <h2 id="sc-d-title"${es || i.practiceFor ? ' lang="es"' : ''}>${esc(i.name)}</h2>
                 ${tt ? teacherTile(i, tt) : `<p>${esc(i.blurb)}</p>`}
                 ${practiceLine(i)}
@@ -1618,7 +1669,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, yourMoveRow, KIND, UI, go, render, closeAcct, dedupe,
+            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

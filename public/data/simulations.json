@@ -18,7 +18,7 @@
     "dashboard card's line and product page use it; subject stays the",
     "filter chip, so a Science sim with a topic still files under Science.",
     "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days.",
-    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (Home and the Labs tab) and off Simulations; same value as its registry row. 'your-move' (AA-262) is Your Move's own row on Home, one tile per level."
+    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (Home and the Labs tab) and off Simulations; same value as its registry row. 'your-move' (AA-262) is Your Move's own row on Home, one tile per level. 'schoolhouse' (AA-237) is a core subject: one card in the Jodi's Schoolhouse row."
   ],
   "simulations": [
     {
@@ -255,7 +255,7 @@
       "id": "math-with-jodi",
       "name": "Math with Jodi",
       "url": "/jsh/math-with-jodi/",
-      "shelf": "skills-labs",
+      "shelf": "schoolhouse",
       "steps": [
         "A lesson or practice opened",
         "A practice set of ten finished"

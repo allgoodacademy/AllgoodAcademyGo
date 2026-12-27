@@ -57,13 +57,13 @@ export async function build() {
     const core = await import(pathToFileURL(join(ROOT, 'public/js/skill-badges-core.js')).href);
 
     const docs = [];
-    const lessonDoc = ({ id, name, type, pack, minutes, url, blurb, kw, sk }) => {
+    const lessonDoc = ({ id, name, type, subject, pack, minutes, url, blurb, kw, sk }) => {
         const canDo = sk.map((s) => skills[s] && skills[s].canDo).filter(Boolean);
         const studentNames = sk.map((s) => skills[s] && (skills[s].studentName || skills[s].name)).filter(Boolean);
         docs.push({
-            g: 'lesson', id, title: name, type, kind: KIND[type] || 'Lesson', pack: pack || '', packName: packs[pack] || '', minutes: minutes || '', url: url || '',
+            g: 'lesson', id, title: name, type, kind: subject || KIND[type] || 'Lesson', pack: pack || '', packName: packs[pack] || '', minutes: minutes || '', url: url || '',
             cando: canDo[0] || '', blurb: blurb || '',
-            kw: [KIND[type], packs[pack], ...kw, ...studentNames.slice(0, 6)].filter(Boolean).join(' · '),
+            kw: [subject || KIND[type], packs[pack], ...kw, ...studentNames.slice(0, 6)].filter(Boolean).join(' · '),
             body: [blurb, ...canDo.slice(0, 4)].filter(Boolean).join(' '),
         });
     };
@@ -75,6 +75,8 @@ export async function build() {
         if (m.type === 'sim') {
             const s = sims.find((x) => x.id === m.simulationId) || {};
             blurb = s.blurb || blurb; minutes = s.minutes || minutes; kw = [s.subject, s.topic, s.grades, ...(s.steps || [])];
+            // A core subject (AA-237): its row's name, and what each level is about, from the subject's own file.
+            if (m.shelf === 'schoolhouse') kw = [...kw, "Jodi's Schoolhouse", ...json(`public/data/${m.id}.json`).levels.map((l) => l.topic)];
         }
         if (m.type === 'story') {
             const s = (es.stories || []).find((x) => x.id === m.id) || {};
@@ -82,7 +84,7 @@ export async function build() {
         }
         if (m.type === 'video' && m.series) kw.push(m.series.name, `Episode ${m.series.episode}`);
         if (m.practiceFor) kw.push('Spanish', 'Español', 'práctica');
-        lessonDoc({ id: m.id, name: m.name, type: m.shelf === 'skills-labs' ? 'skill-lab' : m.shelf || m.type, pack: m.pack, minutes, url: m.url, blurb, kw, sk: skillsOf(m) });
+        lessonDoc({ id: m.id, name: m.name, subject: m.subject, type: m.shelf === 'skills-labs' ? 'skill-lab' : m.shelf || m.type, pack: m.pack, minutes, url: m.url, blurb, kw, sk: skillsOf(m) });
     }
     // One Estampa per series place, as the dashboard shows it (its id is the series row's id).
     for (const s of es.series || []) {

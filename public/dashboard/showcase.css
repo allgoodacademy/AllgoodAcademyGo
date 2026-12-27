@@ -745,6 +745,50 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 .sc-nlist .next .m{background:var(--color-orange);border-color:var(--color-orange);color:#fff;font-size:7px}
 .sc-nlist .plain .m{width:6px;height:6px;border:0;background:var(--sc-faint)}
 
+/* ---------- Jodi's Schoolhouse (AA-237): one wide card per core subject, its levels inside ---------- */
+.sc-cores{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,600px),1fr));padding:12px var(--sc-pad) 20px}
+.sc-core{container-type:inline-size;position:relative;min-width:0;background:var(--sc-card);border:1px solid var(--sc-line);border-radius:18px}
+.sc-core-in{display:grid;gap:18px;padding:16px}
+.sc-core-l{display:grid;gap:14px;align-content:start}
+.sc-core .sc-art{border-radius:12px}
+.sc-core h3{font-size:20px;line-height:1.25}
+.sc-core h3 a{text-decoration:none}
+/* The whole card opens the page: the title link covers it, under the levels and the buttons. */
+.sc-core h3 a::after{content:"";position:absolute;inset:0;border-radius:18px}
+.sc-core h3 a:hover{text-decoration:underline}
+.sc .sc-core h3 a:focus-visible{outline:none}
+.sc-core:has(h3 a:focus-visible){outline:3px solid #fff;outline-offset:3px}
+.sc-core-txt p{margin:4px 0 0;font-size:13.5px;color:var(--sc-soft)}
+.sc-core-txt p.p{font-weight:700;color:var(--sc-text)}
+.sc-core-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sc-core-b .sc-btn{position:relative;z-index:1;min-height:44px;padding:9px 16px;font-size:14px}
+.sc-lvs{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sc-lvs li{display:grid}
+.sc-lv{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px;border:1px solid var(--sc-line);border-radius:12px;background:rgba(255,255,255,.05);text-decoration:none;transition:background .2s}
+.sc-lv:hover{background:rgba(255,255,255,.12)}
+.sc-lv.on,.sc-lv.done{border-color:rgba(255,255,255,.4)}
+.sc-lv .n{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;line-height:1.3;color:var(--sc-gold)}
+.sc-lv .n i{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#2E7D52;color:#fff;font-size:10px;font-style:normal}
+.sc-lv b{font-size:14.5px;line-height:1.3;overflow-wrap:break-word}
+.sc-lv small{display:grid;gap:1px;margin-top:auto;font-size:12.5px;line-height:1.4;color:var(--sc-soft)}
+/* A phone: a shorter picture, and the topic without the level's place name, so the ten levels stay close together. */
+@container (max-width:559px){
+  .sc-core .sc-art{aspect-ratio:5/2}
+  .sc-lv{padding:10px 12px;gap:3px}
+  .sc-lv .pl{display:none}
+}
+@container (min-width:560px){
+  .sc-core-l{grid-template-columns:minmax(0,220px) minmax(0,1fr);align-items:start}
+  .sc-lvs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@container (min-width:900px){
+  .sc-core-in{grid-template-columns:280px minmax(0,1fr);gap:22px;padding:18px}
+  .sc-core-l{grid-template-columns:minmax(0,1fr)}
+  .sc-lvs{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.sc-lv{transition:none}}
+.sc-levels li small{display:block;color:var(--sc-soft)}
+
 /* The Estampa's page: progress line, facts in the text column, the three niveles side by side. */
 .sc-eprog{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;font-size:13.5px;color:var(--sc-soft)}
 .sc-d-head .sc-art .sc-badge{right:12px;top:12px}

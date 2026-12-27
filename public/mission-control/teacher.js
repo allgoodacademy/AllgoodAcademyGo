@@ -279,13 +279,16 @@ const ICONS = {
     game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="13" r=".8"/></svg>',
     sim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     'your-move': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="4" width="11" height="15" rx="2" transform="rotate(8 14.5 11.5)"/><path d="M6.5 6.5 4.6 7a1.6 1.6 0 0 0-1.1 2l2.6 9.4a1.6 1.6 0 0 0 1.9 1.1"/></svg>',
+    core: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 5l9 6"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/><path d="M12 5V2"/></svg>',
     'skill-lab': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="4.5" height="12" rx="1"/><rect x="9.75" y="6" width="4.5" height="14" rx="1"/><rect x="16.5" y="4" width="4.5" height="16" rx="1"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>',
 };
 const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', 'your-move': 'Decision-making game', story: 'Español story', video: 'Video' };
 // What a teacher is shown: an Español story or a video is tracked as a sim (itemOf) but
 // labelled as what it is.
-const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab' || it.kind === 'your-move') ? it.kind : it.type);
+const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab' || it.kind === 'your-move' || it.kind === 'core') ? it.kind : it.type);
+// A core subject (AA-237) says its subject: "Math".
+const typeLabel = (it) => (it && it.kind === 'core' && it.subject) || TYPE_LABEL[shownType(it)] || 'Lesson';
 const AVATAR_COLORS = ['#357889', '#CF4616', '#2E7D52', '#5B4B8A', '#8F5E0E', '#204B55'];
 function colorForUid(uid) {
     let h = 0;
@@ -1714,7 +1717,7 @@ function workRow(id, justFor) {
     const due = w && w.due ? ` · ${dueLabel(w.due).toLowerCase()}` : '';
     return `<button class="wi" type="button" data-drill="${esc(id)}">
         <span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
-        <span><b>${esc(it.name)}</b><span class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'} · ${esc(minutesText(it))}${justFor ? ` · just for ${plural(who.length, 'student')}` : ' · whole class'}${due} · ${hint}</span></span>
+        <span><b>${esc(it.name)}</b><span class="meta">${typeLabel(it)} · ${esc(minutesText(it))}${justFor ? ` · just for ${plural(who.length, 'student')}` : ' · whole class'}${due} · ${hint}</span></span>
         <span class="prog">${done} of ${who.length} ${verb}<span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
         <span class="chev" aria-hidden="true">›</span></button>`;
 }
@@ -1768,6 +1771,7 @@ const REPORT_TABS = [
     { id: 'challenges', label: 'Challenges', none: 'No Challenges assigned yet.', from: 'Lab Packs', href: '#packs' },
     { id: 'games', label: 'Games', none: 'No games assigned yet.', from: 'Games', href: '#games' },
     { id: 'sims', label: 'Simulations', none: 'No simulations assigned yet.', from: 'Simulations', href: '#sims' },
+    { id: 'schoolhouse', label: "Jodi's Schoolhouse", none: 'Nothing from Jodi\'s Schoolhouse assigned yet.', from: "Jodi's Schoolhouse", href: '#labs' },
     { id: 'skilllabs', label: 'Skills Labs', none: 'No Skills Labs assigned yet.', from: 'Skills Labs', href: '#labs' },
     { id: 'espanol', label: 'Español', none: 'No Español stories assigned or played yet.', from: 'Español', href: '#espanol' },
     { id: 'videos', label: 'Videos', none: 'No videos assigned yet.', from: 'Videos', href: '#videos' },
@@ -1778,6 +1782,7 @@ function reportKindOf(id) {
     if (it.kind === 'video') return 'videos';
     if (it.kind === 'skill-lab') return 'skilllabs';
     if (it.kind === 'your-move') return 'yourmove';
+    if (it.kind === 'core') return 'schoolhouse';
     if (it.type === 'sim') return 'sims';
     if (it.type === 'game') return 'games';
     return it.type === 'challenge' ? 'challenges' : 'lessons';
@@ -2026,7 +2031,7 @@ function renderDrill(id) {
     const backTo = REPORT_TABS.find((t) => t.id === reportKindOf(id));
     const head = `<button class="back" type="button" data-back>‹ All ${backTo ? backTo.label : 'assigned work'}</button>
       <div class="dhead"><span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
-        <div><div class="eyebrow">${TYPE_LABEL[shownType(it)] || 'Lesson'}</div><h2${it.kind === 'story' ? ' lang="es"' : ''}>${esc(it.name)}</h2></div>
+        <div><div class="eyebrow">${typeLabel(it)}</div><h2${it.kind === 'story' ? ' lang="es"' : ''}>${esc(it.name)}</h2></div>
         ${state.readOnly ? '' : '<button class="btn ghost sm" type="button" data-goto="students">Assign to someone else too</button>'}</div>`;
     let body = '';
     const n = who.length;
@@ -2865,7 +2870,7 @@ function renderPanel(uid) {
             // and mastered are separate facts.
             + (st.done && st.mastered === true ? ' <span class="tag ok">Mastered</span>' : st.done && st.mastered === false ? ' <span class="tag grey">Not mastered</span>' : '');
         return `<details class="as"><summary><span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
-            <span><b style="font-size:13.5px">${esc(it.name)}</b><div class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'}${extraSet.has(id) ? ' · just for them' : ''}</div></span>${pill}</summary>
+            <span><b style="font-size:13.5px">${esc(it.name)}</b><div class="meta">${typeLabel(it)}${extraSet.has(id) ? ' · just for them' : ''}</div></span>${pill}</summary>
             <div class="body">${panelItemBody(s, id)}</div></details>`;
     }).join('');
     const sessions = (s.raw.sessions || []).slice()
@@ -2983,7 +2988,7 @@ function renderAssign() {
         const type = item.kind === 'story' || item.kind === 'video' ? item.kind : (item.type === 'challenge' ? 'challenge' : item.type);
         return `<button class="ac${isClass ? ' cls' : ''}" type="button" data-item="${esc(item.id)}" data-kind="${k}" aria-pressed="${on}"${isClass || state.readOnly ? ' disabled' : ''}>
             <span class="ic t-${type}" aria-hidden="true">${ICONS[type] || ICONS.lab}</span>
-            <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${TYPE_LABEL[type] || 'Lesson'} · ${esc(minutesText(item))}</span></span>
+            <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${typeLabel(item)} · ${esc(minutesText(item))}</span></span>
             <span class="tick" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
     };
     // ONE CARD PER ESTAMPA (AA-118): a series place's niveles are one card that ticks all of them
@@ -3000,7 +3005,8 @@ function renderAssign() {
     const group = (title, sub, items) => `<div class="cat"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="grid">${items.map((x) => (x.estampa ? estCard(x) : card(x))).join('')}</div></div>`;
     const packs = state.catalog.packs.map((p) => group(p.name, p.slug ? 'Lab Pack' : 'Lessons', p.items)).join('');
     const games = state.catalog.gamePacks.flatMap((p) => p.items);
-    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story' && it.kind !== 'skill-lab' && it.kind !== 'your-move');
+    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story' && it.kind !== 'skill-lab' && it.kind !== 'your-move' && it.kind !== 'core');
+    const core = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'core');
     const yourMove = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'your-move');
     const skillLabs = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'skill-lab');
     const stories = groupEstampas((state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story'));
@@ -3013,7 +3019,9 @@ function renderAssign() {
     const ro = state.readOnly ? '<div class="cbanner" style="margin-bottom:14px">This class is read-only, so its assignments can\'t change until you renew Pro.</div>' : '';
     const n = changeCount();
     const summary = assignmentSummary({ modules: [...state.draft.modules], games: [...state.draft.games], sims: [...state.draft.sims], catalog: state.catalog });
-    pane.innerHTML = ro + intro + packs
+    pane.innerHTML = ro + intro
+        + (core.length ? group("Jodi's Schoolhouse", 'Core subjects, one skill at a time', core) : '')
+        + packs
         + (skillLabs.length ? group('Skills Labs', 'Short lessons with Jodi: getting things done and making decisions', skillLabs) : '')
         + (yourMove.length ? group('Your Move', 'A decision-making game in five short levels. This assigns the whole game. For one level, use Assign on that level.', yourMove) : '')
         + (games.length ? group('Games', `${GAME_MINUTES}–10 minutes · warm-ups and quick checks`, games) : '')
