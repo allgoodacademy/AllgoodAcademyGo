@@ -75,7 +75,7 @@ html:not(.js) .ft-try [data-js]{display:none}
 .ft-steps strong{display:block;color:#F4F1EA}
 
 .ft-more{display:grid;gap:26px}
-.ft-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:24px}
+.ft-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px}
 .ft-cards a{display:flex;flex-direction:column;gap:12px;color:#F4F1EA;text-decoration:none}
 .ft-cards img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;outline:1px solid var(--line)}
 .ft-cards span span{display:block;color:var(--soft)}

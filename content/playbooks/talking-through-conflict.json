@@ -1,0 +1,19 @@
+{
+  "module": "talking-through-conflict",
+  "guide": "talking-through-conflict",
+  "topic": "Conflict resolution",
+  "lede": "Students choose what to say, hear what comes back, then look at what each line did and try a different one.",
+  "description": "A playbook for Talking Through Conflict, a free simulation for practicing hard conversations: what students practice, three ways to teach it, and a free lesson plan.",
+  "whatWeKnow": [
+    { "lead": "Asking can tell you more than imagining.", "text": "Across 25 experiments with adults, imagining someone’s point of view didn’t reliably help people know what that person thought. In the last one, asking them did.", "source": "Eyal, Steffel and Epley, 2018", "url": "https://doi.org/10.1037/pspa0000115" },
+    { "lead": "These talks often go better than people expect.", "text": "In one set of studies with adults, people thought raising a problem would go worse than it did.", "source": "Dungan and Epley, 2024", "url": "https://doi.org/10.1037/xge0001528" }
+  ],
+  "waysToUse": [
+    { "name": "Teach it live", "what": "The class votes on an opening line, talks, votes again, then finishes the conversation together. No line is marked right or wrong.", "time": "25 minutes a level" },
+    { "name": "On their own", "what": "Each student plays a level alone. No sign-in needed.", "time": "5 to 10 minutes a level" },
+    { "name": "On paper", "what": "Partner cards and a worksheet, no devices.", "time": "30 minutes" }
+  ],
+  "askAtTheEnd": { "question": "What did somebody say that got the other person to open up?", "tip": "The lesson plan has a question for each level, too." },
+  "plan": "A free lesson plan with partner cards, a worksheet and a paper version.",
+  "goesWith": ["conflict-has-a-winner"]
+}

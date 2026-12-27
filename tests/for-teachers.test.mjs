@@ -121,15 +121,15 @@ test('the article and the teacher sheet name the same ISTE codes as the standard
     assert.match(read('public/for-teachers/digital-decisions-teacher-sheet/index.html'), /ISTE Standards for Students 1\.2\.a&ndash;1\.2\.d, 1\.3\.b and 1\.6\.b ·/);
 });
 
-test("what's new: the three launch entries, newest first; links work", () => {
-    assert.equal(WHATS_NEW[0].title, 'A free lesson plan for What Did You Just Tell It?');
+test("what's new: newest first; links work", () => {
+    assert.equal(WHATS_NEW[0].title, 'New simulation: Talking Through Conflict');
     for (const n of WHATS_NEW) { assert.ok(n.title && n.text); if (n.href) assert.ok(has(`public${n.href}index.html`), n.href); }
 });
 
 test('old addresses: #guides goes to For teachers, and Mission Control has no guides tab left', () => {
     assert.match(read('public/dashboard/index.html'), /location\.hash === '#guides' && !student\) location\.replace\('\/for-teachers\/'\)/);
     assert.doesNotMatch(read('public/mission-control/teacher.js'), /data-pane="guides"|pane-guides|renderGuides/);
-    for (const f of ['real-world-ready-teacher-sheet/index.html', 'real-world-ready-paper/index.html', 'digital-decisions-teacher-sheet/index.html', 'room-to-think-teacher-sheet/index.html', 'guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf']) assert.ok(has(`public/for-teachers/${f}`), f);
+    for (const f of ['real-world-ready-teacher-sheet/index.html', 'real-world-ready-paper/index.html', 'digital-decisions-teacher-sheet/index.html', 'room-to-think-teacher-sheet/index.html', 'guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf', 'guides/talking-through-conflict-lesson-plan-v1.0.pdf']) assert.ok(has(`public/for-teachers/${f}`), f);
 });
 
 test('guide_download keeps its fields, and only Storage decides who gets a paid PDF', () => {
