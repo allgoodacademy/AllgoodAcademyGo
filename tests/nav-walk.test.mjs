@@ -3,6 +3,7 @@
 // nav is opened, played (tests/helpers/nav-walk.mjs presses its start control and keeps going) and read to
 // the bottom, at a laptop, a short laptop and a phone. On every screen the wordmark and My dashboard must
 // be on screen, uncovered and pressable; at the end My dashboard is pressed and has to land on /.
+// A page with the app bar (AA-261) is held to the same rule by its wordmark and Home tab.
 //
 //   npm run test:nav-walk              NAV_ONLY=the-dig npm run test:nav-walk     (one page)
 //   NAV_SHOTS=<dir> saves each page's last screen
@@ -76,7 +77,7 @@ describe('the nav stays on every screen', { skip, concurrency: Math.max(2, Math.
                     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
                     await page.waitForTimeout(250);
                     if (p.activity) await look('scrolled to the bottom');
-                    await page.locator('.nav-shell .nav-cta').click({ timeout: 5000 });
+                    await page.locator('.nav-shell .nav-cta, .ab .ab-tab[href="/"]').click({ timeout: 5000 });
                     await page.waitForURL(`${base}/`, { timeout: 15000 });
                 } finally { await ctx.close(); }
             });
