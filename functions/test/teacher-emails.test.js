@@ -78,7 +78,7 @@ Good first picks for one class period:
 · A science simulation, like getting rain to the valley. (https://allgoodacademy.com/simulations/)
 · A Spanish story, where the class votes on each choice in Spanish. (https://allgoodacademy.com/espanol/)
 
-Facilitator guides and lesson plans are in your teacher dashboard, under Teacher guides. (https://allgoodacademy.com/dashboard/#guides)
+Facilitator guides and lesson plans are under For teachers. (https://allgoodacademy.com/for-teachers/)
 
 Reply to this email with any question. It comes straight to me.
 
@@ -97,7 +97,7 @@ Your class Period 3 is ready. Here's the code to put on the board:
 
 Students go to allgoodacademy.com/join and type it in, plus a nickname. That's it.
 
-You'll see who joined and how far each student got in Mission Control (https://allgoodacademy.com/dashboard/). Facilitator guides and lesson plans are there too, under Teacher guides.
+You'll see who joined and how far each student got in Mission Control (https://allgoodacademy.com/dashboard/). Facilitator guides and lesson plans are under For teachers (https://allgoodacademy.com/for-teachers/).
 
 Reply to this email with any question. It comes straight to me.
 
@@ -119,7 +119,7 @@ test('email 1 is the approved copy, word for word, in text and HTML, with its li
         const words = line.replace(/ \(https?:[^)]+\)/g, '').replace(/^\d\. |^· /, '');
         assert.ok(v.includes(words), `HTML is missing: ${words}`);
     }
-    for (const href of ['https://allgoodacademy.com/dashboard/', 'https://allgoodacademy.com/jsh/digital-decisions-lab/', 'https://allgoodacademy.com/simulations/', 'https://allgoodacademy.com/espanol/', 'https://allgoodacademy.com/dashboard/#guides']) {
+    for (const href of ['https://allgoodacademy.com/dashboard/', 'https://allgoodacademy.com/jsh/digital-decisions-lab/', 'https://allgoodacademy.com/simulations/', 'https://allgoodacademy.com/espanol/', 'https://allgoodacademy.com/for-teachers/']) {
         assert.ok(e.html.includes(`href="${href}"`), href);
     }
     assert.ok(!/<img|<style|<script/i.test(e.html), 'plain HTML: no images, no style block, no script');

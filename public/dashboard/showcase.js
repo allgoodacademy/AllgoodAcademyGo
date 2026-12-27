@@ -69,7 +69,7 @@ import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-c
 const html = document.documentElement;
 let TCH = null;                         // /dashboard/showcase-teacher.js, once loaded
 const isT = () => html.classList.contains('ag-sc-teacher');
-const CLASS_VIEWS = ['class', 'students', 'reports', 'guides', 'live'];
+const CLASS_VIEWS = ['class', 'students', 'reports', 'live'];
 let classOnShow = null;                 // teacher.js's renderView, via teacherHooks().addViews
 const D = () => window.agDash;
 const $ = (id) => document.getElementById(id);
@@ -146,6 +146,7 @@ const UI = {
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
     out: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
     home: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg>',
+    teachers: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v12H3zM12 16v4M8 20h8M7 8h6M7 12h9"/></svg>',
     labs: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg>',
     games: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>',
     sims: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
@@ -388,7 +389,11 @@ const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${item
 // /dashboard/mybadges.js, from first-try answers) and Milestone badges (drawn here, from finishing:
 // agDash.badges()). #skills, AA-141's separate My skills page, now lands here.
 const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'badges'];
-const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
+// The bar, tab by tab. The For teachers pages carry the same one, generated (nav/app-bar.js); a change
+// here is a change there too (tests/app-bar.test.mjs). 'teachers' is a page of its own (AA-261), so its tab is
+// a plain link; it and Class are the teacher's side only.
+const PAGE_TABS = { teachers: '/for-teachers/' };
+const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['teachers', 'For teachers', 'Teach'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
 let VIEW = 'home';
 let root = null;
 
@@ -401,7 +406,7 @@ function frame() {
     <header class="sc-top" id="sc-top">
         <a class="sc-brand" href="#home" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
         <nav class="sc-tabs" aria-label="Dashboard">
-            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' ? ' sc-tonly' : ''}" href="#${v}" data-sc-view="${v}"${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
+            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' || PAGE_TABS[v] ? ' sc-tonly' : ''}" ${PAGE_TABS[v] ? `href="${PAGE_TABS[v]}"` : `href="#${v}" data-sc-view="${v}"`}${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
         </nav>
         <div class="sc-me">
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
@@ -485,7 +490,7 @@ function frame() {
 // ---------------------------------------------------------------- views --------------------
 function show(v, { focus = false, scroll = true } = {}) {
     // The Class tab's sections are hashes of their own (#class, #students, #reports,
-    // #guides), as they were in Mission Control; for a student they are just Home.
+    // #live), as they were in Mission Control; for a student they are just Home.
     let sub = null;
     if (CLASS_VIEWS.includes(v)) { if (isT()) { sub = v; v = 'class'; } else v = 'home'; }
     VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) && (v !== 'badges' || !isT()) ? v : 'home';
@@ -1583,6 +1588,7 @@ function teacherHooks() {
             show(view, { focus });
         },
         renderCatalog() { render(); },
+        openAssign(id) { openDetail(id); loadTeacher().then(() => TCH && TCH.openAssign(id)); },   // a playbook's Assign it (AA-261)
         openDetail(id) { openDetail(id); },   // a rescue note's "Open a lesson" (AA-182)
         // Also post it in Google Classroom, for one assigned lesson (AA-185, the last screen of
         // Start a new semester): the Assign sheet's own control, its clicks handled as there.

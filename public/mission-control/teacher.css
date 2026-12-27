@@ -243,20 +243,6 @@ html.ag-showcase .mcx .lv .btn.ghost{background:#fff;color:var(--color-ink);bord
 .mcx .ac[aria-pressed="true"] .tick{background:var(--sage);border-color:var(--sage)}
 .mcx .wc{font-size:10px;font-weight:700;letter-spacing:.06em;background:var(--line);color:var(--soft);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 
-/* ---------- guides ---------- */
-.mcx .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.mcx .gc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
-.mcx .gc h3{font-size:17px}
-.mcx .gc .gth{display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--line);margin-bottom:4px}
-.mcx .gc .gth img{width:100%;height:100%;object-fit:cover;display:block}
-.mcx .gc .row{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
-.mcx .gc .soon{font-size:12px;color:var(--soft)}
-.mcx .gc .row .text-btn{align-self:center}
-.mcx .gc .incl{font-size:12px;font-weight:700;color:var(--orange-deep);background:var(--orange-wash);border-radius:6px;padding:3px 8px}
-.mcx .gbanner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--orange-wash);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:12px;font-size:13.5px}
-.mcx .gbundle{margin:14px 2px 0;font-size:13px;color:var(--soft)}
-.mcx .gbundle a{color:var(--teal-deep);font-weight:700}
-
 /* ---------- overlays: Pro panel, class code on screen, new class ---------- */
 .mcx .modal{position:fixed;inset:0;z-index:70;background:rgba(15,20,23,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .mcx .modal .mcard{background:var(--surface);border-radius:18px;max-width:640px;width:100%;padding:26px;position:relative;max-height:92vh;overflow:auto}

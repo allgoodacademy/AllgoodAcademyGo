@@ -13,13 +13,14 @@
 //   - The product page's Share to Google Classroom link (AA-136), a signed-in teacher only.
 // Everything it shows comes from window.agTeacher, which /mission-control/teacher.js
 // publishes, and every write goes through it (teacher.js owns the class, the roster and
-// Firestore). The Class tab itself (Overview, Students, Reports, Teacher guides) is
+// Firestore). The Class tab itself (Overview, Students, Reports) is
 // teacher.js's own markup, mounted in #sc-class-host.
 //
 // Never here: a student's face or photo (initials only), a way for an adult to type text that
 // reaches a student, or anything about students on Show on screen.
 
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
+import { rowFor, playbookUrl } from '/for-teachers/hub-data.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE, hasGuide } from '/mission-control/plan-config.js';
 import { teachUrl } from '/js/live-core.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
@@ -147,7 +148,7 @@ export function closeClsMenu(focusBtn) {
     return true;
 }
 
-// The avatar menu: Teacher guides, Plan & billing, Invite a colleague (AA-186), Help Center, Motion, Sign out. Comms and
+// The avatar menu: Teaching guides (/for-teachers/, AA-261), Plan & billing, Invite a colleague (AA-186), Help Center, Motion, Sign out. Comms and
 // the ? (Help on this page) are buttons in the top bar (showcase.js).
 export function acctHTML(seg, motion) {
     const t = T();
@@ -161,7 +162,7 @@ export function acctHTML(seg, motion) {
             ? `<a class="sc-ai" href="${esc(t.billingUrl())}" target="_blank" rel="noopener">${ICON.card}Plan &amp; billing<em>Pro</em></a>`
             : `<button class="sc-ai" type="button" data-t="plan">${ICON.card}Plan &amp; billing<em>Free</em></button>`);
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(sub)}</small></div></div>
-        ${isPreview() ? '' : `<button class="sc-ai" type="button" data-t="guides">${ICON.book}Teacher guides</button>`}
+        ${isPreview() ? '' : `<a class="sc-ai" href="/for-teachers/">${ICON.book}Teaching guides</a>`}
         ${plan}
         <button class="sc-ai" type="button" data-t="invite">${ICON.send}Invite a colleague</button>
         <a class="sc-ai" href="/help/">${ICON.help}Help Center</a>
@@ -319,6 +320,22 @@ export function detailButtons(i) {
     if (live) return live + assign.replace('sc-btn go', 'sc-btn ghost') + plan + present + tryIt;
     return assign + plan + present + tryIt;
 }
+// The rest of the lesson's row on /for-teachers/ (AA-261): its playbook, sub plans, answer key and paper
+// version, so a teacher on a lesson's page never has to go looking.
+function moreGuides(i, shown) {
+    const r = rowFor(i);
+    if (!r) return '';
+    const links = r.playbook ? [`<a href="${esc(playbookUrl(r.item))}">Playbook<span class="sr">: ${esc(r.name)}</span></a>`] : [];
+    if (r.sheet) links.push(`<a href="${esc(r.sheet)}">${esc(r.what)}</a>`);
+    for (const x of [{ guide: r.guide }, ...(r.more || [])]) {
+        if (x.href) { links.push(`<a href="${esc(x.href)}">${esc(x.label)}</a>`); continue; }
+        const g = GUIDES.find((y) => y.id === x.guide);
+        // A sub plan or escape room. The row's own guide is the Facilitator guide line above, or
+        // belongs to the pack's Challenge.
+        if (g && g.tptUrl && (g.kind === 'Sub plan' || g.kind === 'Escape room') && !(shown && shown.id === g.id)) links.push(`<a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.kind)}: ${esc(g.title)}<span class="sr"> (free, opens TPT)</span></a>`);
+    }
+    return links.length ? `<p class="sc-tnote">Also for this lesson: ${links.join(' · ')}</p>` : '';
+}
 export function detailAfter(i) {
     const t = T();
     let out = '';
@@ -348,6 +365,7 @@ export function detailAfter(i) {
         else line = `included with Pro · or <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.tpt)} on TPT</a>`;
         out += `<p class="sc-tnote">Facilitator guide: ${line}</p>`;
     }
+    out += moreGuides(i, g);
     return out;
 }
 
@@ -378,6 +396,7 @@ function cancelFor() {
 // ---------------------------------------------------------------- the Assign sheet ----------
 let AS = null;          // { id, mode: 'class' | 'some', picks: Set, due, err }
 let sheetOpener = null;
+export const openAssign = (id) => openSheet(id, $('sc-detail').querySelector('[data-t="assign"]'));
 function openSheet(id, opener) {
     const t = T();
     if (!t || t.readOnly) return;
@@ -611,7 +630,6 @@ export function onClick(e) {
     const api = T();
     if (a === 'invite') { C.closeAcct(false); if (window.AAInvite) window.AAInvite.open('menu', $('sc-av')); return true; }
     if (a === 'plan') { C.closeAcct(false); if (api) api.openPro('upgrade'); return true; }
-    if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
     if (a === 'plan-copy') { copyPlan(t); return true; }
     if (a === 'level-copy') { copyLevel(t); return true; }

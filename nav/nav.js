@@ -1,5 +1,7 @@
 'use strict';
 
+const { renderBar } = require('./app-bar.js');
+
 // ============================================================================
 // THE SITE NAV — single source of truth for every public page's top bar.
 //
@@ -57,6 +59,13 @@ const LINKS = [
 const CTA = { label: 'Start learning', href: '/' };
 const SIGNIN = { label: 'Teacher sign in', href: '/mission-control/' };
 
+// The visit-source writer, shared by both bars (the light nav's session script and the app bar).
+const SRC_SCRIPT = `  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+`;
+
 // --- The session script, emitted inline directly under the bar. -------------
 //
 // Two things change, nothing else:
@@ -83,11 +92,7 @@ const SESSION_SCRIPT = `<script>
   var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
   if((s||a)&&cta)cta.textContent='My dashboard';
   if(a&&signin)signin.remove();
-  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
-  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
-  // writes it onto the session doc. See docs/insider-analytics.md.
-  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
-  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+${SRC_SCRIPT}  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
   if(!btn)return;
   nav.classList.add('has-menu');
   function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
@@ -283,7 +288,11 @@ const ACTIVITY_PAGES = [
 const PAGES = [
     // Site pages: the bar sticks to the top as you scroll.
     { file: 'public/about/index.html',             slug: 'about',        skin: 'light', footer: true },
-    { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'light', footer: true },
+    // For teachers (AA-261) wears the dashboard's bar and the slim footer. The standards page and
+    // each playbook are written whole by scripts/build-for-teachers.js, bar included.
+    { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'app', tab: 'teachers', footer: true },
+    { file: 'public/for-teachers/standards/index.html', slug: 'for-teachers-standards', skin: 'app', tab: 'teachers', footer: true },
+    { file: 'public/for-teachers/what-did-you-just-tell-it/index.html', slug: 'for-teachers-what-did-you-just-tell-it', skin: 'app', tab: 'teachers', footer: true },
     { file: 'public/privacy.html',                 slug: 'privacy',      skin: 'light', footer: true },
     { file: 'public/terms.html',                   slug: 'terms',        skin: 'light', footer: true },
     // The one page for principals and IT (AA-183). Reached from the footer's Teach column.
@@ -355,6 +364,8 @@ const PREAMBLE =
 
 // Builds the full generated region for one page.
 function renderNav(page) {
+    // The dashboard's bar, for a page that is part of the app (nav/app-bar.js).
+    if (page.skin === 'app') return `${PREAMBLE}${renderBar(page.tab, `<script>\n(function(){\n${SRC_SCRIPT}})();\n<\/script>`)}\n${END}`;
     const skin = SKINS[page.skin];
     const links = LINKS.map(l => skin.link(l.href(page.slug), l.label, (l.current || []).includes(page.slug)));
     // Teacher sign in rides with the page links (it is a link, not the button), so on a

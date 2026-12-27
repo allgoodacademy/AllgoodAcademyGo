@@ -25,9 +25,9 @@ Mission Control now lives **inside `/dashboard/`**, as the teacher section of it
 
 The rail for a teacher: the **class card** (switcher, code, Copy, Show on screen, plan), then
 **Learn** (Home, Lab Packs, Games, Simulations, Español) and **Mission Control** (Class
-overview `#class`, Students `#students`, Reports `#reports`, Teacher guides `#guides`), then
+overview `#class`, Students `#students`, Reports `#reports`), then
 Profile. The old tabs map onto those views: Overview → Class overview; Students → Students;
-the drill-downs → Reports; Teacher guides → Teacher guides. **Assign is no longer a tab**: every
+the drill-downs → Reports; Teacher guides → `/for-teachers/` (AA-261; `#guides` goes there). **Assign is no longer a tab**: every
 Lab Pack, game and simulation card has **Assign** (toggles to "Assigned ✓", writing the same
 class fields), and Class overview has **Assign several** — the old Assign tab's catalog with
 one Save bar. Assigning to one student or a group from Students opens that same catalog,
@@ -55,7 +55,7 @@ the student panel; no "at risk", no class average.
 | **Overview** | four stat tiles (students, active this week, finished at least one, time on task this week), **Assigned work** (each row opens its drill-down), **Could use a check-in**: everyone **Quiet** or **Needs support** (AA-81; the code's `struggling` flag), each with the label(s) and a plain detail line ("Hasn't started yet", "Stopped at step 4 of 7 in …", "No activity in 6 days", "1 of 5 right on the first try"), and the class counts ("2 quiet · 1 needs support", "13 quiet · 5 need support") under the heading. A class with no students shows the three setup steps instead. |
 | **Students** | one table: search, Everyone / Could use a check-in / Quiet (N) / Needs support (N) / All done, a checkbox per row; the last column shows the Quiet / Needs support labels (and All done). The student panel shows the same labels and detail line under the name. Ticking shows **Assign to these N**, which opens Assign scoped to them. CSV and the choice-level CSV (Pro). |
 | **Assign** | the full catalog from the registry: each Lab Pack, then Games, then Simulations. Tap to toggle; a sticky **Save assignments (N changes)** bar. Scoped to students, class-wide items show greyed as "Whole class". |
-| **Teacher guides** | every guide in `plan-config.js`: free guides → "Get it free on TPT" for everyone, or "Get the lesson plan (PDF)" for one the site hosts itself (`pdfUrl`, under `public/for-teachers/guides/`, AA-218); paid guides → "Download facilitator guide" on Pro (a Storage download link), or "Included with Pro · Get Pro · or $X on TPT" on Free, with a Pro banner above and the TPT bundle below. |
+| **Teacher guides** (since AA-261 at `/for-teachers/`: `hub.js`, rows in `hub-data.js`, clicks in `/js/guide-actions.js`; also on each lesson's page) | every guide in `plan-config.js`, one row per lesson: free guides → "Free on TPT" for everyone, or "Get the plan" for one the site hosts itself (`pdfUrl`, under `public/for-teachers/guides/`, AA-218); paid guides → "Download" on Pro (a Storage download link), or "$X on TPT" with "Included with Pro" on Free, with a Pro banner above and the TPT bundle below. |
 
 The header carries the class switcher, the class code with **Copy**, **Print poster** (the QR
 poster below) and **Show on screen** (a full-screen view of only the code and the join
