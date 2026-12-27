@@ -319,7 +319,18 @@ for (const [slug, gameName] of [['el-viaje', 'El Viaje']]) {
         await finishFilm(page);
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
         await sleep(1500);   // the end screen's own scroll lands
-        await onArrival(page, name, '.story-rating .sr-stars', '[data-star]', '.story-rating');
+        if (size === 'phone') {
+            // A film's end card (four pictures, what you can do now, the score) is taller than a phone, so its box is
+            // further down the card. On arrival the corner card is the rating in view (AA-120); then the student scrolls.
+            await page.waitForSelector('#ag-rating', { timeout: 10000 });
+            await sleep(1200);
+            await onArrival(page, `${name}-corner`, '#ag-rating', '[data-star]', '#ag-rating');
+            await page.evaluate(() => document.querySelector('.story-rating').scrollIntoView({ block: 'center' }));
+            await sleep(1500);
+            const box = await page.$eval('.story-rating .sr-stars', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+            assert.equal(box, true, `${name}: the box scrolls into view`);
+            await axe(page, name, '.story-rating');
+        } else await onArrival(page, name, '.story-rating .sr-stars', '[data-star]', '.story-rating');
         await noSaveCardYet(page, name);
         // AA-120: the corner card opened beside the box (the box was still unanswered).
         await page.waitForSelector('#ag-rating', { timeout: 10000 });
