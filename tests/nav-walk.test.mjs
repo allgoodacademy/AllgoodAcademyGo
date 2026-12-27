@@ -48,7 +48,8 @@ const CANNOT_PLAY = {
 };
 // The dashboard is where the button goes, and teacher sign-in is where a teacher starts: neither is a
 // student's activity, and both change what the bar offers once someone is signed in.
-const NOT_WALKED = { '/': 'the dashboard itself', '/mission-control/': 'teacher sign-in' };
+const HUB = 'the dashboard on one of its tabs, with the menu it draws itself: tests/hubs-walk.test.mjs walks it, Home and all';
+const NOT_WALKED = { '/': 'the dashboard itself', '/mission-control/': 'teacher sign-in', '/jsh/': HUB, '/educational-games/': HUB, '/simulations/': HUB };
 
 test('every module in the registry carries the site nav, as an activity', () => {
     const have = new Map(PAGES.map((p) => [urlOf(p), p]));

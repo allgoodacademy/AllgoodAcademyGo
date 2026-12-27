@@ -130,6 +130,21 @@ test('with scripts off, each address still says what it is and links its lessons
     } finally { await ctx.close(); }
 });
 
+// The nav walk's promise (tests/nav-walk.test.mjs), kept here for these three: read to the bottom, the menu is still on
+// screen with nothing over it, and one press on Home goes to /.
+for (const size of SIZES) test(`at ${size.width}, the menu stays to the bottom of the page and Home goes home`, { skip }, async () => {
+    const { ctx, page } = await device(size);
+    try {
+        for (const { path } of Object.values(HUBS)) {
+            await page.goto(base + path); await ready(page);
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(250);
+            const home = page.locator('.sc-tab[data-sc-view="home"]:visible');
+            assert.equal(await home.evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return scrollY > 0 && r.top >= 0 && r.bottom <= innerHeight && e.contains(t); }), true, path);
+            await home.click(); await page.waitForURL(`${base}/`);
+        }
+    } finally { await ctx.close(); }
+});
+
 // A school network can block the database. The rows need it, so the page's own list takes their place after 6 seconds.
 for (const size of SIZES) test(`with the database blocked at ${size.width}, every lesson is still listed and opens`, { skip }, async () => {
     const { ctx, page } = await device(size);
