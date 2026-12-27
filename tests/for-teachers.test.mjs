@@ -111,6 +111,15 @@ test('every ISTE code a registry row claims is a current one, and one of its ite
     }
 });
 
+test('the article and the teacher sheet name the same ISTE codes as the standards page', () => {
+    const B = require('../scripts/build-for-teachers.js');
+    const iste = (id) => B.standardsOf(REG.find((m) => m.id === id)).filter((c) => c.startsWith('ISTE ')).map((c) => c.slice(5));
+    const a = json('content/articles.json').articles.find((x) => x.slug === 'digital-citizenship-lessons').standards;
+    for (const [lab, , codes] of a.rows) assert.deepEqual(codes.split(', '), iste(REG.find((m) => m.name === lab).id), `content/articles.json: ${lab}`);
+    assert.deepEqual(iste('ddc'), ['1.2.a', '1.2.b', '1.2.c', '1.2.d', '1.3.b', '1.6.b'], 'the sheet writes these as a range: change its footer too');
+    assert.match(read('public/for-teachers/digital-decisions-teacher-sheet/index.html'), /ISTE Standards for Students 1\.2\.a&ndash;1\.2\.d, 1\.3\.b and 1\.6\.b ·/);
+});
+
 test("what's new: the three launch entries, newest first; links work", () => {
     assert.equal(WHATS_NEW[0].title, 'A free lesson plan for What Did You Just Tell It?');
     for (const n of WHATS_NEW) { assert.ok(n.title && n.text); if (n.href) assert.ok(has(`public${n.href}index.html`), n.href); }
