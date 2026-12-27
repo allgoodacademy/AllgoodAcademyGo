@@ -1894,6 +1894,53 @@
       "status": "reviewed"
     },
     {
+      "id": "talking-through-conflict",
+      "name": "Talking Through Conflict",
+      "shareCopy": {"what": "you'll talk through a problem with a classmate, one line at a time.", "lookFor": "what each line gets back, and where you'd say something different.", "shareQuestion": "Which line did you change, and what happened?", "reviewedFor": "sha256:e5a143484fe3"},
+      "hidden": true,
+      "hiddenSince": "2026-12-27",
+      "hiddenReason": "Built and tested, waiting for its teacher page and paper version (AA-255 TC2). docs/talking-through-conflict.md says how to turn it on.",
+      "type": "sim",
+      "classFormat": "live",
+      "levels": [
+        {"key": "1", "slug": "ask-first", "name": "Ask Before You Assume"},
+        {"key": "2", "slug": "called-a-name", "name": "When a Friend Calls You a Name"},
+        {"key": "3", "slug": "speak-up", "name": "Speak Up or Let It Go"},
+        {"key": "4", "slug": "ask-for-it", "name": "Ask for What You Want"},
+        {"key": "5", "slug": "take-feedback", "name": "Take Feedback"}
+      ],
+      "liveStops": [
+        {"id": "curious", "title": "Ask Before You Assume", "choices": ["line-1", "line-2", "line-3"], "answer": null, "words": {"line-1": "Your four slides are blank. What’s going on?", "line-2": "You haven’t done anything.", "line-3": "Never mind. I’ll do yours."}, "skill": null},
+        {"id": "label", "title": "When a Friend Calls You a Name", "choices": ["line-1", "line-2", "line-3"], "answer": null, "words": {"line-1": "I thought it was just us. How come you invited everybody?", "line-2": "Wow. You’re so fake.", "line-3": "Cool. Whatever."}, "skill": null},
+        {"id": "worth", "title": "Speak Up or Let It Go", "choices": ["line-1", "line-2", "line-3"], "answer": null, "words": {"line-1": "Can we talk about the late thing?", "line-2": "You’re good. Let’s go.", "line-3": "I’m heading home, actually."}, "skill": null},
+        {"id": "start", "title": "Ask for What You Want", "choices": ["line-1", "line-2", "line-3"], "answer": null, "words": {"line-1": "Can I ask you something after?", "line-2": "I want to be on screen.", "line-3": "Must be nice, being on screen every week."}, "skill": null},
+        {"id": "hear", "title": "Take Feedback", "choices": ["line-1", "line-2", "line-3"], "answer": null, "words": {"line-1": "Where’d you start to lose interest?", "line-2": "It’s supposed to be slow.", "line-3": "You just don’t get it."}, "skill": null}
+      ],
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/talking-through-conflict-v1.svg",
+      "pack": null,
+      "url": "/simulations/talking-through-conflict/",
+      "simulationId": "talking-through-conflict",
+      "present": true,
+      "stream": "talk",
+      "eventPrefix": "sim",
+      "stepsTotal": 5,
+      "durationMinutes": 25,
+      "events": ["module_complete", "module_open", "present_mode", "sim_check", "sim_finish", "sim_predict", "sim_retry", "sim_run", "sim_start", "step"],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "items": {
+        "l1-know": {"skills": ["sel.decide.know-or-guess"], "label": "Told what they knew from a guess"},
+        "l1-new": {"skills": ["sel.social.open-question"], "label": "Asked before deciding what happened"},
+        "l2-new": {"skills": ["sel.social.past-label"], "label": "Looked past the label"},
+        "l4-new": {"skills": ["sel.social.clear-ask"], "label": "Made a clear ask"},
+        "l5-sort": {"skills": ["sel.self.sort-feedback"], "label": "Sorted what to use from what to leave"},
+        "l5-new": {"skills": ["sel.self.sort-feedback"], "label": "Listened to feedback, then decided"}
+      },
+      "status": "reviewed"
+    },
+    {
       "id": "the-whole-computer",
       "name": "The Whole Computer",
       "shareCopy": {"what": "you'll use a practice laptop to do real computer jobs.", "lookFor": "the yellow bar. It tells you the next step.", "shareQuestion": "Which computer job was new to you?", "reviewedFor": "sha256:f7619a2d1715"},

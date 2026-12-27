@@ -1282,6 +1282,36 @@
         "step": "l1-finish"
       }
     },
+    "sel.social.open-question": {
+      "name": "Ask an open question before assuming",
+      "studentName": "Ask first",
+      "canDo": "I can start with what happened and ask a question that leaves room for any answer.",
+      "standards": ["CASEL Relationship Skills"],
+      "reteach": {
+        "module": "talking-through-conflict",
+        "step": "l1-new"
+      }
+    },
+    "sel.social.past-label": {
+      "name": "Find what someone wants underneath a label",
+      "studentName": "Look past the label",
+      "canDo": "I can find what someone wants underneath the label, and tell whether any of it matches what I want.",
+      "standards": ["CASEL Social Awareness"],
+      "reteach": {
+        "module": "talking-through-conflict",
+        "step": "l2-new"
+      }
+    },
+    "sel.self.sort-feedback": {
+      "name": "Listen to feedback, then sort it",
+      "studentName": "Sort the feedback",
+      "canDo": "I can listen to feedback all the way through, then decide what to use and what to leave.",
+      "standards": ["CASEL Self-Awareness"],
+      "reteach": {
+        "module": "talking-through-conflict",
+        "step": "l5-new"
+      }
+    },
     "sel.decide.know-or-guess": {
       "name": "Tell what's known from a guess",
       "studentName": "Know it",

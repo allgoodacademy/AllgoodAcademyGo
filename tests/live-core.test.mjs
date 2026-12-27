@@ -183,7 +183,7 @@ test('the private view reads a pick once, as yes or no, writes nothing, and puts
     assert.doesNotMatch(read('public/js/live-board.js'), /nickname|displayName|classroom_members/, 'the board never reads a student\'s name');
 });
 test('every live lesson has its takeaway, and the board\'s end has no report', () => {
-    const at = { 'the-dig': 'public/simulations/the-dig/index.html', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
+    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
     assert.deepEqual(Object.keys(at).sort(), Object.keys(L.LIVE_LESSONS).sort()); for (const [id, p] of Object.entries(at)) assert.match(read(p), /takeaway:\s*\{\s*head:/, id);
 });
 test('Mission Control\'s switch: off on the live site, on for staging and a tester who asked', () => {

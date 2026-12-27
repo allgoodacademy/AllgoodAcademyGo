@@ -51,6 +51,12 @@ The Whole Computer has 43 `items`, keyed `<level>:<skill>` (`"1:tabs"`), over 26
 - **What never counts:** the first job in each level (the tags are on), the scenes, and the quick check (`check:<level>`, which is not an item).
 - **A skill in a level and in the big job** is two items of one skill, so the card can show both.
 
+## A lesson with questions that have no right answer (AA-255)
+
+Talking Through Conflict is played by level too, with `items` keyed `l<level>-<question>`: `l1-know` → `sel.decide.know-or-guess`, `l1-new` → `sel.social.open-question`, `l2-new` → `sel.social.past-label`, `l4-new` → `sel.social.clear-ask`, `l5-sort` and `l5-new` → `sel.self.sort-feedback`. First try only, and the conversations never count.
+
+Level 3 (Speak Up or Let It Go) has no right answer. An item in this map is read as right or wrong, so the map can't hold "practiced". Its two questions, `l3-cost` and `l3-new`, are saved and sent (`sim_predict`, no `match`) **without a skill**. `sel.decide.name-the-cost` fits them, and would be the tag if the map ever gets a "practiced" state.
+
 ## Historias (AA-145)
 
 The five Español stories answer in shapes no lab or game uses, so their `items` use four more key forms, the ones their answers already carry:

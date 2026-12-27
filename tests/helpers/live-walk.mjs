@@ -105,7 +105,7 @@ export const ballots = async (code) => (await db.collection(`artifacts/${APP}/cl
 // A fresh uid each run, so the walk can run again on emulators that are still up.
 export const RUN = Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
 export async function teacher(name, codes, size = LAPTOP, assigned = { assignedSims: ['the-dig'] }) {
-    const uid = `${name}_${RUN}`;
+    const uid = `${name}${name.startsWith('uat-test') ? '-' : '_'}${RUN}`;   // a UAT-TEST address holds no underscore (site-config.js isUatTeacher)
     const email = `${uid}@example.com`;
     await adminAuth.createUser({ uid, email, password: PW, emailVerified: true });
     for (const [i, c] of codes.entries()) await D(`classrooms/${c}`).set({ teacherUid: uid, teacherName: 'Ms. Rivera', name: `Period ${i + 2} · Digital Citizenship`, createdAt: new Date(Date.now() - 864e5 * (9 - i)), ...assigned });

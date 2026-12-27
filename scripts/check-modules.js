@@ -701,7 +701,8 @@ for (const h of HIDDEN) {
   }
   // A hidden module has no Insider course, so nothing above checks its Telemetry stream.
   // Say out loud that it writes to a separate reporting population, and that Insider knows.
-  const page = read(path.join('public', h.url, 'index.html'));
+  const own = path.join('public', h.url, 'shell.js');   // a sim may hold the call there (AA-255)
+  const page = read(path.join('public', h.url, 'index.html')) + (fs.existsSync(path.join(root, own)) ? read(own) : '');
   const streamed = page.match(/Telemetry\.init\(\{[^)]*stream:\s*'([^']+)'/);
   if (!streamed) {
     fail(`public${h.url}index.html: hidden module "${h.id}" calls Telemetry.init without a \`stream\`, so its sessions land in the 'core' funnel population alongside the four games — the one thing hiding it is meant to prevent. Pass a stream (see the STREAMS note in public/js/telemetry.js).`);
@@ -831,6 +832,16 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': topics [${reg}] are not the page's TOPICS [${page}]`);
 }
 
+// --- A simulation that is not out yet (AA-255): `hidden` is the one switch. While it is on, the page is noindex and nothing public
+// names it; turning it off fails here until the page, the sitemap and the for-teachers page say it is out.
+for (const m of REGISTRY.filter((x) => x.type === 'sim' && !x.retired)) {
+  const off = m.hidden === true, noindex = /<meta name="robots" content="noindex/.test(read(`public${m.url}index.html`)), listed = read('public/sitemap.xml').includes(`${m.url}<`), linked = ['index.html', 'hub-data.js', 'standards/index.html'].some((f) => new RegExp(`["'/]${m.id}["'/]`).test(read(`public/for-teachers/${f}`)));
+  if (off && (!noindex || listed || linked)) fail(`registry '${m.id}': hidden, so its page must be noindex and in neither sitemap.xml nor /for-teachers/`);
+  if (!off && noindex) fail(`registry '${m.id}': not hidden, so its page must lose <meta name="robots" content="noindex">`);
+  if (!off && m.simulationId === 'talking-through-conflict' && (!listed || !linked)) fail(`registry '${m.id}': out, so run \`npm run build:how-i-build\` for the sitemap and \`npm run build:for-teachers\` for its row on /for-teachers/standards/`);
+  if (m.classFormat === 'live' && new RegExp(`'${m.id}': ${off}[,\\s}]`).test((/PRODUCTION_TEACH_LIVE = (\{[^}]*\})/.exec(read('public/js/site-config.js')) || [])[1] || '')) fail(`public/js/site-config.js: PRODUCTION_TEACH_LIVE['${m.id}'] must be ${!off} while its registry row is ${off ? 'hidden' : 'not hidden'}`);
+}
+
 // --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
 // report's columns, so they must be the page's own SLUG table, and their keys must hold every item.
 for (const m of REGISTRY.filter((x) => x.levels)) {
@@ -839,7 +850,7 @@ for (const m of REGISTRY.filter((x) => x.levels)) {
   const reg = m.levels.map((l) => `${l.key}|${l.slug}`).sort();
   if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': levels [${reg}] are not the page's SLUG [${page}]`);
   for (const l of m.levels) if (!l.name) fail(`registry '${m.id}': level ${l.key} needs a name`);
-  for (const k of Object.keys(m.items || {})) if (!m.levels.some((l) => l.key === k.split(':')[0])) fail(`registry '${m.id}': item "${k}" is in no level`);
+  for (const k of Object.keys(m.items || {})) if (!m.levels.some((l) => k.startsWith(`${l.key}:`) || k.startsWith(`l${l.key}-`))) fail(`registry '${m.id}': item "${k}" is in no level`);
 }
 
 // --- Challenge teacher sheets: an answer key is only useful while it is still true
@@ -985,9 +996,9 @@ try {
       if (ins.stepsTotal !== Number(m.stepsTotal)) fail(`registry: sim "${m.id}" stepsTotal ${m.stepsTotal} != Insider SIMS stepsTotal ${ins.stepsTotal}`);
     }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
-      // The page's own site.js may hold the call (The Whole Computer, AA-220).
-      const siteJs = path.join('public', m.url, 'site.js');
-      const init = ((read(path.join('public', m.url, 'index.html')) + (fs.existsSync(path.join(root, siteJs)) ? read(siteJs) : '')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
+      // The page's own site.js or shell.js may hold the call (The Whole Computer, AA-220; Talking Through Conflict, AA-255).
+      const own = ['site.js', 'shell.js'].map((f) => path.join('public', m.url, f)).filter((f) => fs.existsSync(path.join(root, f)));
+      const init = ((read(path.join('public', m.url, 'index.html')) + own.map((f) => read(f)).join('')).match(/Telemetry\.init\(\{[^}]*\}\)/) || [''])[0];
       const mod = (init.match(/module:\s*'([^']+)'/) || [])[1];
       const st = (init.match(/stream:\s*'([^']+)'/) || [])[1];
       const steps = Number((init.match(/stepsTotal:\s*(\d+)/) || [])[1]);
@@ -1259,11 +1270,12 @@ const STANDARD_CODE = [
         continue;
       }
       // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
-      if (/^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key)) {
+      if (/^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);
         // <level>:<skill> (The Whole Computer, AA-220): the page builds it from its levels, held by tests/the-whole-computer.test.mjs.
+        // l<level>-<question> (Talking Through Conflict, AA-255): its COUNTS list, held by tests/talking-through-conflict.test.mjs.
         if (key.startsWith('mon-') && page && !page.includes(key)) fail(`${where}: sim item "${key}" is not a check the page sends`);
         continue;
       }
@@ -1310,6 +1322,8 @@ const STANDARD_CODE = [
       else seen.add(s.id);
       if (!s || typeof s.title !== 'string' || !s.title.trim()) fail(`${at} needs a \`title\`, the words the class report shows`);
       if (!s || !Array.isArray(s.choices) || s.choices.length < 2 || s.choices.length > 6 || new Set(s.choices).size !== s.choices.length) fail(`${at} needs 2 to 6 different \`choices\` (option ids)`);
+      // A vote with no right answer (AA-255) says so with `answer: null`, and gives the report every choice's words.
+      else if (s.answer === null) { if (!s.words || Object.keys(s.words).join() !== s.choices.join() || Object.values(s.words).some((w) => !String(w || '').trim())) fail(`${at}: a stop with no right answer (\`answer\`: null) needs \`words\`, one for each of its choices in order`); }
       else if (!s.choices.includes(s.answer)) fail(`${at}: its \`answer\` "${s.answer}" is not one of its choices`);
       if (!s || !(s.skill === null || catalog.has(s.skill))) fail(`${at} needs a \`skill\`: an id from skills.json, or null when the lesson has none`);
     });

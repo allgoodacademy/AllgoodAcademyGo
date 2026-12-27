@@ -181,6 +181,7 @@ function buildItems() {
         // row and is in no Simulations row, tab or filter.
         return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s,
+            hidden: !!s.hidden && !d.preview,   // AA-255: not out yet: in BY (an assigned one opens), never in ITEMS
             levels: r.levels || [],   // AA-220: a link to each, for a teacher
             classFormat: r.classFormat || 'solo' };   // AA-188: 'live' has Teach it live
     });
@@ -207,8 +208,8 @@ function buildItems() {
         Object.assign(e, estState(e));
         return e;
     }).filter(Boolean);
-    ITEMS = [...mods, ...sims, ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
-    BY = new Map(ITEMS.map((i) => [i.id, i]));
+    ITEMS = [...mods, ...sims.filter((i) => !i.hidden), ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
+    BY = new Map([...ITEMS, ...sims.filter((i) => i.hidden)].map((i) => [i.id, i]));
     for (const [id, e] of nivelOf) BY.set(id, e);
 }
 
