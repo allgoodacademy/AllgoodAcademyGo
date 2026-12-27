@@ -498,7 +498,7 @@ status is never wrong just because they finished before the window.
 ### Reach, revenue and upkeep (2026-11-28)
 
 **Page views (first-party, cookie-free).** `/js/pageview.js` adds 1 to a daily counter each
-time a hub (`/simulations/`, `/espanol/`, `/educational-games/`, the three Lab Pack hubs) or a
+time a hub (`/jsh/`, `/simulations/` and `/educational-games/`, which are the dashboard open on that tab since AA-264 and count under the same names as before; `/espanol/`; the Lab Pack hubs) or a
 module page loads (module pages get it through `telemetry.js`):
 
 `pageviews_daily/{day}_{path}_{src}_{utmSource}_{utmMedium}_{utmCampaign}_{refHost}_{device}`
@@ -941,8 +941,8 @@ Three options, in order of effort:
    The marketing property is scoped to those signed-out pages so that top-of-funnel
    traffic can be measured without any authenticated-student surface being instrumented.
    Those pages load no auth, no identity gate and no `telemetry.js`, so a hit there can
-   carry no learner identity. Do not add `G-P6DZJ685W6` to `/jsh/` or
-   `/educational-games/`, and on `/dashboard/` only as the table above says. Mission Control (teachers only) loads it behind the gate above and
+   carry no learner identity. The dashboard (`/`, and `/jsh/`,
+   `/educational-games/` and `/simulations/`, which are the same page) has it only as the table above says. Mission Control (teachers only) loads it behind the gate above and
    sends only `class_created`, `pro_panel_open`, `get_pro_click`, `guide_download`,
    `content_assigned` and `product_updates_toggle` — never a uid, email, class code or any
    student data. Mark `class_created` and `get_pro_click` as key events in GA once they appear.

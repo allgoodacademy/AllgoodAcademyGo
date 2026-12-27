@@ -1,6 +1,7 @@
 # The site nav stays on every screen of every lesson, simulation, game, story and Challenge (NV1,
 # AA-219; the rule is in CONTRIBUTING.md). Plays every page in nav/nav.js PAGES at four sizes, in three
 # parts at once, and the shared row 2 (nav/lesson-bar.js) on a page of its own.
+# Also walks /jsh/, /educational-games/ and /simulations/, the dashboard's other addresses (AA-264).
 # Headless Chromium against the static site: no emulator, no network.
 name: Nav walk
 
@@ -12,8 +13,10 @@ on:
       - 'public/**/*.css'
       - 'public/**/*.js'
       - 'public/data/modules-registry.json'
+      - 'public/data/simulations.json'
       - 'tests/nav-walk.test.mjs'
       - 'tests/helpers/nav-walk.mjs'
+      - 'tests/hubs-walk.test.mjs'
       - '.github/workflows/nav-walk.yml'
 
 permissions:
@@ -39,3 +42,16 @@ jobs:
       - run: npm run test:nav-walk
         env:
           NAV_PART: ${{ matrix.part }}
+  hubs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:hubs

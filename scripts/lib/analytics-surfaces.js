@@ -11,7 +11,7 @@ const GA_LOAD_CALL = /AG_ANALYTICS\s*(?:\.|\?\.)\s*load\s*\(/;
 const GA_PUBLIC_PAGES = (f) => ['public/for-teachers/index.html', 'public/about/index.html'].includes(f)
   || /^public\/how-i-build\/(?:[^/]+\/)?index\.html$/.test(f);
 // Teachers only: each call sits behind the gates checked below.
-const GA_GATED_PAGES = new Set(['public/dashboard/index.html', 'public/mission-control/index.html']);
+const GA_GATED_PAGES = new Set(['public/dashboard/index.html', 'public/jsh/index.html', 'public/educational-games/index.html', 'public/simulations/index.html', 'public/mission-control/index.html']);
 // The Privacy Policy has the button, and never loads analytics itself.
 const GA_BUTTON_PAGE = 'public/privacy.html';
 // Comments may name Google's addresses; code may not. (A URL's own // is not a comment.)

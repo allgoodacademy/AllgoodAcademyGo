@@ -95,9 +95,9 @@ test('a teacher assigns it, links to one level, and sees each level and skill', 
 });
 
 for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) test(`out: a visitor finds it from Simulations and from search, and plays a level (${size.width}x${size.height})`, { skip, timeout: 200000 }, async () => {
-    const v = await device(size), p = v.page, tile = `a[href="${PAGE}"]`;
-    await p.goto(`${base}/simulations/`); await p.waitForSelector('.simcard'); assert.equal(await p.locator('.simcard').count(), SHOWN);
-    await p.locator(tile).first().click(); await p.waitForURL(`**${PAGE}`); await p.waitForSelector('.lv [data-i="1"]'); assert.equal(await p.locator('meta[name="robots"]').count(), 0);
+    const v = await device(size), p = v.page, tile = `#sc-sims-grid [data-id="${ID}"]`;
+    await p.goto(`${base}/simulations/`); await p.waitForSelector(tile); assert.equal(await p.locator('#sc-sims-grid [data-id]').count(), SHOWN);
+    await p.locator(tile).first().click(); await p.locator(`#sc-detail a[href="${PAGE}"]`).first().click(); await p.waitForURL(`**${PAGE}`); await p.waitForSelector('.lv [data-i="1"]'); assert.equal(await p.locator('meta[name="robots"]').count(), 0);
     await home(p); await p.evaluate(() => { location.hash = '#simulations'; }); await p.locator(`[data-id="${ID}"]:visible`).first().waitFor(); await shot(p, `out-tile-${size.width}`);
     if (size.width > 420) await p.keyboard.press('/'); else await p.click('#sc-srch-btn');
     await p.waitForSelector('#sc-srch-pop:not([hidden])');

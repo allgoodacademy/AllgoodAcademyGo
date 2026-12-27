@@ -40,7 +40,7 @@
   try {
     var ls = localStorage, h = location.hash.replace(/^#/, '');
     var known = !!ls.getItem('ag_role') || ls.getItem('ag_account') === '1';
-    var deep = (h && h !== 'home') || /[?&]help-(do|tour)=/.test(location.search);
+    var deep = (h && h !== 'home') || document.documentElement.hasAttribute('data-hub') || /[?&]help-(do|tour)=/.test(location.search);
     if (!known && !deep) document.documentElement.classList.add('ag-welcome');
   } catch (e) { /* storage blocked: no welcome screen */ }
 })();
@@ -561,7 +561,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 // Pack copy and hub links. Which lessons belong to a pack, and in what order, comes from the
 // registry; this is only the heading a student reads above them.
 const PACKS = [
-    { id: 'digital-decisions', name: 'Digital Decisions', hub: '/jsh/digital-decisions-lab/', tagline: 'Group chats, scams, what you share and what it says about you.' },
+    { id: 'digital-decisions', name: 'Digital Decisions', hub: '/jsh/digital-decisions-lab/', start: 'Start here · our most-played Lab Pack', tagline: 'Group chats, scams, what you share and what it says about you.' },
     { id: 'real-world-ready', name: 'Real World Ready', hub: '/jsh/real-world-ready-lab/', tagline: "The stuff school doesn't get around to teaching: money, conflict, and reading a room." },
     { id: 'room-to-think', name: 'Room to Think', hub: '/jsh/room-to-think-lab/', tagline: 'Situations where doing more made it worse, and what to do instead.' },
     { id: 'ai-decisions', name: 'AI Decisions', hub: '/jsh/ai-decisions-lab/', tagline: 'Using AI without handing over your thinking.' },
@@ -1157,6 +1157,7 @@ async function signOutHere(btn) {
         else { window.AuthCore.clearSignedIn(); await window.AuthCore.signOut(auth); }
     } catch (err) { console.error('[Dashboard] sign out', err); }
     if (teacher) { window.location.href = '/'; return; }
+    if (!/^(\/demo)?\/$/.test(location.pathname)) { window.location.href = '/'; return; }   // /jsh/ and the others show no welcome screen
     location.hash = '';
     location.reload();
 }

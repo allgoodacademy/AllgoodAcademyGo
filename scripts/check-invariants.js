@@ -80,6 +80,9 @@ const problems = [];
 const fail = (check, msg) => problems.push({ check, msg });
 
 // Every shipped GoodBlock. Add a row when a lab ships.
+// The dashboard's page: / and, since AA-264, the three addresses scripts/build-hubs.js writes from it.
+const DASHBOARDS = ['public/dashboard/index.html', 'public/jsh/index.html', 'public/educational-games/index.html', 'public/simulations/index.html'];
+
 const GOODBLOCKS = [
   'public/jsh/digital-decisions-lab/social-intelligence/index.html',
   'public/jsh/digital-decisions-lab/privacy-security/index.html',
@@ -210,13 +213,14 @@ const { GA_LOADER, GA_LOADER_REF, GA_OTHER_WAY, GA_LOAD_CALL, gaProblems } = req
   walkGA('public');
   if (!exists(GA_LOADER)) fail('ga4', `${GA_LOADER} is missing.`);
 }
-// Each load on the dashboard sits right behind the ag_account gate (a signed-in teacher).
-if (exists('public/dashboard/index.html')) {
-  const dash = read('public/dashboard/index.html');
+// Each load on the dashboard sits right behind the ag_account gate (a signed-in teacher), at each of
+// its addresses (AA-264: scripts/build-hubs.js writes the other three from the first).
+for (const page of DASHBOARDS.filter(exists)) {
+  const dash = read(page);
   for (const m of dash.matchAll(new RegExp(GA_LOAD_CALL.source, 'g'))) {
     if (!dash.slice(Math.max(0, m.index - 900), m.index).includes("localStorage.getItem('ag_account') !== '1') return")) {
       fail('ga4',
-        `public/dashboard/index.html: Google Analytics is loaded without an ag_account gate ` +
+        `${page}: Google Analytics is loaded without an ag_account gate ` +
         `immediately preceding it. Only a signed-in (teacher) account may trigger analytics.`);
     }
   }
@@ -735,7 +739,7 @@ function isScheduled(file) {
         fail('save-code', `${file}: mentions the save code's storage key "${key}". Only ${SAVE} may read or ` +
           `write it (the dashboard reads it through StudentSave.shownCode()).`);
       }
-      if (/(src=|import\(|from\s*)['"]\/js\/student-save\.js/.test(other) && file !== 'public/dashboard/index.html') {
+      if (/(src=|import\(|from\s*)['"]\/js\/student-save\.js/.test(other) && !DASHBOARDS.includes(file)) {
         fail('save-code', `${file}: loads the student save module. Saving is offered on /dashboard/ only, ` +
           `when the student asks — never on a lesson, and never before content.`);
       }
@@ -977,7 +981,8 @@ function isScheduled(file) {
     for (const p of hits) if (!allowed.includes(p)) fail(c, `${p}: ${what}. Students can't message us (AA-193).`);
     for (const p of allowed) if (!hits.includes(p)) fail(c, `${p}: no longer ${what}: update this list, so the check keeps proving something.`);
   };
-  only('loads Comms (/js/message-hq.js)', /src="\/js\/message-hq\.js/, ['public/dashboard/index.html']);
+  // /jsh/, /educational-games/ and /simulations/ are the dashboard's own page (AA-264, scripts/build-hubs.js).
+  only('loads Comms (/js/message-hq.js)', /src="\/js\/message-hq\.js/, DASHBOARDS);
   only('has the public message form (data-contact-form)', /<[a-z]+[^>]*\sdata-contact-form/, ['public/about/index.html', 'public/for-teachers/index.html']);
   only('sends a message (sendMessage / sendVisitorMessage)', /\.send(Visitor)?Message\(/, ['public/js/contact-form.js', 'public/js/message-hq.js']);
   only('writes to the messages collection', /'artifacts', (appId|APP_ID), 'messages'\)/, ['public/allgoodos/message.js', 'public/js/auth-core.js', 'public/mission-control/teacher.js']);
