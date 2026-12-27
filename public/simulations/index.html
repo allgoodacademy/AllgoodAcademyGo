@@ -401,7 +401,7 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
       return '<article class="simcard" aria-labelledby="sim-'+i+'">'
         +'<div class="tagrow">'+(s.subject?'<span class="tag">'+esc(s.subject)+'</span>':'')+(s.topic?'<span class="tag">'+esc(s.topic)+'</span>':'')+tags+'</div>'
         +'<h3 id="sim-'+i+'">'+esc(s.name)+'</h3><p>'+esc(s.blurb)+'</p>'+learn
-        +'<div class="actions"><a class="btn cta" href="'+esc(s.url)+'">Start</a><a class="btn" href="'+esc(s.url)+'#present">'+PRESENT_ICON+' Present to your class</a></div>'
+        +'<div class="actions"><a class="btn cta" href="'+esc(s.url)+'">Start</a>'+(s.present?'<a class="btn" href="'+esc(s.url)+'#present">'+PRESENT_ICON+' Present to your class</a>':'')+'</div>'
         +(s.note?'<p class="fine">'+esc(s.note)+'</p>':'')
         +'</article>';
     }).join("");

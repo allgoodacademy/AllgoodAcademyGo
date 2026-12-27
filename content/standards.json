@@ -8,7 +8,7 @@
     "the-cost-of-later": ["CASEL Self-Management", "CASEL Responsible Decision-Making"],
     "your-move": ["CASEL Relationship Skills", "CASEL Responsible Decision-Making", "CASEL Self-Management"]
   },
-  "noneYet": ["pattern-lab"],
+  "noneYet": ["the-figure-it-out-fair", "pattern-lab"],
   "held": {
     "_": "Two of our own files name different standards, so the page shows no codes for these until one file is fixed. Delete the line once they agree: the test fails if a line here is no longer true."
   },
