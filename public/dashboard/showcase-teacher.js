@@ -342,7 +342,7 @@ export function detailAfter(i) {
         const paid = g.tpt && g.tpt !== 'FREE';
         const pro = !!(t && t.pro);
         let line;
-        if (g.pdfUrl) line = `free. <button class="sc-linkbtn" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the guide (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
+        if (g.pdfUrl) line = `free. <button class="sc-linkbtn" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the lesson plan (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
         else if (!paid) line = `free on TPT. <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it<span class="sr">: ${esc(g.title)} guide (opens TPT)</span></a>`;
         else if (pro && g.storagePath) line = `included with Pro. <button class="sc-linkbtn" type="button" data-guide-path="${esc(g.storagePath)}" data-guide-id="${esc(g.id)}" data-guide-name="${esc(`Allgood Academy - ${g.title} facilitator guide.pdf`)}">Download PDF<span class="sr">: ${esc(g.title)}</span></button>`;
         else line = `included with Pro · or <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.tpt)} on TPT</a>`;

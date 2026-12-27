@@ -3264,7 +3264,7 @@ function renderGuides() {
         const head = `${guideThumb(g)}<div class="eyebrow">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><div class="meta">${esc(g.sub)}</div>`;
         let row;
         if (g.pdfUrl) {
-            row = `<button class="btn sm" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the guide (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
+            row = `<button class="btn sm" type="button" data-guide-pdf="${esc(g.pdfUrl)}" data-guide-id="${esc(g.id)}">Get the lesson plan (PDF)<span class="sr">: ${esc(g.title)} (opens in a new tab)</span></button>`;
         } else if (!paid) {
             row = `<a class="btn sm" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it free on TPT</a>`;
         } else if (pro && g.storagePath) {
