@@ -8,22 +8,28 @@
   {
    "speaker": "marisol",
    "text": "¡Hola! Me llamo Marisol.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
   },
   {
    "speaker": "marisol",
    "text": "¡Buenas tardes!",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
   },
   {
    "speaker": "marisol",
    "text": "Estoy cansada.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "note": "volume raised after rendering to match the other voices; raise it again if this file is ever re-rendered"
   },
   {
    "speaker": "marisol",
    "text": "I.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… i.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   }
  ]
 }

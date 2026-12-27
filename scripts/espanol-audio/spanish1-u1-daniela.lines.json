@@ -33,22 +33,28 @@
   {
    "speaker": "daniela",
    "text": "A, E, I, O, U.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es"
   },
   {
    "speaker": "daniela",
    "text": "A, Ana. E, escuela.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es"
   },
   {
    "speaker": "daniela",
    "text": "I, isla. O, oso perezoso. U, uva.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva."
   },
   {
    "speaker": "daniela",
    "text": "La hache no habla. ¡Shhh!",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "La hache… no habla. ¡Shhh!"
   },
   {
    "speaker": "daniela",
@@ -58,7 +64,9 @@
   {
    "speaker": "daniela",
    "text": "Ñ. Mañana. Español.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "eñe. Mañana. Español."
   },
   {
    "speaker": "daniela",
@@ -68,32 +76,50 @@
   {
    "speaker": "daniela",
    "text": "E.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… e.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "E, escuela.",
-   "tag": "[warmly] [slowly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "A, Ana. E, escuela.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "I.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… i.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "I, isla.",
-   "tag": "[clearly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "U.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… u.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "U, uva.",
-   "tag": "[clearly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
@@ -103,12 +129,18 @@
   {
    "speaker": "daniela",
    "text": "A.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La vocal es… a.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "O.",
-   "tag": "[clearly]"
+   "tag": "[warmly] [slowly]",
+   "language_code": "es",
+   "say": "i, isla. o, oso perezoso. u, uva.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
@@ -133,47 +165,70 @@
   {
    "speaker": "daniela",
    "text": "Hache.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… hache.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "Ele.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ele.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "Ene.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ene.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "Ce.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es"
   },
   {
    "speaker": "daniela",
    "text": "Erre.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… erre.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "Ese.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… ese.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "De.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es"
   },
   {
    "speaker": "daniela",
    "text": "Eme.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… eme.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",
    "text": "Eñe.",
-   "tag": "[clearly]"
+   "tag": "[clearly]",
+   "language_code": "es",
+   "say": "La letra se llama… eñe.",
+   "note": "cut from the say recording by hand; if this file is ever re-rendered, cut it again (about 0.1 s before, 0.3 s after)"
   },
   {
    "speaker": "daniela",

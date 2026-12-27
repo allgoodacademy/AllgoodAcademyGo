@@ -6,7 +6,10 @@
 //   node scripts/render-espanol-audio.mjs el-viaje --model eleven_v3
 //   node scripts/render-espanol-audio.mjs el-viaje --yes-over-budget
 //
-// Source:  scripts/espanol-audio/<story>.lines.json  ({ model_id, cast, lines: [{text, speaker, tag?}] })
+// Source:  scripts/espanol-audio/<story>.lines.json  ({ model_id, cast, language_code?, lines: [{text, speaker, tag?, say?, language_code?}] })
+//          say            what ElevenLabs is asked to say, when that must differ from the shown text
+//          language_code  e.g. "es"; on a line, or on the file for every line
+//          Both change only the request (and the file name). `text` is always the manifest key.
 // Output:  public/assets/audio/espanol/<story>/ev-<speaker>-<hash8>.mp3  + manifest.json
 //
 // Auth: in the cloud environment the network proxy adds the xi-api-key header for
@@ -52,10 +55,13 @@ let model = opt('--model') || src.model_id;
 
 // Same normalization the page uses before looking a line up.
 const norm = t => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim();
-const spoken = l => (l.tag ? l.tag + ' ' : '') + l.text;
+const spoken = l => (l.tag ? l.tag + ' ' : '') + (l.say || l.text);
+const langOf = l => l.language_code || src.language_code || '';
 const fileFor = (l, m) => {
   const voice = src.cast[l.speaker];
-  const h = crypto.createHash('sha256').update(`${voice}|${m}|${l.tag || ''}|${l.text}`).digest('hex').slice(0, 8);
+  // say and language_code join the hash only when set, so every older file keeps its name.
+  const extra = (l.say ? `|say=${l.say}` : '') + (langOf(l) ? `|lang=${langOf(l)}` : '');
+  const h = crypto.createHash('sha256').update(`${voice}|${m}|${l.tag || ''}|${l.text}${extra}`).digest('hex').slice(0, 8);
   return `${prefix}-${l.speaker}-${h}.mp3`;
 };
 
@@ -87,7 +93,7 @@ async function tts(l, m) {
   if (process.env.ELEVENLABS_API_KEY) headers['xi-api-key'] = process.env.ELEVENLABS_API_KEY;
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${src.cast[l.speaker]}?output_format=mp3_44100_128`;
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ text: spoken(l), model_id: m }) });
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ text: spoken(l), model_id: m, ...(langOf(l) ? { language_code: langOf(l) } : {}) }) });
     if (res.ok) return Buffer.from(await res.arrayBuffer());
     const body = (await res.text()).slice(0, 400);
     if ((res.status === 429 || res.status >= 500) && attempt === 0) { console.warn(`  ${res.status}, retrying in 5 s`); await sleep(5000); continue; }
