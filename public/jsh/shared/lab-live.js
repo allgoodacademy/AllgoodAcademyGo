@@ -21,6 +21,10 @@
 //   lesson.groups      optional: the lesson's own levels. The teacher picks one before the lobby, and scene() and film()
 //                      are told which; `lesson.firstGroup()` says which one is ticked first (AA-255)
 //   debrief(counts)    the lab's ending, as HTML
+//   tryBoard(stop, scene)   optional: the stop's "their turn" step, drawn on the picture side (AA-282)
+//   local              optional: a teacher with no class (or nobody signed in) still gets the board, with raised hands
+//   lazy               optional: read the teacher's classes when a class is started, not when the page opens
+//   opened(r)          optional: the board is up for the lesson r.group
 //   voice              the lab's Voice. A `.jodi[data-auto="1"]` row plays by itself on the board, in order
 //   begin()            the page as it opens with nobody live (the start card, on a fresh start)
 //   clear()            close the start card and any pop-up
@@ -29,7 +33,7 @@
 //
 // What the page asks: LabLive.joined (opened at #live=CODE), LabLive.placed (their place is read, so
 // saving is safe), LabLive.holds() (the page must stay quiet: no start card, no scrolling, no
-// voice), LabLive.at(caseNumber) (where a student working alone is now).
+// voice), LabLive.at(caseNumber) (where a student working alone is now), LabLive.start(group, ok) (start one lesson).
 (function () {
     if (window.LabLive) return;
     var HASH = /^#(live|teach)(?:=([A-Za-z0-9_-]{1,64}))?$/.exec(location.hash || '');
@@ -88,7 +92,7 @@
     }
     function scene(phase, stop) {
         // The vote, the answers and the talk share one picture, so it stays put.
-        var key = stop ? (phase === 'rock' || phase === 'before' ? phase + '|' : 'ask|') + stop.id : phase, fresh = key !== shown;
+        var key = stop ? (phase === 'rock' || phase === 'before' || phase === 'try' ? phase + '|' : 'ask|') + stop.id : phase, fresh = key !== shown;
         if (fresh || phase === 'debrief') {
             shown = key;
             var html = cfg.scene(phase, stop, group);
@@ -110,14 +114,14 @@
     function makeLesson() {
         lesson = Object.assign({ id: cfg.id, name: cfg.name, groups: [], groupAsk: '' }, cfg.lesson, {
             enter: function (what) { if (SEAT_AT) return; up(); if (what === 'setup') { shown = ''; scene('lobby'); } },
-            resume: function (r) { shown = ''; quiet = !!r.run; group = r.group || ''; },
+            resume: function (r) { shown = ''; quiet = !!r.run; group = r.group || ''; if (cfg.opened) cfg.opened(r); },
             remember: function (code) { history.replaceState(null, '', location.pathname + location.search + '#teach=' + code); },
             leave: function () {
                 cfg.voice.stop(); cfg.voice.set(wasOn);
                 B.el.hidden = true; B.body.innerHTML = B.foot.innerHTML = B.scene.innerHTML = ''; shown = '';
                 root.classList.remove('lk-live');
                 history.replaceState(null, '', location.pathname + location.search);
-                mode = ''; cfg.begin(); find();
+                mode = ''; cfg.begin(); if (!cfg.lazy) find();
             },
             say: function (t) { B.say.textContent = t; },
             film: function (done) {
@@ -128,7 +132,8 @@
                 scene('film');
             },
             scene: scene,
-            before: function (s, ready) { cfg.before(s, B.scene, ready); },
+            before: function (s, ready) { cfg.before(s, B.scene, ready, { body: B.body, foot: B.foot }); },
+            tryBoard: function (s) { cfg.tryBoard(s, B.scene); },
             debrief: cfg.debrief,
             // Play the class's top line on (docs/live-kit.md): the lesson draws the picture side too.
             playOn: cfg.lesson && cfg.lesson.playOn ? function (o) { shown = ''; cfg.lesson.playOn(Object.assign({ scene: function (html) { B.scene.innerHTML = html; B.scene.scrollTop = 0; $('.ll-main', B.el).scrollTop = 0; } }, o)); } : undefined,
@@ -151,18 +156,28 @@
             if (at) at.insertAdjacentHTML(p[1], '<button type="button" class="' + p[2] + '" data-teach-live>' + words + (p[2] === 'm-btn' ? ' <span aria-hidden="true">→</span>' : '') + '</button>');
         });
     }
-    function teach(code) {
+    // `to`: the lesson she is on (AA-282). Never asked for again, and a class still live in another one is named first.
+    function teach(code, to) {
         build(); lesson.host = { body: B.body, foot: B.foot, bar: B.bar };
         return import('/js/live-board.js').then(function (m) {
+            if (!classes.length) {
+                if (!cfg.local) return undefined;
+                return to ? m.openBoard(lesson, { uid: '', code: '', group: to, local: true }) : m.setUpBoard(lesson, { uid: '', classes: [], group: lesson.firstGroup(), askGroup: true, local: true });
+            }
+            if (to) {
+                var on = classes.filter(function (c) { return c.live && c.group === to; })[0], one = classes.length === 1 && !classes[0].live ? classes[0] : null;
+                return on || one ? m.openBoard(lesson, { uid: uid, code: (on || one).code, group: to }) : m.setUpBoard(lesson, { uid: uid, classes: classes, group: to, askGroup: false });
+            }
             var now = classes.filter(function (c) { return c.live; });
             var at = code ? now.filter(function (c) { return c.code === code; })[0] : now.length === 1 && classes.length === 1 ? now[0] : null;
-            var levels = lesson.groups.length > 0, first = levels ? (lesson.firstGroup ? lesson.firstGroup() : lesson.groups[0][0]) : '';
+            var levels = !!lesson.sections || lesson.groups.length > 0, first = levels ? (lesson.firstGroup ? lesson.firstGroup() : lesson.groups[0][0]) : '';
             if (at || (classes.length === 1 && !levels)) return m.openBoard(lesson, { uid: uid, code: (at || classes[0]).code, group: '' });
             return m.setUpBoard(lesson, { uid: uid, classes: classes, group: first, askGroup: levels });
         });
     }
     async function find(ask) {
         var me = await window.AgPresent.teacher(await core());
+        classes = [];
         if (!me || !window.AG_CONFIG || !window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser, cfg.id)) return false;
         uid = me.uid;
         classes = await (await import('/js/live-board.js')).myLiveClasses(uid, cfg.id);
@@ -200,6 +215,13 @@
         holds: function () { return mode !== '' && mode !== 'solo'; },
         alone: function () { return mode === 'solo'; },
         // Case numbers are 1-based. The live record's words for it are The Dig's: 'mesa' is "on the last one".
+        // Start one lesson, or '' to pick it. ok() is asked last: false means they left while the classes were read.
+        start: async function (to, ok) {
+            mode = 'opening';
+            await find(false).catch(function (e) { console.warn('[lab-live] classes not read', e && (e.code || e)); });
+            if (ok && !ok()) { if (mode === 'opening') mode = ''; return; }
+            await teach('', to);
+        },
         at: function (n, last) { if (SEAT_AT) seat.pace(n > last ? 'done' : n === last ? 'mesa' : 'cases'); },
         voiceReady: function () { if (B && mode === 'board') drawVoice(); },
         init: function (c) {
@@ -209,8 +231,9 @@
                 if (!e.target.closest('[data-teach-live]')) return;
                 teach('').catch(function (x) { console.warn('[lab-live] live kit not loaded', x); });
             });
+            if (cfg.lazy && mode !== 'opening') return;
             find(mode === 'opening').catch(function (e) { console.warn('[lab-live] classes not read', e && (e.code || e)); return false; })
-                .then(function (opened) { if (!opened && mode === 'opening') { mode = ''; cfg.begin(); } });
+                .then(function (opened) { if (opened || mode !== 'opening') return undefined; if (cfg.local) return teach(''); mode = ''; cfg.begin(); return undefined; });
         },
     };
 })();

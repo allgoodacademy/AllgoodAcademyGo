@@ -34,6 +34,11 @@ test('something to tap first: a stop waits in film, round 0, and no vote is open
     r = L.moves.back(L.moves.own(r)); assert.deepEqual([r.phase, r.stopId, r.round], ['film', 'cut', 0], 'everyone back lands on the same step');
     r = L.moves.ask(r, 1, 1); assert.deepEqual([r.phase, r.round, r.done], ['vote', 1, 0]);
 });
+test('their turn (AA-282): no vote is open, everyone back lands on it, and it belongs to the vote after it', () => {
+    let r = L.moves.tryIt(L.moves.before(start(), 1)); assert.deepEqual([r.phase, r.stopId, r.round, L.isTry(r), L.isBefore(r)], ['film', 'cut', L.TRY, true, false]);
+    assert.equal(L.isTry(L.moves.film(start())), false, 'the intro is not their turn'); r = L.moves.back(L.moves.own(r)); assert.equal(L.isTry(r), true);
+    assert.match(L.trackOf(r, '').map((s) => `${s.label}${s.state === 'on' ? '*' : ''}`).join(' '), /Vote 2\*/); r = L.moves.ask(r, 1, 1); assert.deepEqual([r.phase, r.round], ['vote', 1]);
+});
 test('back from their own pace lands where the class was in the stop', () => {
     const v = L.moves.ask(start(), 0, 1), shown = L.moves.show(v, { no: 5 }, false);
     assert.equal(L.moves.back(L.moves.own(shown)).phase, 'bars');
@@ -183,7 +188,7 @@ test('the private view reads a pick once, as yes or no, writes nothing, and puts
     assert.doesNotMatch(read('public/js/live-board.js'), /nickname|displayName|classroom_members/, 'the board never reads a student\'s name');
 });
 test('every live lesson has its takeaway, and the board\'s end has no report', () => {
-    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
+    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'math-with-jodi': 'public/jsh/math-with-jodi/js/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
     assert.deepEqual(Object.keys(at).sort(), Object.keys(L.LIVE_LESSONS).sort()); for (const [id, p] of Object.entries(at)) assert.match(read(p), /takeaway:\s*\{\s*head:/, id);
 });
 test('Mission Control\'s switch: off on the live site, on for staging and a tester who asked', () => {

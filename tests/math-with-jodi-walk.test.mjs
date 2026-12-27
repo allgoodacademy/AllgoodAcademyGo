@@ -143,7 +143,7 @@ test('keyboard only: open, flag, close the box, answer, go on', { timeout: 24000
 });
 
 for (const [name, size] of [['phone', SIZES.phone], ['small', SIZES.small], ['200% zoom', { width: 683, height: 325 }]]) test(`axe on each kind of screen: ${name}`, { timeout: 240000 }, async () => {
-    const g = await guest(size), p = g.page, id = name.replace(/\W+/g, '-'); for (const [k, h] of Object.entries({ home: '', lesson: '#slope', 'part-1': '#factors-learn', board: '#factors-teach', choice: '#factors-practice', paper: '#factors-paper' })) { await go(p, h); await p.waitForTimeout(500); await clean(p, `${name}: ${k}`, { fits: name === 'small' }); await axe(p, `${name}: ${k}`); await shot(p, `${id}-${k}`); }
+    const g = await guest(size), p = g.page, id = name.replace(/\W+/g, '-'); for (const [k, h] of Object.entries({ home: '', lesson: '#slope', 'part-1': '#factors-learn', choice: '#factors-practice', paper: '#factors-paper' })) { await go(p, h); await p.waitForTimeout(500); await clean(p, `${name}: ${k}`, { fits: name === 'small' }); await axe(p, `${name}: ${k}`); await shot(p, `${id}-${k}`); }
     await go(p, '#fracstory-practice'); const P = player(p); await P.wrong(await P.cur()); await p.click('#ck'); await p.waitForTimeout(300); await axe(p, `${name}: a miss`); await shot(p, `${id}-miss`); assert.deepEqual(g.errors, []); await g.ctx.close();
 });
 

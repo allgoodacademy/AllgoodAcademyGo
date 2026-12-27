@@ -829,12 +829,16 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
 
 // --- A simulation that is not out yet (AA-255): `hidden` is the one switch. While it is on, the page is noindex and nothing public
 // names it; turning it off fails here until the page, the sitemap and the for-teachers page say it is out.
+// LIVE_PENDING: out for students already, with its Teach it live waiting for the live check (docs/live-kit.md, The switch). Take a
+// lesson out of here in the change that turns its switch on; this fails until you do.
+const LIVE_PENDING = ['math-with-jodi'];
 for (const m of REGISTRY.filter((x) => x.type === 'sim' && !x.retired)) {
   const off = m.hidden === true, noindex = /<meta name="robots" content="noindex/.test(read(`public${m.url}index.html`)), listed = read('public/sitemap.xml').includes(`${m.url}<`), linked = ['index.html', 'hub-data.js', 'standards/index.html'].some((f) => new RegExp(`["'/]${m.id}["'/]`).test(read(`public/for-teachers/${f}`)));
   if (off && (!noindex || listed || linked)) fail(`registry '${m.id}': hidden, so its page must be noindex and in neither sitemap.xml nor /for-teachers/`);
   if (!off && noindex) fail(`registry '${m.id}': not hidden, so its page must lose <meta name="robots" content="noindex">`);
   if (!off && m.simulationId === 'talking-through-conflict' && (!listed || !linked)) fail(`registry '${m.id}': out, so run \`npm run build:how-i-build\` for the sitemap and \`npm run build:for-teachers\` for its row on /for-teachers/standards/`);
-  if (m.classFormat === 'live' && new RegExp(`'${m.id}': ${off}[,\\s}]`).test((/PRODUCTION_TEACH_LIVE = (\{[^}]*\})/.exec(read('public/js/site-config.js')) || [])[1] || '')) fail(`public/js/site-config.js: PRODUCTION_TEACH_LIVE['${m.id}'] must be ${!off} while its registry row is ${off ? 'hidden' : 'not hidden'}`);
+  const liveOff = off || LIVE_PENDING.includes(m.id);
+  if (m.classFormat === 'live' && new RegExp(`'${m.id}': ${liveOff}[,\\s}]`).test((/PRODUCTION_TEACH_LIVE = (\{[^}]*\})/.exec(read('public/js/site-config.js')) || [])[1] || '')) fail(`public/js/site-config.js: PRODUCTION_TEACH_LIVE['${m.id}'] must be ${!liveOff} while its registry row is ${off ? 'hidden' : 'not hidden'}${liveOff && !off ? ' and it is in LIVE_PENDING (take it out when the switch goes on)' : ''}`);
 }
 
 // --- A lesson played by level (AA-220): the registry's `levels` are the links a teacher copies (?level=<slug>) and the
@@ -1349,10 +1353,25 @@ const STANDARD_CODE = [
   for (const m of reg.modules) {
     const where = `modules-registry.json "${m.id}"`;
     if (!['solo', 'present', 'live'].includes(m.classFormat)) { fail(`${where}: needs a \`classFormat\`: 'solo', 'present' or 'live' (how a class uses it today)`); continue; }
-    if (m.classFormat !== 'live') { if (m.liveStops !== undefined) fail(`${where}: has \`liveStops\` but its classFormat is '${m.classFormat}'. Only a 'live' lesson lists them`); continue; }
-    if (!Array.isArray(m.liveStops) || !m.liveStops.length || m.liveStops.length > 12) { fail(`${where}: classFormat 'live' needs \`liveStops\`, 1 to 12 stops the class votes on (docs/live-kit.md)`); continue; }
+    if (m.classFormat !== 'live') { if (m.liveStops !== undefined || m.liveStopsFrom !== undefined) fail(`${where}: has \`liveStops\` but its classFormat is '${m.classFormat}'. Only a 'live' lesson lists them`); continue; }
+    // A series (AA-282): too many stops for a row, so `liveStopsFrom` names a generated file, { lessons: [{ id, name, stops }] }.
+    // Each lesson is one class, held to the same rules; its id is the live record's `group`.
+    const series = [];
+    if (m.liveStopsFrom !== undefined) {
+      let file = null;
+      if (m.liveStops !== undefined) fail(`${where}: has both \`liveStops\` and \`liveStopsFrom\`. Keep one`);
+      try { file = /^\/data\/[a-z0-9-]+\.json$/.test(m.liveStopsFrom) ? JSON.parse(read(`public${m.liveStopsFrom}`)) : null; } catch (e) { file = null; }
+      if (!file || !Array.isArray(file.lessons) || !file.lessons.length) { fail(`${where}: \`liveStopsFrom\` "${m.liveStopsFrom}" is not a file in public/data with its \`lessons\``); continue; }
+      const ids = new Set();
+      file.lessons.forEach((l) => {
+        if (!/^[a-z0-9-]{1,20}$/.test(l.id || '') || ids.has(l.id) || !String(l.name || '').trim()) fail(`${where}: ${m.liveStopsFrom} "${l.id}" needs its own short \`id\` and a \`name\``);
+        ids.add(l.id); series.push([`${where}: ${m.liveStopsFrom} "${l.id}"`, l.stops]);
+      });
+    } else series.push([where, m.liveStops]);
     const seen = new Set();
-    m.liveStops.forEach((s, k) => {
+    for (const [where, stops] of series) {
+    if (!Array.isArray(stops) || !stops.length || stops.length > 12) { fail(`${where}: classFormat 'live' needs \`liveStops\`, 1 to 12 stops the class votes on (docs/live-kit.md)`); continue; }
+    stops.forEach((s, k) => {
       const at = `${where}: liveStops[${k}]`;
       if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(s.id) || seen.has(s.id)) fail(`${at} needs its own \`id\` (lowercase letters, numbers and hyphens)`);
       else seen.add(s.id);
@@ -1363,6 +1382,7 @@ const STANDARD_CODE = [
       else if (!s.choices.includes(s.answer)) fail(`${at}: its \`answer\` "${s.answer}" is not one of its choices`);
       if (!s || !(s.skill === null || catalog.has(s.skill))) fail(`${at} needs a \`skill\`: an id from skills.json, or null when the lesson has none`);
     });
+    }
   }
 }
 

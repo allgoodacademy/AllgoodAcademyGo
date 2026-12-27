@@ -10,11 +10,13 @@
 | `math.css` | The page's look. Play screens are `calc(100dvh - var(--site-h))` tall; the last rules tighten the fullest questions on short laptop windows. |
 | `js/map.js` … `js/all.js` | The lessons (`MODS`, `LEVELS`), the question makers (`G`) and the drawings (`V`). Plain scripts that share one scope; `scripts/lib/math-with-jodi.js` runs them in Node. |
 | `js/app.js` | The screens. Its header lists what it calls on `window.MathSite` and what it gives back as `window.MathJodi`. |
+| `js/live.js` | Teach it live: what the shared live kit needs from these lessons (AA-282, below). |
 | `js/site.js` | Everything about the site around the lessons: events, saved progress, the flag, the switches, and Jodi's voice in Level 1 ([math-with-jodi-audio.md](math-with-jodi-audio.md)). |
 
 ## Addresses
 
-- `#<lesson>`, then `-learn`, `-teach` (the board), `-practice` or `-paper`.
+- `#<lesson>`, then `-learn`, `-teach` (starts that lesson live), `-practice` or `-paper`.
+- `#teach` picks a level, then a lesson, to teach live. `#teach=<class code>` is a board to come back to, `#live=<class code>` a student's seat.
 - `?level=<slug>` opens the page at one level (the slugs are the registry row's `levels`).
 - `#q=<skill>~<version 1 to 3>~<seed>` opens one exact question; `#q=<lesson>:<part>` opens one part of a lesson. A page opened this way sends nothing and saves nothing until it is closed.
 
@@ -33,6 +35,23 @@ The saved record is read once. A failed read never overwrites it. Two students o
 It is the first card in the **Jodi's Schoolhouse** row, the home for core subjects. The registry row says `shelf: "schoolhouse"` and `subject: "Math"`. The card's level topics ("Fractions") are the page's own `LEVELS[].sub`, written to `public/data/math-with-jodi.json` as `topic` by `npm run build:math-lessons`; nothing else holds a copy. A student's count per level comes from the saved record's `done`.
 
 **A second subject:** a registry row and a `simulations.json` row with `shelf: "schoolhouse"`, a `subject`, `levels` and `levelsCount: "lessons"`; its own `public/data/<id>.json` with `levels: [{ n, name, topic, grades }]` and `lessons: [{ id, name, topic, level }]`; its id in `CORE_SUBJECTS` (`public/dashboard/index.html`). `npm run check:modules` says what is missing.
+
+## Teach it live (AA-282, MJ5)
+
+One adapter, `js/live.js`, for all 73 lessons on the site's own kit ([live-kit.md](live-kit.md)). It replaced a board that was this page's own. The kit's `group` is the lesson's id, so one live record says which lesson the class is in.
+
+| Part of the lesson | In a class |
+|---|---|
+| the first `ask` | Vote 1, with a talk and a second vote when the room splits |
+| `show`, then `words` | On the board, one tap at a time. Students see "Eyes on the board" |
+| `do` | Each student tries it on their own screen (the kit's "their turn"). Nothing is sent or kept |
+| the second `ask` | Vote 2, the same way |
+| Practice | Each student alone. It saves as their own work, as always |
+
+- **The words of the votes** are carried by `npm run build:math-lessons` into `public/data/math-with-jodi-live.json`, with each lesson's `teach.ask` and `teach.watch`. The registry row's `liveStopsFrom` names that file. The class report and Live now read it; the teacher's notes show only there and on the paper key.
+- **Choices already called A or B** ("Mix A") get the marks 1 to 4, so nobody has to vote B for A.
+- **No class, or signed out:** the same board, kept in the page. Raised hands only, nothing written, no report.
+- **A lesson switched off** can't be started, and isn't in the list.
 
 ## Names: the topic first (AA-281, MJ4)
 
@@ -53,13 +72,13 @@ A teacher's **Link to a level or one lesson** is `levelLinks()` in `public/dashb
 
 1. `npm run test:math-with-jodi-math`: three separate solvers re-work the questions and every calculation written in words (about 80 seconds).
 2. `npm run check:kid-safe`.
-3. `npm run build:math-lessons` if a name, a topic, a level's grades, a skill or the number of parts changed.
-4. `npm run test:math-with-jodi-sweep`: every lesson and practice set, right and wrong, at three sizes. `MJ_SIZE` and `MJ_PART` split it.
-5. `npm run test:math-with-jodi-walk`: against the emulators.
+3. `npm run build:math-lessons` if a name, a topic, a level's grades, a skill, an `ask` question, a teacher note or the number of parts changed.
+4. `npm run test:math-with-jodi-sweep`: every lesson and practice set, right and wrong, at three sizes, and every lesson on the live board with raised hands. `MJ_SIZE` and `MJ_PART` split it.
+5. `npm run test:math-with-jodi-walk`, `npm run test:math-with-jodi-live` and `npm run test:math-with-jodi-live-every` (all 73, a teacher and two students): against the emulators.
 6. In Level 1, if you changed what Jodi says before a question: its clip has to be made again ([math-with-jodi-audio.md](math-with-jodi-audio.md)). `npm run test:math-with-jodi-voice` checks the buttons.
 
 A question is rebuilt from its seed by the code of the day. If a question maker changes, an old report's link may open a different question.
 
 ## Not built yet
 
-Assigning one lesson from Mission Control, class results by skill, the 219 skills in `skills.json`, live voting on devices, Jodi's voice in Levels 2 to 10, and a level picker by grade.
+Assigning one lesson from Mission Control, class results by skill, the 219 skills in `skills.json`, Jodi's voice in Levels 2 to 10, and a level picker by grade.

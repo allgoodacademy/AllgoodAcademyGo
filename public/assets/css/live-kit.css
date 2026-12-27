@@ -42,8 +42,8 @@ html.lk-live .pfoot{flex-wrap:wrap}
 .lk-big li{position:relative;border:2px solid var(--color-cream-border);border-radius:12px;padding:.42rem .65rem;display:flex;gap:.65rem;align-items:center;line-height:1.28;overflow:hidden;background:var(--color-surface)}
 .lk-big li>*{position:relative}
 .lk-big u{position:absolute;inset:0 auto 0 0;background:var(--color-teal-wash);width:0;transition:width .9s cubic-bezier(.3,0,.2,1);text-decoration:none}
-.lk-big i,.lk-opts i{flex:none;font-style:normal;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700;display:grid;place-items:center}
-.lk-big u+i{background:var(--color-surface)}
+.lk-big li>i,.lk-opts button>i{flex:none;font-style:normal;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700;display:grid;place-items:center}
+.lk-big li>u+i{background:var(--color-surface)}
 .lk-big strong{margin-left:auto;flex:none;font-size:1.25rem;font-family:var(--font-display);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .lk-big strong small{font:600 .9rem var(--font-ui);color:var(--color-ink-soft)}
 .lk-hands{margin-top:.6rem}
@@ -98,8 +98,8 @@ html.lk-seated .ab-bar.ab-bar,html.lk-seated .simbar,html.lk-seated #stage{displ
 .lk-opts button{font:inherit;color:inherit;cursor:pointer;display:flex;gap:11px;align-items:center;text-align:left;border:2px solid var(--color-cream-border);background:var(--color-surface);border-radius:14px;padding:10px 12px;min-height:58px;line-height:1.3}
 .lk-opts button:hover{border-color:var(--color-teal)}
 .lk-opts button[aria-pressed=true]{border-color:var(--color-teal-deep);box-shadow:inset 0 0 0 1px var(--color-teal-deep);background:var(--color-teal-wash);font-weight:600}
-.lk-opts i{width:32px;height:32px}
-.lk-opts button[aria-pressed=true] i{background:var(--color-teal-deep);color:var(--color-surface)}
+.lk-opts button>i{width:32px;height:32px}
+.lk-opts button[aria-pressed=true]>i{background:var(--color-teal-deep);color:var(--color-surface)}
 .lk-note{font-size:15px;color:var(--color-ink-soft)}
 .lk-you{background:var(--color-surface);border:1px solid var(--color-cream-border);border-radius:14px;padding:11px 13px}
 .lk-you small{display:block;font-size:14px;font-weight:700;color:var(--color-ink-soft)}
@@ -154,13 +154,13 @@ html.lk-mc .panel .lk-ghost{background:transparent;border-color:#7B8A90}
 /* Present mode sizes the board's words by the window: a little smaller here, so a question and all its choices fit a 1366x768 laptop */
 html.lk-mc.lk-live.present{font-size:clamp(16px,min(1.3vw,2.2vh),24px)}
 html.lk-mc .lk-big li{border-color:var(--mc-line)}
-html.lk-mc .lk-big i{background:var(--color-ink);color:#fff}
+html.lk-mc .lk-big li>i{background:var(--color-ink);color:#fff}
 html.lk-mc .lk-big u{background:var(--mc-wash)}
 html.lk-mc .mc-answers{margin:.3rem 0 .7rem}
 html.lk-mc .mc-answers li{padding-top:.28rem;padding-bottom:.28rem}
 html.lk-mc .mc-answers li.no{opacity:.74}
 html.lk-mc .mc-answers li.yes{border-color:var(--color-teal-deep);background:var(--color-teal-wash)}
-html.lk-mc .mc-answers li.yes i{background:var(--color-teal-deep)}
+html.lk-mc .mc-answers li.yes>i{background:var(--color-teal-deep)}
 html.lk-mc .mc-answers strong{font:700 .95rem var(--font-ui)}
 html.lk-mc .lk-pbar{background:var(--mc-line)}
 
@@ -215,4 +215,16 @@ html.lk-mc .lk-clock{margin-left:auto!important;margin-right:auto!important}
   html.lk-mc[data-mode="film"] .scenebox{height:42vh}
   html.lk-mc .panel>.pfoot{border-radius:0}
   html.lk-sky .panel>.pfoot{background:var(--mc-night)}
+}
+
+/* ---- a lesson with a picture in each question, a step of their own, and many levels to pick from (AA-282) ---- */
+.lk-cta[hidden]{display:none}
+.lk-sec{font:inherit;font-weight:700;width:100%;max-width:34rem;min-height:3rem;border:2px solid var(--color-ink-soft);border-radius:12px;padding:.4rem .75rem;background:var(--color-surface);color:var(--color-ink)}
+label.lk-q{display:block}
+.lk-cols .lk-pick{grid-template-columns:repeat(auto-fit,minmax(17rem,1fr))}
+.lk-cols .lk-pick input{flex:none;width:1.5rem;height:1.5rem}
+.lk-side{display:contents}
+@media(min-width:760px){
+  #lk-scr.lk-pair{max-width:64rem;display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;align-content:safe center}
+  #lk-scr.lk-pair .lk-side{display:flex;flex-direction:column;gap:12px;min-width:0;justify-content:center}
 }

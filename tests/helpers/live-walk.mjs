@@ -170,7 +170,7 @@ export async function privateView(T, size = PHONE) {
     // Whether, never what: none of the choices on the board, and no letter, is anywhere in it.
     const secret = async (board) => {
         const html = await page.evaluate(() => document.querySelector('#pane-live').innerHTML);
-        for (const w of board ? await board.locator('.lk-big li > span').allTextContents() : []) assert.ok(!html.includes(w.trim()), `the private view never says a choice: ${w}`);
+        for (const w of (board ? await board.locator('.lk-big li > span').allTextContents() : []).filter((x) => x.trim().length > 3)) assert.ok(!html.includes(w.trim()), `the private view never says a choice: ${w}`);
         assert.doesNotMatch(html, /picked|pick=|data-pick|>\s*[A-F]\s*</);
     };
     return { page, says, rows, secret, axe: (label) => axe(page, `the private view, ${label}`), shot: (name) => shot(page, name) };

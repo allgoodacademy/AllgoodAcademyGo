@@ -18,7 +18,9 @@ const H = (() => {
   const sgn = (x, first) => first ? n(x) : x < 0 ? ` − ${n(-x)}` : ` + ${n(x)}`;
   /* ax + b, written the way a person would */
   const lin = (a, b, v = 'x') => a === 0 ? n(b) : (a === 1 ? v : a === -1 ? '−' + v : n(a) + v) + (b ? sgn(b) : '');
-  return { R, n, fx, pn, e, M, num, frc, chs, K, sgn, lin, two, near };
+  /* a line with its fractions and powers as plain characters, for a report, a label or a screen reader: {1 3/4} is 1 3/4, 10<sup>−2</sup> is 10⁻² */
+  const UP = { '−': '⁻', '-': '⁻', '+': '⁺' }, plain = s => String(s == null ? '' : s).replace(/<sup>(.*?)<\/sup>/g, (x, t) => /^[\d−+-]+$/.test(t) ? [...t].map(c => UP[c] || '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('') : `^${t}`).replace(/<[^>]+>/g, '').replace(/[{}]/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+  return { plain, R, n, fx, pn, e, M, num, frc, chs, K, sgn, lin, two, near };
 })();
 /* lessons. Q = guess, S = worked example, D = hands on */
 const Q = (say, q, vis, o, after, avis) => ({ k: 'ask', say, q, vis, opts: o, after, avis }), S_ = (title, ...steps) => ({ k: 'show', title, steps }), D = (q, input, ans, hint, done, ex) => ({ k: 'do', q, input: typeof input === 'string' ? { kind: input } : input, ans, hint, done, ...ex });

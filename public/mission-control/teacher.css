@@ -496,3 +496,5 @@ html.ag-showcase .mcx .lv .btn.ghost{background:#fff;color:var(--color-ink);bord
 .mcx .sk-grid td.na{color:var(--faint);font-weight:400}
 .mcx .sk-grid .hl{background:var(--gold-wash)}
 @media (max-width:640px){.mcx .sk-row{grid-template-columns:minmax(0,1fr)}}
+.mcx .lv-notes{border-left:4px solid var(--color-teal-deep);padding:2px 0 2px 14px;margin:12px 0}
+.mcx .lv-notes h4{margin:0}.mcx .lv-notes p{margin:4px 0 0}

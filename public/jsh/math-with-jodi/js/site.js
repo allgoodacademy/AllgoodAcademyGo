@@ -25,6 +25,7 @@
   const isCheck = () => location.hash.startsWith('#q='), SILENT = isCheck();   /* the whole page load, however they move around after */
 
   /* ---------- sending ---------- */
+  let switchesRead; const switches = new Promise(r => { switchesRead = r; });
   let open = false; const waiting = [];
   const send = (kind, name, meta) => { if (SILENT || isCheck()) return; const e = { kind, name, meta }; open ? dispatch(e) : waiting.push(e); };
   const dispatch = e => { const T = window.Telemetry; try { e.kind === 'track' ? T.track(e.name, e.meta) : e.kind === 'step' ? T.step(e.meta) : T.complete({}); } catch (err) { /* never stops a lesson */ } };
@@ -125,10 +126,13 @@
     quiet, openLevel: Object.hasOwn(SLUG, slug) ? SLUG[slug] : null,
     start: (id, kind) => { const m = LESSON.get(id); if (!m || !KINDS.includes(kind)) return; send('step', '', 1); track('sim_start', { level: m.lv, item: id, mode: kind }); },
     tried: r => { if (r && SKILL.has(r.item)) track('sim_check', { item: r.item, level: r.level, seed: r.seed, match: r.ok ? 1 : 0, firstTry: true }); },
-    done: (id, kind) => { const m = LESSON.get(id); if (!m || !KINDS.includes(kind)) return; track('sim_finish', { level: m.lv, item: id, mode: kind }); if (kind === 'practice') { send('step', '', 2); if (!quiet()) send('complete');   /* complete also marks the finish on an account: never a teacher's */
+    done: (id, kind) => { if (kind === 'practice' && window.LabLive && window.LabLive.alone()) window.LabLive.at(3, 2); const m = LESSON.get(id); if (!m || !KINDS.includes(kind)) return; track('sim_finish', { level: m.lv, item: id, mode: kind }); if (kind === 'practice') { send('step', '', 2); if (!quiet()) send('complete');   /* complete also marks the finish on an account: never a teacher's */
       setTimeout(noteAsked, 6000); } if (kind !== 'teach') { P.dirty = true; push(); } },
     report: r => { const x = clean(r); if (x && !SILENT && !isCheck() && mayReport()) track('sim_report', x); },
     line, hush,
+    /* which lessons are off, before one is taught live. No answer in 5 seconds: every lesson is on, as above */
+    switches: () => Promise.race([switches, new Promise(r => setTimeout(r, 5000))]),
+    going: n => { if (window.LabLive && window.LabLive.alone()) window.LabLive.at(n >= 5 ? 2 : 1, 2); },
     saved: () => { if (!quiet()) P.dirty = true; },
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { noteAsked(); push(); } });
@@ -136,7 +140,7 @@
   (function up(n) {
     if (window.Telemetry && window.AuthCore && window.MathJodi) {
       if (!SILENT) { try { window.Telemetry.init({ module: 'math-with-jodi', gameName: 'Math with Jodi', stepsTotal: 2, stream: 'math' }); } catch (e) { /* the lessons play on */ } open = true; waiting.splice(0).forEach(dispatch); }
-      import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js').then(fs => { lessonsOff(fs); if (!SILENT) attach(fs); }, () => { /* no connection: the lessons play on */ }); return;
+      import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js').then(fs => { lessonsOff(fs).then(switchesRead); if (!SILENT) attach(fs); }, () => switchesRead() /* no connection: the lessons play on */); return;
     }
     if (n < 300) setTimeout(() => up(n + 1), 50);
   })(0);

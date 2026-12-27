@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { build } from '../scripts/build-math-lessons.mjs';
+import { build, buildLive } from '../scripts/build-math-lessons.mjs';
 import * as MQ from '../public/insider/math.js';
 
-const { G, MODS, LEVELS } = createRequire(import.meta.url)('../scripts/lib/math-with-jodi.js');
+const { G, H, MODS, LEVELS } = createRequire(import.meta.url)('../scripts/lib/math-with-jodi.js');
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), json = (p) => JSON.parse(read(p));
 const cat = MQ.catalogue(json('public/data/math-with-jodi.json'));
 
@@ -30,6 +30,14 @@ test('a teacher can tell what is taught: every level and lesson has its topic, a
     assert.deepEqual(MQ.switches(null, cat).map((l) => l.name), LEVELS.map((l) => l.sub), 'Insider too');
     const farm = LEVELS.map((l) => l.name);
     for (const p of ['public/data/modules-registry.json', 'functions/shared/modules-registry.json', 'public/data/search-index.json', 'public/data/simulations.json', 'public/help/help-data.js', 'docs/playbook/math-with-jodi.md', 'public/for-teachers/standards/index.html']) for (const f of farm) assert.ok(!read(p).includes(f), `${p} says "${f}"`);
+});
+// AA-282: a lesson is one live class, always in the same five parts, and the report reads the questions from a generated file.
+test('Teach it live: every lesson has its two votes, one right answer each, in plain characters for the report', () => {
+    const src = read('public/data/math-with-jodi-live.json'), row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi'); assert.equal(src, buildLive(), 'stale: npm run build:math-lessons'); assert.deepEqual([row.classFormat, row.liveStopsFrom], ['live', '/data/math-with-jodi-live.json']);
+    for (const m of MODS) { assert.deepEqual(m.beats.map((b) => b.k), ['ask', 'show', 'words', 'do', 'ask'], m.id); for (const b of m.beats.filter((x) => x.k === 'ask')) assert.deepEqual([b.opts.length === 3 || b.opts.length === 4, b.opts.filter((o) => o[1]).length], [true, 1], m.id); assert.ok(m.id.length <= 18, 'a live record holds the lesson and the stop'); }
+    const lessons = JSON.parse(src).lessons; assert.equal(lessons.flatMap((l) => l.stops).length, 146); assert.doesNotMatch(lessons.flatMap((l) => [l.name, l.topic, l.ask, l.watch, ...l.stops.map((s) => s.title)]).join('\n'), /[{}]|<\/?[a-z]|&[a-z]+;|\^/, 'no markup reaches a report');
+    assert.equal(H.plain('{1 3/4} of 10<sup>−2</sup> &lt; x<sup>2</sup>'), '1 3/4 of 10⁻² < x²');
+    assert.doesNotMatch(read('public/jsh/math-with-jodi/js/live.js'), /teach\.(ask|watch)/, 'her notes are never on the board');
 });
 test('public words: math practice by skill, and no claim we cannot back', () => {
     const row = json('public/data/modules-registry.json').modules.find((m) => m.id === 'math-with-jodi'), sim = json('public/data/simulations.json').simulations.find((m) => m.id === 'math-with-jodi');
