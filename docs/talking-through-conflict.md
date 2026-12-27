@@ -1,36 +1,14 @@
 # Talking Through Conflict (AA-255)
 
-`/simulations/talking-through-conflict/`: five short conversations with a friend, a classmate or a groupmate. A student picks a line, sees what comes back, looks back at what they said, tries a different line, and meets the same skill once more in a new scene. Built from the approved v2.1. **Built and hidden (TC1, 2026-12-27). TC2 adds the teacher page and the paper partner cards, then opens it.**
+`/simulations/talking-through-conflict/`: five short conversations with a friend, a classmate or a groupmate. A student picks a line, sees what comes back, looks back at what they said, tries a different line, and meets the same skill once more in a new scene. Built from the approved v2.1. **Built and tested 2026-12-27 (TC1). Out for everyone the same day (TC2, AA-266), with its free lesson plan.**
 
-## The switch, and how TC2 opens it
+## Where it is
 
-The switch is `"hidden": true` on the lesson's row in `public/data/modules-registry.json`, the one the registry already had for Pattern Lab. While it is there, the lesson is on no page: no tile, hub card, search result, sitemap line or Assign row. The page itself has `noindex` and opens for anyone who has the address, like every lesson.
+- **Students and visitors:** the Simulations page, search, the sitemap, and Home once a teacher assigns it.
+- **Teachers:** **Teach it live** for every teacher with a class (`PRODUCTION_TEACH_LIVE`), Assign, a link to one level, and the Help article `talking-through-conflict`.
+- **The lesson plan:** `public/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf` (11 pages, free). `pdfUrl` in `plan-config.js` puts it on the lesson's page in the dashboard; its row in `hub-data.js` puts it in For teachers. The signed-out For teachers page links it, and so does its playbook, `/for-teachers/talking-through-conflict/` (`content/playbooks/`). Page 3 names **Teach it live**, **Let them finish on their own**, **End class**, **Present mode** and **Assign…**: renaming one of those buttons means a new PDF. The QR code on page 1 opens the lesson.
 
-**Who sees it anyway:** an admin or a UAT-TEST teacher who opens the dashboard with `?live=preview` (`AG_CONFIG.previewFor` in `public/js/site-config.js`). They can open it from the dashboard, assign it, copy a link to one level, press **Teach it live** and read its reports. A student in that teacher's class finds it on Home, because it was assigned.
-
-To open it:
-
-1. Delete `hidden`, `hiddenSince` and `hiddenReason` from the registry row.
-2. Run `node scripts/check-modules.js`. It names each thing that must now agree, and fails until it does: take `noindex` off the page, set `'talking-through-conflict': true` in `PRODUCTION_TEACH_LIVE`, and run `npm run build:how-i-build` for the sitemap and `npm run build:for-teachers` for its row on `/for-teachers/standards/`. Its teacher page is a row in `public/for-teachers/hub-data.js` and a playbook in `content/playbooks/`.
-3. Run `npm run build:search-index` and `node scripts/sync-functions-shared.js`.
-4. Add the Help article below to `public/help/help-data.js`, name the lesson in the Help article `teach-live`, and set `help: talking-through-conflict` in `docs/playbook/talking-through-conflict.md`. They wait because everything in the Help Center is public.
-
-### The Help article, ready to paste
-
-```js
-{
-    id: 'talking-through-conflict', who: 'teacher', group: 'Your class', read: '30-second read',
-    title: 'Teach Talking Through Conflict',
-    steps: [
-        'Open **Talking Through Conflict** and press **Assign…**. It has five levels, about 5 minutes each (our estimate). Students can play them in any order.',
-        'To send the class to one level, open **Link to one level** and press **Copy link**.',
-        'To run it with the class, press **Teach it live** and pick a level. Everyone votes on what they\'d say first, then the board plays the conversation on. No line is marked right or wrong.',
-        'To see results, open **Class**, then **Reports**, then **Simulations**. You see which levels each student played and what they got right on the first try.',
-    ],
-    tip: 'no devices? Press **Count hands** in the live lesson, or use **Present**.',
-    words: 'conflict resolution friends group project feedback argue sel speak up middle school high school talk',
-},
-```
+**To hide it again:** put `hidden`, `hiddenSince` and `hiddenReason` on its registry row and run `node scripts/check-modules.js`, which names each thing that must agree (`noindex`, the live switch, the sitemap, For teachers). Hidden, only an admin or a UAT-TEST teacher who opens the dashboard with `?live=preview` sees it (`AG_CONFIG.previewFor` in `public/js/site-config.js`).
 
 ## Sources, opened 2026-12-27
 

@@ -34,7 +34,7 @@ test('each tab opens the matching dashboard tab; Class is a teacher\'s only, For
 });
 
 test('only the pages of AA-261 carry it, and it keeps the visit-source script', () => {
-    assert.deepEqual(appPages.map((p) => p.file).sort(), ['public/for-teachers/index.html', 'public/for-teachers/standards/index.html', 'public/for-teachers/what-did-you-just-tell-it/index.html']);
+    assert.deepEqual(appPages.map((p) => p.file).sort(), ['public/for-teachers/index.html', 'public/for-teachers/standards/index.html', 'public/for-teachers/talking-through-conflict/index.html', 'public/for-teachers/what-did-you-just-tell-it/index.html']);
     for (const p of appPages) {
         const bar = barOf(read(p.file));
         assert.match(bar, /ag_src/, p.file);

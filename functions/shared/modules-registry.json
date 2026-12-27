@@ -1973,10 +1973,7 @@
     {
       "id": "talking-through-conflict",
       "name": "Talking Through Conflict",
-      "shareCopy": {"what": "you'll talk through a problem with a classmate, one line at a time.", "lookFor": "what each line gets back, and where you'd say something different.", "shareQuestion": "Which line did you change, and what happened?", "reviewedFor": "sha256:e5a143484fe3"},
-      "hidden": true,
-      "hiddenSince": "2026-12-27",
-      "hiddenReason": "Built and tested, waiting for its teacher page and paper version (AA-255 TC2). docs/talking-through-conflict.md says how to turn it on.",
+      "shareCopy": {"what": "you'll talk through a problem with a classmate, one line at a time.", "lookFor": "what each line gets back, and where you'd say something different.", "shareQuestion": "Which line did you change, and what happened?", "reviewedFor": "sha256:e27c3f19d285"},
       "type": "sim",
       "classFormat": "live",
       "levels": [

@@ -2,20 +2,20 @@
 id: talking-through-conflict
 title: "Talking Through Conflict: levels, votes and what counts"
 type: how
-summary: What a teacher sees for each student, why no line is marked right or wrong, and who can open it before it's out.
+summary: What a teacher sees for each student, why no line is marked right or wrong, and where the lesson plan is.
 verified: 2026-12-27
-help:
+help: talking-through-conflict
 draft: false
 public: false
 ---
 
 ## In plain English
 
-Talking Through Conflict is five short conversations. A student picks what to say, sees what comes back, then looks back at each line and tries a different one. It's built but not out yet: only an admin or a UAT-TEST teacher can find it.
+Talking Through Conflict is five short conversations. A student picks what to say, sees what comes back, then looks back at each line and tries a different one. It's out for everyone, and its lesson plan is free.
 
 ## Steps
 
-- To open it early, sign in as an admin or a UAT-TEST teacher and add `?live=preview` to the dashboard's address.
+- The free lesson plan (PDF) has partner cards, a worksheet and a paper version. It's on **For teachers** (/for-teachers/), on its playbook (/for-teachers/talking-through-conflict/) and on the lesson's page in the dashboard.
 - One level played to its end finishes the lesson. The report shows which levels each student played.
 - The conversations never count toward a skill. The questions around them do, on the first try. Speak Up or Let It Go has no right answer, so it counts toward no skill.
 - **Teach it live** asks which level first. The class votes on an opening line. No line is marked, and the report shows how many picked each one.
@@ -28,4 +28,4 @@ There isn't a right line in these conversations, so the board doesn't mark one. 
 
 ## What's actually happening
 
-`docs/talking-through-conflict.md` has the switch, what TC2 does to open the lesson, and what counts. The page saves `module_progress/talking-through-conflict` (docs/data-dictionary.md). The report reads it with `levelsOf()` in `public/mission-control/derive.js`.
+`docs/talking-through-conflict.md` has where the lesson is, how to hide it again, and what counts. The page saves `module_progress/talking-through-conflict` (docs/data-dictionary.md). The report reads it with `levelsOf()` in `public/mission-control/derive.js`.

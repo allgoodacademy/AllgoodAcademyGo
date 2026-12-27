@@ -1,5 +1,5 @@
 # Talking Through Conflict (TC1, AA-255): every conversation on every screen size, by keyboard and at 200% zoom; saved levels, a teacher's
-# report, and nothing public pointing at it while it's hidden; one class live, with a vote that has no right answer.
+# report, and a visitor finding it; one class live, with a vote that has no right answer.
 # Headless Chromium; the walk and the live class run against the LOCAL auth + Firestore emulators.
 name: Talking Through Conflict walk
 
