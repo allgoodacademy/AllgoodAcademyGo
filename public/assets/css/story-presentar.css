@@ -39,6 +39,7 @@ body.presentar .say{font-size:var(--pm-s)}
 .pm-msg{font-size:15px;color:#FFCF6B}
 .pm-bar :focus-visible,.pm-vote :focus-visible,.pm-recap :focus-visible{outline:3px solid #FFCF6B;outline-offset:2px}
 .pm-teacher{margin:14px auto 0;max-width:640px;font-size:var(--pm-s);color:#f3e6d4;background:rgba(11,16,36,.7);border-radius:12px;padding:10px 14px}
+#intro .pm-teacher{color:#f3e6d4}   /* beats each story's own intro text colour, which was dark on dark here */
 
 /* The class vote, in the Puerta where "Cuenten las manos" lives. Bronze panel; green only
    for the right answer, and never colour alone. */

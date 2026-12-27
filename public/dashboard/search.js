@@ -173,7 +173,7 @@ function thumb(doc) {
 function lessonRow(h, rank, assigned) {
     const d = h.doc;
     const a = assigned.get(d.id);
-    const tags = [`<span class="sc-srch-tag">${esc([d.kind, d.minutes].filter(Boolean).join(' · '))}</span>`];
+    const tags = [`<span class="sc-srch-tag">${esc([d.kind, String(d.minutes || '').replace(' (our estimate)', '')].filter(Boolean).join(' · '))}</span>`];
     if (a) tags.push(`<span class="sc-srch-tag on">${esc(a.due ? dueLabel(a.due) : a.extra ? 'Just for you' : 'Assigned')}</span>`);
     const line = d.cando || d.blurb || d.packName;
     const es = d.type === 'story' || d.type === 'estampa' || /^(es|la|el)-/.test(d.id) ? ' lang="es"' : '';
@@ -233,8 +233,8 @@ function setList(inner, foot, said) {
 }
 function say(t) { if (live.textContent !== t) { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); } }
 const footKeys = '<span class="sc-srch-keys"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span>';
-function foot() {
-    return `${footKeys}${teacher() ? '' : '<span>What you type stays on this device.</span>'}`;
+function foot(lessons) {
+    return `${footKeys}${lessons ? '<span>Times are our estimates.</span>' : ''}${teacher() ? '' : '<span>What you type stays on this device.</span>'}`;
 }
 
 // The suggestions: the person's stage, from what the dashboard already has.
@@ -297,7 +297,7 @@ function drawResults(q) {
     let rank = 0;
     const total = groups.reduce((s, g) => s + g.list.length, 0);
     setList({ title: 'Search results', body: () => groups.map((g, gi) => `<div role="group" aria-labelledby="sc-srch-g${gi}"><div class="sc-srch-gh" role="presentation" id="sc-srch-g${gi}">${esc(g.title)}</div>${g.list.map((h) => ROWS[g.g](h, ++rank, assigned)).join('')}</div>`).join('') },
-        foot(), `${total} result${total === 1 ? '' : 's'}.`);
+        foot(groups.some((g) => g.list.some((h) => h.doc.g === 'lesson'))), `${total} result${total === 1 ? '' : 's'}.`);
 }
 function drawEmpty(q) {
     const ex = EXAMPLES[face()];

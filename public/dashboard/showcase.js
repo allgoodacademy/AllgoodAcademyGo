@@ -168,7 +168,7 @@ function buildItems() {
     let games = 0;
     const mods = d.modules.map((m) => ({
         id: m.id, type: m.type, name: m.name, url: m.url, blurb: m.blurb || '', pack: m.pack, icon: m.icon,
-        topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0,
+        topic: m.topic || '', minutes: bareTime(d.minutesOf(m)), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0,
         thumb: m.thumb || '', practiceFor: (m.type === 'game' && m.practiceFor) || '', src: m,
         classFormat: m.classFormat || 'solo',   // AA-189: a Lab can be 'live' too
         // A video (AA-129): its series ({ id, name, episode }) draws the Videos tab's rows.
@@ -300,6 +300,11 @@ function sub(i) {
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
 
+// Lesson times are our estimates until we have real data. A list says so once for the page; a place that
+// gives one lesson's time says it here. A video's time is its real length, so it never does.
+const bareTime = (t) => String(t || '').replace(' (our estimate)', '');   // the registry's Challenge times carry the words; a list's one line says them
+const estimate = (t) => (!t || /our estimate/.test(t) ? t || '' : `${t} (our estimate)`);
+
 // ---------------------------------------------------------------- cards and rows -----------
 // A Historia's focus line, and a practice game's ("Practica: ser vs. estar"), under the title.
 function focusLine(i) {
@@ -423,26 +428,27 @@ function frame() {
             <p class="sc-class-new" id="sc-class-new" aria-live="polite"></p>
             <div class="sc-skillbar sc-sonly" id="sc-skillbar"></div>
             <div id="sc-home-rows"></div>
+            <p class="sc-est sc-home-est">Lesson times are our estimates.</p>
         </section>
         <section class="sc-view" data-v="class" aria-labelledby="sc-class-t" hidden>
             <div class="sc-page-h"><h1 id="sc-class-t" tabindex="-1">Mission Control</h1><p id="sc-class-p"></p></div>
             <div id="sc-class-host"></div>
         </section>
         <section class="sc-view" data-v="labs" aria-labelledby="sc-labs-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p>Short lessons with Jodi. Each Lab Pack ends in a Challenge. Nothing is locked: start anywhere.</p></div>
+            <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p>Short lessons with Jodi. Each Lab Pack ends in a Challenge. Nothing is locked: start anywhere. Times are our estimates.</p></div>
             <div id="sc-labs-rows"></div>
         </section>
         <section class="sc-view" data-v="games" aria-labelledby="sc-games-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-games-t" tabindex="-1">Games</h1><p>Quick games, about 5 to 10 minutes. Each one ends by pointing you at the lesson for whatever it found you need.</p></div>
+            <div class="sc-page-h"><h1 id="sc-games-t" tabindex="-1">Games</h1><p>Quick games, about 5 to 10 minutes (our estimate). Each one ends by pointing you at the lesson for whatever it found you need.</p></div>
             <div id="sc-games-grid"></div>
         </section>
         <section class="sc-view" data-v="sims" aria-labelledby="sc-sims-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-sims-t" tabindex="-1">Simulations</h1><p>Change one thing, watch what happens, and figure out why.</p></div>
+            <div class="sc-page-h"><h1 id="sc-sims-t" tabindex="-1">Simulations</h1><p>Change one thing, watch what happens, and figure out why. Times are our estimates.</p></div>
             <div class="sc-chips" id="sc-sim-chips" role="group" aria-label="Filter by subject"></div>
             <div id="sc-sims-grid"></div>
         </section>
         <section class="sc-view" data-v="espanol" aria-labelledby="sc-es-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p><span lang="es">Juega, escucha y decide.</span> Quick games, short scenes and stories from real trips, all in Spanish. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
+            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p><span lang="es">Juega, escucha y decide.</span> Quick games, short scenes and stories from real trips, all in Spanish. Times are our estimates. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
             <div class="sc-chips" id="sc-es-chips" role="group" aria-label="Filter by level"></div>
             <div id="sc-es-games"></div>
             <div id="sc-es-estampas"></div>
@@ -880,7 +886,7 @@ function openDetail(id, opener, keepFocus = false) {
     const vid = i.type === 'video';
     const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
     const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : `More ${KIND[i.type].toLowerCase()}s`;
-    const facts = [['Type', KIND[i.type]], ['Time', i.minutes || '']];
+    const facts = [['Type', KIND[i.type]], ['Time', i.type === 'video' ? i.minutes : estimate(i.minutes)]];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
     const simLike = i.type === 'sim' || i.type === 'skill-lab';
     if (simLike) facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
@@ -956,7 +962,7 @@ function drawEstampa(i, dlg, sk) {
     const t = isT();
     const nameOfSkill = (id, k) => (sk[id] && sk[id][k]) || '';
     const close = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>`;
-    const facts = [['Type', `Estampa (${nOf(i)} levels)`], ['Time', i.perLevel], ['Level', i.level]];
+    const facts = [['Type', `Estampa (${nOf(i)} levels)`], ['Time', estimate(i.perLevel)], ['Level', i.level]];
     const factsHTML = `<dl class="sc-facts sc-efacts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${a === 'Level' ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>`;
     if (t) {
         // Every skill the niveles' items name, in order of first use, with the niveles that check it.
@@ -1536,7 +1542,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, KIND, UI, show, render, closeAcct, dedupe,
+            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, KIND, UI, show, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

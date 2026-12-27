@@ -441,7 +441,7 @@
     function showSuggestion(moduleId) {
         var m = labModules().filter(function (x) { return x.id === moduleId; })[0];
         if (!m) return;
-        var mins = m.type === 'challenge' && m.minutes ? m.minutes : typeof m.durationMinutes === 'number' ? m.durationMinutes + ' min' : '';
+        var mins = m.type === 'challenge' && m.minutes ? m.minutes : typeof m.durationMinutes === 'number' ? m.durationMinutes + ' min (our estimate)' : '';
         showPanel(
             '<p class="text-xs text-ink-soft uppercase tracking-widest font-bold mb-2">Try this</p>' +
             '<div class="border-l-4 border-allgood-secondary bg-gray-50 rounded-r p-3">' +

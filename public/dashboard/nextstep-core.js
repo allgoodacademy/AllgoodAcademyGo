@@ -34,7 +34,7 @@ export const PTR = {
     ],
     assign: [
         { sel: '.sc-tabs [data-sc-view="labs"]', say: 'Open <b>Labs</b>.' },
-        { sel: '.sc-view[data-v="labs"] .sc-card', say: 'Open any lesson. <b>Social Intelligence</b> is a good first one: 15 minutes.' },
+        { sel: '.sc-view[data-v="labs"] .sc-card', say: 'Open any lesson. <b>Social Intelligence</b> is a good first one: 15 minutes (our estimate).' },
         { sel: '#sc-detail [data-t="assign"]', say: 'Press <b>Assign\u2026</b>' },
         { sel: '#sc-assign [data-asdone]', say: 'Leave <b>Whole class</b> picked and press this.' },
     ],

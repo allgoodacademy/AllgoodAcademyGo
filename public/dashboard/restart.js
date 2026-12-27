@@ -146,7 +146,7 @@ function step3(t) {
     const any = on.length > 0;
     return `${head(3, 'Pick a first lesson')}
         <div class="sc-sheet-b"><p class="fx-lede"><b>${esc(t.className)}</b> is ready. Assign a lesson now and it\u2019s waiting when students join.</p>
-        ${say()}${list}</div>
+        ${say()}${list}<p class="sc-est">Times are our estimates.</p></div>
         <div class="sc-sheet-f"><span></span><button type="button" class="sc-btn ${any ? 'go' : 'ghost'}" data-rk="end">${any ? 'Next: get students in' : 'Pick one later'}</button></div>`;
 }
 function endScreen(t) {

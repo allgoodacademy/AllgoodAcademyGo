@@ -883,7 +883,7 @@ function render(){
   const n=S.step; let h="";
   setChip(n);
   if(n===0){
-    h+='<div class="story-grid"><div><p class="kicker">Simulation · Grades 7–9 · About 12 minutes</p><h2 id="stitle">The Snowball</h2>'+
+    h+='<div class="story-grid"><div><p class="kicker">Simulation · Grades 7–9 · About 12 minutes (our estimate)</p><h2 id="stitle">The Snowball</h2>'+
       '<p class="narr">The hill above is your life, from age 10 at the top to 60 at the bottom. Every dollar you save gets packed into a snowball and rolled down. The question: is it better to start early with a little, or late with a lot?</p></div><div>'+
       say("neutral", PRESENT?'<p>Hey, everybody. Five quick chapters. At each one, write down a guess, then vote: hold up 1, 2, 3 or 4 fingers. Then we roll it and see. No grades, I promise.</p>':'<p>Hey there. Five quick chapters. You guess, then we roll it and see. No grades, I promise.</p>')+
       '<div class="row" style="margin-top:14px"><button class="btn cta" data-act="start">Start rolling</button>'+(PRESENT?'<button class="btn" data-act="present-off">Exit Present mode</button>':(TEACHER?'<button class="btn" data-act="present-on">Present to your class</button>':''))+'</div>'+

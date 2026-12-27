@@ -221,7 +221,7 @@ export const ARTICLES = [
         id: 'skills-labs', who: 'teacher', group: 'Your class', read: '20-second read',
         title: 'What a Skills Lab is, and how to use one',
         steps: [
-            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level.',
+            'A Skills Lab is a short lesson with Jodi: getting things done, or making decisions. About 10 minutes a level (our estimate).',
             'Find them on **Home**, in the **Skills Labs** row, or in **Labs**. Press **Assign…** like anything else.',
             'Students practice in one story, then try a new story on their own. Finished levels and badges are there when they come back.',
             'To see results, open **Class**, then **Reports**, then **Skills Labs**. It shows how many got each part right on the first try, on their own.',
@@ -233,7 +233,7 @@ export const ARTICLES = [
         id: 'whole-computer', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Teach computer basics with The Whole Computer',
         steps: [
-            'Open **The Whole Computer** and press **Assign…**. It has six levels, about 10 minutes each, then one big job that uses everything.',
+            'Open **The Whole Computer** and press **Assign…**. It has six levels, about 10 minutes each (our estimate), then one big job that uses everything.',
             'Students who already know some of it can take the **Quick check** first. It gives stickers for what they know. It never marks a level finished for you.',
             'To send the class to one level, open **Link to one level** and press **Copy link**. Paste it wherever your class gets its work.',
             'To see results, open **Class**, then **Reports**, then **Simulations**. You see which levels each student has and what they got right on the first try. Finished means the big job is done.',

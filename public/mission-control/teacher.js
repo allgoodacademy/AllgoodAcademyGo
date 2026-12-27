@@ -1744,7 +1744,7 @@ function classSummaryHtml() {
         : '<div class="empty">Nobody right now. Everyone is moving at the pace you would expect.</div>';
 
     return stats + `<div class="cols">
-        <div class="box"><div class="boxhead"><div><h2>Assigned work</h2><p class="sub">Tap one to see each step, each choice and who got stuck.</p></div>
+        <div class="box"><div class="boxhead"><div><h2>Assigned work</h2><p class="sub">Tap one to see each step, each choice and who got stuck.${items.length || extraOnly.length ? ' Times are our estimates.' : ''}</p></div>
           ${state.readOnly ? '' : '<button class="btn ghost sm" type="button" data-goto="assign">Assign more</button>'}</div>
           ${work}
           <p class="note">Counts include only students who joined this class. If a student plays a game at home on a device that never joined, it won't show here.</p></div>
@@ -2066,7 +2066,8 @@ function drillChallengeHtml(meta, who, it = null) {
 }
 
 // An item's time as a teacher reads it: "15 min", or the registry's own words ("About 10 min a topic").
-const minutesText = (it) => it.minutesText || `${it.minutes} min`;
+// Both lists that use it say "Times are our estimates" once, so the words come off here.
+const minutesText = (it) => (it.minutesText || `${it.minutes} min`).replace(' (our estimate)', '');
 
 function lessonForGame(it) {
     const dest = [...state.registryById.values()].find((m) => m.type === 'lab' && m.url && m.url === it.defaultDestination);
@@ -2976,11 +2977,11 @@ function renderAssign() {
     const skillLabs = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'skill-lab');
     const stories = groupEstampas((state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story'));
     const intro = scoped
-        ? `<div class="scope"><span><strong>Assigning just for ${esc(scopeNames())}.</strong> This adds to what the whole class has — it doesn't replace it, and nobody else's list changes. Whole-class work is shown greyed.</span>
+        ? `<div class="scope"><span><strong>Assigning just for ${esc(scopeNames())}.</strong> This adds to what the whole class has — it doesn't replace it, and nobody else's list changes. Whole-class work is shown greyed. Times are our estimates.</span>
             <button class="btn ghost sm" type="button" id="btn-scope-class">Whole class instead</button></div>`
         : `<button class="back" type="button" data-assign-done>‹ Class overview</button>
             <h2 class="t-mode">Assign several</h2>
-            <p class="sub" style="font-size:13px;color:var(--soft)">Tick everything for the unit, then save once. To give one student or a few students extra work, tick them on Students.</p>`;
+            <p class="sub" style="font-size:13px;color:var(--soft)">Tick everything for the unit, then save once. Times are our estimates. To give one student or a few students extra work, tick them on Students.</p>`;
     const ro = state.readOnly ? '<div class="cbanner" style="margin-bottom:14px">This class is read-only, so its assignments can\'t change until you renew Pro.</div>' : '';
     const n = changeCount();
     const summary = assignmentSummary({ modules: [...state.draft.modules], games: [...state.draft.games], sims: [...state.draft.sims], catalog: state.catalog });

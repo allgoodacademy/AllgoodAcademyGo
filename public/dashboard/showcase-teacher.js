@@ -415,7 +415,7 @@ function drawSheet(focusSel) {
     const kind = i.type === 'estampa' ? `${C.KIND.estampa} · all ${i.niveles.length} levels, in order` : C.KIND[i.type];
     dlg.innerHTML = `<div class="sc-sheet-h"><h2 id="sc-as-t">Assign</h2><button class="sc-round" type="button" data-asclose aria-label="Close">${C.UI.close}</button></div>
     <div class="sc-sheet-b">
-      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(kind)}${i.minutes && i.type !== 'estampa' ? ` · ${esc(i.minutes)}` : ''}</small></span></div>
+      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(kind)}${i.minutes && i.type !== 'estampa' ? ` · ${esc(i.type === 'video' ? i.minutes : C.estimate(i.minutes))}` : ''}</small></span></div>
       <fieldset><legend>Who</legend>
         <div class="sc-opts">
           <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'class'}" data-asmode="class"><b>Whole class</b><small>${students.length ? `All ${students.length} in ${esc(t.className)}, and anyone who joins later` : `Everyone who joins ${esc(t.className)}`}</small></button>

@@ -1703,7 +1703,7 @@ function renderStart(){
   const n = total(), k = pickUp();
   $('startbtn').hidden = !n; $('startmeta').hidden = !!n;
   $('startlabel').textContent = k ? 'Pick up where you left off' : 'See your results';
-  $('startlede').textContent = !n ? `Pick a topic. 8 real situations, about ${MINUTES_A_TOPIC} minutes.`
+  $('startlede').textContent = !n ? `Pick a topic. 8 real situations, about ${MINUTES_A_TOPIC} minutes (our estimate).`
     : !k ? 'All 24 situations done.'
     : `${answeredIn(k).length ? `${TOPICS[k].title}, ${statusOf(k)} done.` : `Next up: ${TOPICS[k].title}.`} Your place is saved.`;
   viewing = null; show('s-start'); updateBar();

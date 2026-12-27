@@ -538,7 +538,7 @@
     {
       "id": "ser-o-estar",
       "name": "¿Ser o estar?",
-      "shareCopy": {"what": "you'll pick ser or estar to match each picture.", "lookFor": "if it says what something is, or how it is now.", "shareQuestion": "What clue helps you pick ser or estar?", "reviewedFor": "sha256:77d0f0c15d7d"},
+      "shareCopy": {"what": "you'll pick ser or estar to match each picture.", "lookFor": "if it says what something is, or how it is now.", "shareQuestion": "What clue helps you pick ser or estar?", "reviewedFor": "sha256:15bccb20a46c"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Pick the domino that says what the picture means. 10 sentences, new order every time.",
@@ -1164,7 +1164,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:a4d1ebde38e0"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:c668f3c57a6d"},
       "topics": [
         { "id": "money", "name": "Money as a Skill" },
         { "id": "conflict", "name": "Conflict Has a Winner" },
@@ -1185,7 +1185,7 @@
       "badgeThreshold": 64,
       "maxScore": 72,
       "durationMinutes": 30,
-      "minutes": "About 10 min a topic",
+      "minutes": "About 10 min a topic (our estimate)",
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],
@@ -1760,7 +1760,7 @@
     {
       "id": "water-cycle",
       "name": "Where rain comes from",
-      "shareCopy": {"what": "you'll run the water cycle and make it rain.", "lookFor": "what changes when you add heat.", "shareQuestion": "Where did the rain in your sim come from, in your own words?", "reviewedFor": "sha256:971bd1befb14"},
+      "shareCopy": {"what": "you'll run the water cycle and make it rain.", "lookFor": "what changes when you add heat.", "shareQuestion": "Where did the rain in your sim come from, in your own words?", "reviewedFor": "sha256:cc9e40f0e87b"},
       "type": "sim",
       "classFormat": "present",
       "icon": "water-cycle",
@@ -1823,7 +1823,7 @@
     {
       "id": "snowball",
       "name": "The Snowball",
-      "shareCopy": {"what": "you'll roll a snowball through life to see how saving grows.", "lookFor": "what starting early does, compared with saving more later.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:87cebba87fe3"},
+      "shareCopy": {"what": "you'll roll a snowball through life to see how saving grows.", "lookFor": "what starting early does, compared with saving more later.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:1a5b5a927751"},
       "type": "sim",
       "classFormat": "present",
       "icon": "snowball",
@@ -1844,7 +1844,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
-      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:a3a8698e9a21"},
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:7c38d6b53411"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [
@@ -2050,7 +2050,7 @@
     {
       "id": "la-selva",
       "name": "La selva",
-      "shareCopy": {"what": "you'll explore a cloud forest in Spanish.", "lookFor": "how a word changes when there is more than one.", "shareQuestion": "How can you tell one from more than one in Spanish?", "reviewedFor": "sha256:d042223256f8"},
+      "shareCopy": {"what": "you'll explore a cloud forest in Spanish.", "lookFor": "how a word changes when there is more than one.", "shareQuestion": "How can you tell one from more than one in Spanish?", "reviewedFor": "sha256:6e32c6fb78e2"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
@@ -2078,7 +2078,7 @@
     {
       "id": "la-habana",
       "name": "La Habana",
-      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:0d0020a960cd"},
+      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:581a4b25d16e"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",

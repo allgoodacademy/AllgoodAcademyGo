@@ -231,7 +231,7 @@ function pickHTML() {
     return `<div class="mk-dh"><button type="button" class="mk-btn" data-mk="back"><span aria-hidden="true">‹</span> Back</button><h3 id="mk-view" tabindex="-1">Pick a mission</h3></div>
         ${M.off ? `<p class="mk-sub">${OFF_SAYS}</p>` : ''}
         ${M.seen ? '<p class="mk-sub">Your teacher can see your mission.</p>' : ''}
-        ${three.length ? `<ul class="mk-cards" role="list">${cards}</ul>` : '<p class="mk-sub">There are no more missions to pick right now. New lessons add more.</p>'}
+        ${three.length ? `<ul class="mk-cards" role="list">${cards}</ul><p class="mk-sub">Times are our estimates.</p>` : '<p class="mk-sub">There are no more missions to pick right now. New lessons add more.</p>'}
         <div class="mk-act">${order.length > PICKS ? '<button type="button" class="mk-btn" data-mk="others">Show me 3 others</button>' : ''}${goal ? '<button type="button" class="mk-link" data-mk="clear">Remove my mission</button>' : ''}</div>`;
 }
 /* Growth's line needs the width it has: drawn after the page is, and again when that changes. */

@@ -426,7 +426,7 @@
         var p = document.createElement('p');
         p.className = 'pm-teacher';
         p.lang = 'en';
-        p.innerHTML = '<b>Presentar en clase.</b> ' + (REPORT && REPORT.focus ? esc(REPORT.focus) + '. ' : '') + 'About 30 minutes, ' + n + ' Puertas. The class votes by show of hands; you tap in the vote and press Revelar. No names appear and nothing about any student is saved.';
+        p.innerHTML = '<b>Presentar en clase.</b> ' + (REPORT && REPORT.focus ? esc(REPORT.focus) + '. ' : '') + 'About 30 minutes (our estimate), ' + n + ' Puertas. The class votes by show of hands; you tap in the vote and press Revelar. No names appear and nothing about any student is saved.';
         box.appendChild(p);
     }
 

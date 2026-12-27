@@ -769,7 +769,7 @@ function vLoad(){if(!window.fetch||SEAT_AT)return;
 /* ---------- start ---------- */
 var LV={explorer:'5 cases.',builder:'6 cases, including the Challenge.',mixed:'6 cases. Younger diggers can sit out the Challenge.'};
 function start(){resetScene();mode('start');$('#scenedesc').textContent='Painted Ridge: a desert cliff with six striped rock layers and fossils set in each one.';
-  pbody.innerHTML='<span class="tag">Simulation · Grades 3 to 8 · about 20 minutes</span><h2>Read the wall</h2><p>Every stripe in this cliff is a page. Read them like a scientist: <b>guess first, then check the rock.</b></p>'+
+  pbody.innerHTML='<span class="tag">Simulation · Grades 3 to 8 · about 20 minutes (our estimate)</span><h2>Read the wall</h2><p>Every stripe in this cliff is a page. Read them like a scientist: <b>guess first, then check the rock.</b></p>'+
   '<fieldset><legend class="q">Who is digging today?</legend><div class="seg">'+[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']].map(function(o){return '<label><input type="radio" name="lv" value="'+o[0]+'"'+(o[0]===S.level?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset><p class="hint" id="lvnote">'+LV[S.level]+'</p>'+
   '<fieldset id="vrow"'+(V.available?'':' hidden')+'><legend class="q">Jodi\'s voice</legend><div class="seg two">'+[['listen','Listen'],['read','Read']].map(function(o){return '<label><input type="radio" name="vv" value="'+o[0]+'"'+((o[0]==='listen')===V.on?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset>'+
   '<p class="fine">Painted Ridge is a made-up cliff. Its layers, fossils and ages are modeled on real rock in the American West. Ages are the ones scientists measure, in millions of years.</p>';
