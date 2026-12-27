@@ -144,15 +144,15 @@ test('the page\'s own CSS leaves the generated nav alone', () => {
     assert.ok(begin > -1 && end > begin, 'the generated nav block is there');
     const outside = PAGE.slice(0, begin) + PAGE.slice(end);
     const css = [...outside.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-    // Every class the nav's own CSS styles: .wrap, .nav, .nav-shell, .bars and the rest.
+    // Every class the nav's own CSS styles: .ab-bar, .ab-tab and the rest.
     const navCss = [...PAGE.slice(begin, end).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
     const navClasses = new Set([...navCss.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
-    for (const c of ['wrap', 'nav', 'nav-shell']) assert.ok(navClasses.has(c), `the nav styles .${c}`);
+    for (const c of ['ab-bar', 'ab-tab', 'ab-pill']) assert.ok(navClasses.has(c), `the nav styles .${c}`);
     const selectors = css.split('}').map((r) => r.split('{')[0]).flatMap((x) => x.split(',')).map((x) => x.trim()).filter((x) => x && !x.startsWith('@'));
     assert.ok(selectors.length > 100, 'read the page\'s CSS');
     for (const sel of selectors) {
-        // No .wrap, .nav or .nav-shell anywhere in the page's own CSS.
-        const bad = sel.match(/\.(wrap|nav|nav-shell)(?![\w-])/);
+        // No .ab- class anywhere in the page's own CSS.
+        const bad = sel.match(/\.(ab-[\w-]+)/);
         assert.ok(!bad, `the page's CSS uses the nav's class .${bad && bad[1]} (selector: ${sel}); rename the page's own class`);
         // And no rule that starts from any class the nav styles (.bars, .x, .open...), which would
         // reach into the nav. html.present / body.present is the nav's own Present-mode hook.

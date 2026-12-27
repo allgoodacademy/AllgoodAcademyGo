@@ -30,6 +30,7 @@ const SOURCES = [
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
     'public/jsh/math-with-jodi/js/app.js',   // its own Help article names its buttons (AA-227)
     'nav/nav.js',
+    'nav/app-bar.js',
 ];
 const haystack = SOURCES.map(read).join('\n');
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"');

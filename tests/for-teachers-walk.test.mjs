@@ -232,7 +232,7 @@ test('the bar fits at every width from 390 to 1440, for each reader', O, async (
             await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
             await page.waitForFunction(() => !document.getAnimations().length, null, { timeout: 5000 });
             const bad = await page.evaluate(() => {
-                const v = [...document.querySelectorAll('.ab a,.ab button')].filter((e) => e.offsetWidth), out = [], box = (e) => { const r = document.createRange(); const s = e.querySelector('.s'); r.selectNodeContents(s && getComputedStyle(s).display !== 'none' ? s : e.querySelector('.l') || e); const t = r.getBoundingClientRect(); return e.matches('.ab-brand') && innerWidth <= 420 ? e.getBoundingClientRect() : t; };
+                const v = [...document.querySelectorAll('.ab-bar a,.ab-bar button')].filter((e) => e.offsetWidth), out = [], box = (e) => { const r = document.createRange(); const s = e.querySelector('.s'); r.selectNodeContents(s && getComputedStyle(s).display !== 'none' ? s : e.querySelector('.l') || e); const t = r.getBoundingClientRect(); return e.matches('.ab-brand') && innerWidth <= 420 ? e.getBoundingClientRect() : t; };
                 v.forEach((a, i) => { const r = a.getBoundingClientRect(); if (r.left < -0.5 || r.right > innerWidth + 0.5) out.push(`${a.textContent.trim()} is off the screen`); v.slice(i + 1).forEach((b) => { const q = box(a), t = box(b); if (q.left < t.right - 1 && t.left < q.right - 1 && q.top < t.bottom - 1 && t.top < q.bottom - 1) out.push(`${a.textContent.trim()} / ${b.textContent.trim()}`); }); });
                 if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
                 return out;
@@ -264,7 +264,7 @@ test('200% zoom, and the standards page in black and white', O, async () => {
     for (const p of PAGES) { await page.goto(base + p); assert.equal(await sideways(page), false, p); }
     await page.goto(`${base}/for-teachers/standards/`);
     await page.setViewportSize({ width: 740, height: 960 }); await page.emulateMedia({ media: 'print' });
-    const p = await page.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { bg: c('body').backgroundColor, ink: c('.ft-stg td').color, bar: c('.ab').display, foot: c('.ab-foot').display, head: c('.ft-stg thead').display }; });
+    const p = await page.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)); return { bg: c('body').backgroundColor, ink: c('.ft-stg td').color, bar: c('.ab-bar').display, foot: c('.ab-foot').display, head: c('.ft-stg thead').display }; });
     assert.deepEqual(p, { bg: 'rgba(0, 0, 0, 0)', ink: 'rgb(0, 0, 0)', bar: 'none', foot: 'none', head: 'table-header-group' });
     if (SHOTS) await page.pdf({ path: `${SHOTS}/standards.pdf`, format: 'Letter' });
     await ctx.close();

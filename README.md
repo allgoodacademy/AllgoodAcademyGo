@@ -18,7 +18,7 @@ original local folder, added separately).
 - **A student joins a class** at `/join/` with the teacher's class code and a nickname
   (`public/js/classroom-join.js`). Nothing else is asked.
 - **Teachers are the only people who sign in**, with Google or with an email and password,
-  from "Teacher sign in" in the site nav, which goes to `/mission-control/`. A new teacher accepts the consent notice
+  from "Teacher sign in" in the site menu, which goes to `/mission-control/`. A new teacher accepts the consent notice
   once and creates their class there.
 - **A student may choose to save their progress** (2026-11-24) from "Keep your progress" on
   `/dashboard/` — never before content, never required. Under 13: a first name and a save code
@@ -72,28 +72,23 @@ The founder's job line on `/about/` is generated from
 CI when a page drifts. The employer is described ("a national education nonprofit"), not named,
 until the founder clears it — `check:invariants` (`[founder-employer]`) enforces that.
 
-## The site nav
+## The site menu
 
-The top bar on `/about/`, `/for-teachers/` (the dashboard's bar, `nav/app-bar.js`), `/educational-games/`, `/privacy.html` and
-`/terms.html` is generated from one definition:
+Every lesson and page carries one menu, the dashboard's (AA-264). It is generated from one definition:
 
 ```
-nav/nav.js            # the link set, the CTA, the session script, and the two skins
-scripts/build-nav.js  # writes it into each page; --check fails CI when a page drifts
+nav/app-bar.js        # the menu itself: the tabs, who sees which, both shapes, and the slim footer
+nav/nav.js            # PAGES: which pages carry it, and which tab each belongs to
+nav/lesson-bar.js     # row 2, a lesson's own row under it
+scripts/build-nav.js  # writes them into each page; --check fails CI when a page drifts
 ```
 
-**Edit `nav/nav.js`, then run `npm run build:nav`.** Never hand-edit the nav inside a page —
-it sits between `<!-- BEGIN GENERATED NAV -->` and `<!-- END GENERATED NAV -->`, the next build
-overwrites it, and `npm run check:nav` (wired into the Module registry check workflow) fails the
-build when the committed markup no longer matches.
+**Edit those files, then run `npm run build:nav`.** Never hand-edit a region between `<!-- BEGIN GENERATED … -->` and
+`<!-- END GENERATED … -->`: the next build overwrites it, and `npm run check:nav` (in the Module registry check workflow)
+fails when the committed markup no longer matches.
 
-This exists because the six navs used to be hand-maintained copies and they drifted: a "Games"
-link added to the homepage reached none of the other five, so a visitor on `/about/` had no route
-to the games hub at all, and the legal pages had no route to a lesson. The nav's only sign-in is
-"Teacher sign in" (`/mission-control/`); for a browser with a session its button reads "My dashboard".
-
-Two skins are deliberately kept separate — the light pill bar and the games hub's dark bar. They
-share the link set and the markup shape, not the CSS; each page still owns its own styling.
+The menu used to be hand-made copies and they drifted: a "Games" link added to the homepage reached none of the other
+pages. `tests/page-top.test.mjs` fails when a page has no menu, a second one, or a top of its own.
 
 ## Connecting GitHub to Firebase Hosting (one-time, no terminal needed)
 

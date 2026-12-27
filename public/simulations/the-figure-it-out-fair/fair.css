@@ -1,7 +1,7 @@
 /* THE FIGURE-IT-OUT FAIR (docs/brand-locker.md): a county fair at sundown. Its palette is its own, on this page only. */
 :root{--plum:#3b2342;--plum2:#4d2f54;--rose:#b9566c;--cream:#fdf4e3;--cream2:#f3e3c6;--ink:#2e1c33;--soft:#5f4a62;--red:#b5332b;--orange:#cf4616;--teal:#2d6473;--gold:#ffd06b;--mustard:#8a560c;--ok:#1f6a45;--okbg:#dff0e2;--tip:#fbe3cf;--accent:var(--red);color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{--nav-fade:#2a1830;background:var(--plum)}
+html{background:var(--plum)}
 body{margin:0;min-height:100vh;background:var(--plum);color:var(--cream);font:17px/1.5 var(--font-ui);overflow-x:clip}
 h1,h2,h3,.disp{font-family:var(--font-display);font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
 p{margin:0}button{font:inherit;color:inherit;cursor:pointer}

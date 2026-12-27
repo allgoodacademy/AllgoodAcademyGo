@@ -49,7 +49,7 @@ const db = getFirestore(app);
 
 // --- ROUTING HINTS (localStorage, this domain only). Neither is an auth check; nothing
 // real is gated on them — firestore.rules decides every access.
-//   ag_signed_in : this browser has a session. The nav shows "My dashboard" for it.
+//   ag_signed_in : this browser has a session, so it is not a new visitor (join-question.js, the welcome screen).
 //   ag_account   : this browser's session is a real (non-anonymous) account — a teacher,
 //                  or a legacy account. The dashboard's GA4 snippet loads only behind it,
 //                  so no anonymous (student) session ever loads Google Analytics.

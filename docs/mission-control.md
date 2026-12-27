@@ -46,7 +46,7 @@ behavior inside each is unchanged.
 
 ## Redesign (2026-11-25)
 
-The page sits under the shared pill nav (`nav/nav.js`, `npm run build:nav`) on the site's cream
+The page sits under the site menu (`nav/app-bar.js`, `npm run build:nav`) on the site's cream
 canvas, Georgia headings and Verdana body. Plain language throughout: students, class code,
 the student panel; no "at risk", no class average.
 
@@ -178,7 +178,7 @@ Class-wide they are stored in `classrooms/{code}.assignedSims`, per student in
 `/dashboard/`, which also held the only place to assign a module, see a Task Force code, or
 export a roster. All of that moved here, and since the identity reset (2026-11-24) so did the
 rest: **this page is also Teacher sign in** (Google, or email and password for a teacher
-without Google — the site nav's "Teacher sign in" points here) **and the one-time setup** (the consent notice, then creating the class). A
+without Google — the site menu's "Teacher sign in" points here) **and the one-time setup** (the consent notice, then creating the class). A
 signed-out visitor sees "Continue with Google" and an email form (sign in, create a teacher
 account, forgot password); a signed-in non-teacher sees the consent
 notice and "I Agree — Continue"; an existing teacher goes straight to their class, however

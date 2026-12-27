@@ -24,14 +24,15 @@ PR description checklist line:
 
 - [ ] Help and Playbook updated for anything a teacher or student sees, or "No help changes needed" and why.
 
-## The site nav stays on every screen (NV1, AA-219, 2026-12-25)
+## The site menu is on every page and stays on every screen (AA-219, AA-264)
 
-**The site nav is visible on every screen of every lesson, simulation, game, story and Challenge, first screen to last.** A student can always leave: one tap on **My dashboard**, with their place saved. (William's rule.)
+**Every page carries the dashboard's menu, and it is visible on every screen of every lesson, simulation, game, story and Challenge, first screen to last.** A student can always leave: one tap on **Home**, with their place saved. (William's rule.)
 
 - It may get slimmer on a short window. It may not hide, scroll away, or be covered by a start screen, a result, a film or a dialog the lesson opens by itself.
 - Only two things may put it away, and each shows its own way out: **Present mode** (its row carries "Exit present") and **a class board or a student's live seat** (the board's End class; the seat's "Leave class").
-- `nav/nav.js` keeps the bar at the top and its height in `--site-h` (0 while it's hidden). Pin your own bar with `top: var(--site-h, 0px)`, and size a full-height screen with `calc(100dvh - var(--site-h, 0px))`.
-- `npm run test:nav-walk` plays every page in `PAGES` at three sizes and fails if the nav goes. A new module is covered as soon as it's in the registry; the test fails until it's in `PAGES` too.
+- `nav/app-bar.js` keeps the menu at the top and its height in `--site-h` (0 while it's hidden). Pin your own bar with `top: var(--site-h, 0px)`, and size a full-height screen with `calc(100dvh - var(--site-h, 0px))`.
+- `npm run test:nav-walk` plays every page in `PAGES` at four sizes and fails if the menu goes, is covered, or looks different on one page. A new module is covered as soon as it's in the registry; the test fails until it's in `PAGES` too.
+- One menu, one logo, one Home. A lesson's own row goes under it and is the shared one (`nav/lesson-bar.js`). `tests/page-top.test.mjs` fails on a made-up top. How to build it: "The top of the page" in `docs/goodblock-integration-checklist.md`.
 
 ## Thumbnails (TH1, 2026-12-09)
 
