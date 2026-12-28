@@ -69,7 +69,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 37 | Water Cycle | sim | ❌ steps only | Practices | science skills to write (NGSS) | parked |
 | 38 | Reasons for the Seasons | sim | ❌ | Practices | science | parked |
 | 39 | Wolves and Deer | sim | ❌ | Practices | science | parked |
-| 40 | Snowball | sim | ❌ | Practices | to write | parked |
+| 40 | The Snowball | sim | ✅ first tries | Proves | ✅ `fin.save.growth` (`grow-curve`), ✅ `fin.save.start-early` (`early-or-more-30`), ✅ `fin.credit.payoff` (`debt-payment`) | ✅ AA-291 |
 | 41 | The Dig | sim | ❌ | Practices | social studies / evidence skills to write | parked |
 | 42 | Jolene's Lemonade | challenge (picture book) | ❌ pages only | Introduces | early money ideas, to write | parked |
 | 43 | What Did You Just Tell It? | sim | ✅ first Monday, per skill | Proves | ✅ `dc.privacy.chatbot-details` (`mon-details`), ✅ `dc.privacy.enough-to-help` (`mon-enough`), ✅ `dc.privacy.friends-info` (`mon-friends`) | ✅ AA-216 |

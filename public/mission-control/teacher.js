@@ -2178,6 +2178,8 @@ function liveClassHtml(it) {
 }
 // The words over a live class: a vote with no right answer (AA-255) is a split, never a share who were right.
 const liveSub = (rows) => (rows.some((r) => r.lines) ? 'How many picked each line. No line is right or wrong, no names, and nothing is graded.' : 'Votes that matched the answer, counted for the whole class. No names, and nothing is graded.');
+// What a simulation's counted answers are, where the usual line (a new app, after practice with help) isn't true of it.
+const OWN_TRY = { snowball: 'The guess at 60, the race from 30 and the first payment on the debt.' };
 function drillSimHtml(it, who) {
     const d = drillSim(it, who), asked = levelAsked(it.id);
     // How far each student got, by the step's name (AA-58): who stopped there, and a way to
@@ -2200,7 +2202,7 @@ function drillSimHtml(it, who) {
     const byLevel = it.levels ? it.levels.map((l) => ({ l, cs: d.checks.filter((c) => c.answered && itemLevel(c.key) === l.key) })).filter((x) => x.cs.length) : null;
     const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">${it.kind === 'your-move' ? "The rounds with no help. Which move they played, rounds with help and later tries don't count here." : it.levels.some((l) => l.slug === QUICK_CHECK) ? 'The second job in each level, and the big job. Practice, hints and later tries don\'t count here.' : 'The questions with an answer to check. The conversations and later tries don\'t count here.'}</p>${
         byLevel.length ? byLevel.map(({ l, cs }) => `<h4 class="lvh">${esc(l.name)}</h4>${cs.map((c) => rateRow(`<b>${esc(c.label.replace(/ \(the big job\)$/, ''))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')}`).join('') : '<p class="empty">No answers yet.</p>'}</div>`
-        : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
+        : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : OWN_TRY[it.id] || 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
     // With no items there is nothing to reteach from and nothing to list, so neither box shows, rather than one that never fills in.
