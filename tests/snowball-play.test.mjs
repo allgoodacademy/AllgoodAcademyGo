@@ -20,6 +20,15 @@ describe('the whole lesson', { skip, concurrency: 4 }, () => {
     before(async () => { ({ srv, base } = await serve()); browser = await chromium.launch(); if (SHOTS) mkdirSync(SHOTS, { recursive: true }); });
     after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
+
+    // The cover with the site's font not in yet, and with a wider one: the words take more lines, and the ball stays below them.
+    for (const [width, height] of [[360, 740], [360, 640], [390, 844]]) test(`the cover clears its words in any font (${width}x${height})`, { timeout: 60000 }, async () => {
+        const { ctx, page } = await student(browser, base, { width, height }, { reducedMotion: 'reduce' });
+        await open(page, base); assert.deepEqual(await problems(page), []);
+        await page.addStyleTag({ content: '#cover p{letter-spacing:.6px}' }); await page.waitForTimeout(200);
+        assert.deepEqual(await problems(page), []); await ctx.close();
+    });
+
     for (const [width, height, how, right, big] of RUNS) test(`${width}x${height}, ${how}${right ? ', right first time' : ''}${big ? ', Present mode' : ''}`, { timeout: 180000 }, async () => {
         const { ctx, page } = await student(browser, base, { width, height }), bad = [], errors = []; let n = 0;
         page.on('pageerror', (e) => errors.push(String(e)));

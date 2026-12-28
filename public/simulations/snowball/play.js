@@ -44,7 +44,8 @@ const flag=(x,label,y0,y1)=>{line(x,y0,x,y1,"#54789A",3,[10,9]);const w=small?78
 // the running total rides above the ball the whole way
 function price(x,y,d,a,b){const w=small?96:128*T,h=small?44:52*T,by=y-Math.max(d/2,30)-h/2-12;x=Math.max(w/2+6,Math.min(x,W-w/2-6));box(x-w/2,by-h/2,w,h,10,INK);text(a,x,by-7*T,small?18:23,{disp:1,c:"#fff"});text(b,x,by+(small?13:16*T),small?13:14.5,{c:"#E3EDF3"});}
 const P={
-  cover(){const y=small?H*.80:H*.60,k=(small?H*.2:Math.min(H*.38,210))/S.at60,l=small?26:W*.47,r=small?W*.72:W*.86,f=view.f==null?1:view.f,x=l+f*(r-l),p=[];
+  cover(){// On a phone the ball and its tag sit below the words, however many lines those take.
+    const under=small?$("#cover").offsetTop+$("#cover").offsetHeight+10:0,size=small?Math.max(40,Math.min(H*.2,(H-under-64)/1.04)):Math.min(H*.38,210),y=small?Math.max(H*.80,under+56+size*.52):H*.60,k=size/S.at60,l=small?26:W*.47,r=small?W*.72:W*.86,f=view.f==null?1:view.f,x=l+f*(r-l),p=[];
     for(let q=0;q<=f+1e-9;q+=.01)p.push([l+q*(r-l),S.grow(S.SCOOP,20,20+q*40)*k]);Field.trail(c,p,y);const d=S.grow(S.SCOOP,20,20+f*40)*k*1.04;Field.ball(c,x,y,d,x-l);if(!small||f>.0){price(x,y,d,money(S.grow(S.SCOOP,20,20+f*40)),"age "+Math.round(20+f*40));}},
   one(){const k=scaleOne(),to=view.to;if(view.u<to)flag(X(to),"age "+to,top+4,bot-26*T);ahead(X(view.u)+20,X(to)-8,mid);
     const v=lane(S.SCOOP,20,view.u,k,mid);if(view.ring){c.save();c.beginPath();c.arc(X(60),mid,view.ring*k*.52,0,7);c.strokeStyle=OR;c.lineWidth=3.5;c.setLineDash([9,7]);c.stroke();c.restore();if(view.u<60||true)text("your guess",X(60),mid+Math.max(view.ring,view.u>=60?v:0)*k*.52+18*T,small?14:16,{c:ORD,halo:"#E8EFF5"});}
@@ -130,9 +131,10 @@ const go={
 // Start opens the part they were in last time, with what they did before it.
 $("#start").addEventListener("click",()=>{const was=Shell.begin();ev("sim_start",{mode:"solo"});if(!was)return go.grow();
   st.guess=was.did.guess;st.race[40].first=was.did.at40==null?null:was.did.at40;st.race[30].first=was.did.at30==null?null:was.did.at30;[go.grow,()=>go.race(40),()=>go.race(30),go.debt][was.part-1]();});$("#again").addEventListener("click",()=>{st=fresh();go.grow();});
-new ResizeObserver(()=>draw()).observe($("#stage"));
+const sized=new ResizeObserver(()=>draw());sized.observe($("#stage"));sized.observe($("#cover"));
 window.__snow={go,get st(){return st;},get view(){return view;},get busy(){return !!anim;},get words(){return words;},get tags(){return tags;}};
 Shell.onPresent=draw;
 if(window.AGFonts)AGFonts.ready(draw);
 Field.ready.then(()=>{if(!view.pic)go.cover();document.documentElement.dataset.ready="1";});
+document.fonts.ready.then(()=>{if(view.pic)draw();});   // words drawn before the site's font came in
 })();

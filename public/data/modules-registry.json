@@ -1895,7 +1895,7 @@
     {
       "id": "snowball",
       "name": "The Snowball",
-      "shareCopy": {"what": "you'll grow savings, race a friend who saved first, and pay off a debt.", "lookFor": "how much more the second 20 years add than the first.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:7bf516efd3b5"},
+      "shareCopy": {"what": "you'll grow savings, race a friend who saved first, and pay off a debt.", "lookFor": "how much more the second 20 years add than the first.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:bb114c7c77f5"},
       "type": "sim",
       "classFormat": "present",
       "icon": "snowball",
