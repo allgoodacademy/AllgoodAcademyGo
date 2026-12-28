@@ -27,6 +27,9 @@ const room = async (k) => { const code = `N1${k}${RUN}`; await D(`classrooms/${c
 const record = async (uid) => (await D(`users/${uid}/module_progress/${ID}`).get()).data();
 const state = (r) => JSON.parse((r && r.state) || '{}');
 const saved = async (uid, ok, what) => { await until(async () => ok(state(await record(uid)), (await record(uid)) || {}), what); return record(uid); };
+/* The walk answers several questions a second, and every answer is a write: on the emulator (about 0.3 s each, one at a time)
+   they queue up for a minute. Let the page's own queue empty before reading what was saved. */
+const sent = (page) => page.evaluate(async () => { const f = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js'); await f.waitForPendingWrites(window.AuthCore.db); });
 const events = async (uid) => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((d) => d.data());
 const open = async (page) => { await page.goto(`${base}${URL_}`); await ready(page); };
 const here = (page) => page.evaluate(() => { const c = document.querySelector('.sp.on'); return { stop: c && c.dataset.s, done: Object.keys(P.done).sort(), days: [P.days, P.days2, P.days3, P.days4].map((d) => d.length), tr: P.tr }; });
@@ -53,7 +56,7 @@ for (const [name, size] of Object.entries(SIZES)) {
                 if (h.stop === 'cp' && name === 'laptop') {   // leave the checkpoint in the middle: the graded try stands, and it goes on from the next question
                     await press(p, '.sp.on .go'); let n = 0; await play(p, 'cp', { miss: 1, stop: (x) => (x.missed || x.answered) && n++ === 3 });
                     const f = await p.evaluate(() => ({ ...P.first })); assert.ok(Object.keys(f).length >= 1);
-                    await p.click('#back'); await saved(s.uid, (x) => Object.keys(x.first || {}).length === Object.keys(f).length, 'the graded tries are saved'); await open(p);
+                    await p.click('#back'); await sent(p); await saved(s.uid, (x) => Object.keys(x.first || {}).length === Object.keys(f).length, 'the graded tries are saved'); await open(p);
                     assert.deepEqual(await p.evaluate(() => ({ ...P.first })), f, 'and come back');
                 }
                 await one('.sp.on .go');
@@ -63,7 +66,7 @@ for (const [name, size] of Object.entries(SIZES)) {
             await p.evaluate((x) => { go(`h${x}`); }, w); await p.waitForSelector('#m [data-ok="0"]'); assert.match(await p.innerText('#m'), /Vuelve mañana/); await p.click('#m [data-ok="0"]');
             assert.deepEqual((await here(p)).days, was.days);
             // Leave and come back: the same place. On the laptop the second time is another device, with a save code.
-            await saved(s.uid, (x) => was.done.every((k) => (x.done || {})[k]) && [x.days, x.days2, x.days3, x.days4].every((d, i) => (d || []).length === was.days[i]), `week ${w} is saved`);
+            await sent(p); await saved(s.uid, (x) => was.done.every((k) => (x.done || {})[k]) && [x.days, x.days2, x.days3, x.days4].every((d, i) => (d || []).length === was.days[i]), `week ${w} is saved`);
             if (name === 'laptop' && day === 1) {
                 await p.goto(`${base}/`); await p.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 30000 });
                 await p.evaluate(() => window.agDash.openSave('save')); await p.locator('[data-a="u13"]').click(); await p.fill('#save-name', 'Uat-Test'); await p.locator('[data-a="mkcode"]').click();
@@ -81,7 +84,7 @@ for (const [name, size] of Object.entries(SIZES)) {
         assert.ok(await p.locator('.end.got').count(), 'the stamp'); await p.locator('.end').scrollIntoViewIfNeeded(); await axe(p, `${name}: the stamp`); await shot(p, `${name}-stamp`);
         await p.evaluate(() => { go('pas'); }); await axe(p, `${name}: the passport`); await shot(p, `${name}-passport`);
         await p.evaluate(() => { go('pal'); }); await axe(p, `${name}: my words`); await shot(p, `${name}-words`);
-        const r = await saved(s.uid, (x, y) => Object.keys(x.done || {}).length === 25 && y.finished === true, 'finished is saved');
+        await sent(p); const r = await saved(s.uid, (x, y) => Object.keys(x.done || {}).length === 25 && y.finished === true, 'finished is saved');
         assert.equal(r.step, 25); assert.equal(Object.keys(state(r).first).length, 10);
         assert.equal(Object.values(state(r).first).filter((v) => v[0]).length, 8, 'the two missed first tries stand');
         // What was sent and saved: ids only, never the letters of a name or a feeling.
@@ -140,7 +143,7 @@ test('a UAT-TEST teacher finds it with ?live=preview, assigns it, and reads the 
     assert.deepEqual(items, [[ID, URL_]]);
     await open(p); await p.locator('[data-start]').first().click(); await play(p, 'nom');
     for (const id of ['g1', 'h1', 'cp']) { await p.evaluate((x) => { go(x); }, id); await play(p, id, { miss: id === 'cp' ? 1 : 0 }); }
-    await saved(s.uid, (x) => (x.done || {}).cp && (x.days || []).length === 1, 'the student is saved'); await p.waitForTimeout(1200);
+    await sent(p); await saved(s.uid, (x) => (x.done || {}).cp && (x.days || []).length === 1, 'the student is saved'); await p.waitForTimeout(1200);
     const say = () => t.evaluate(() => document.querySelector('main').innerText.replace(/\s+/g, ' ')), has = (re) => until(async () => re.test(await say()), `the report says ${re}`);
     await t.reload(); await live(); await t.evaluate((id) => window.agTeacher.openReport(id), ID);
     await has(/checkpoint/i); await has(/practice day/i); await has(/0 of 1 got it on the first try/);
