@@ -67,7 +67,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ✅ `es.grammar.tener-que`, ✅ `es.grammar.hay`, ✅ `es.time.day-parts`; reused `es.listen.question-words`, `es.adj.size`, `es.adj.color` (all 9 graded stops) | D ✅ AA-145 |
 | 34–36 | Estampas · Heredia N1–N3 | story · Español | ✅ | Proves | ✅ tagged (AA-115/118); `es.verb.present.3p` has no item yet | done |
 | 37 | Water Cycle | sim | ❌ steps only | Practices | science skills to write (NGSS) | parked |
-| 38 | Reasons for the Seasons | sim | ❌ | Practices | science | parked |
+| 38 | Reasons for the Seasons | sim | ✅ first tries | Proves | ✅ `sci.space.not-distance` (`closest`), ✅ `sci.space.latitude` (`singapore`), ✅ `sci.space.predict-season` (`buenos-aires`) | ✅ AA-292 |
 | 39 | Wolves and Deer | sim | ❌ | Practices | science | parked |
 | 40 | The Snowball | sim | ✅ first tries | Proves | ✅ `fin.save.growth` (`grow-curve`), ✅ `fin.save.start-early` (`early-or-more-30`), ✅ `fin.credit.payoff` (`debt-payment`) | ✅ AA-291 |
 | 41 | The Dig | sim | ❌ | Practices | social studies / evidence skills to write | parked |

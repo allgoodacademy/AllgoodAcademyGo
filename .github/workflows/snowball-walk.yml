@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'public/simulations/snowball/**'
+      - 'public/js/sim-kit.js'
+      - 'public/assets/css/sim-kit.css'
       - 'public/js/auth-core.js'
       - 'public/js/telemetry.js'
       - 'public/js/site-config.js'
@@ -17,6 +19,7 @@ on:
       - 'firestore.rules'
       - 'tests/snowball*.test.mjs'
       - 'tests/helpers/snowball-play.mjs'
+      - 'tests/helpers/sim-play.mjs'
       - 'tests/helpers/live-walk.mjs'
       - '.github/workflows/snowball-walk.yml'
 

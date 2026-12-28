@@ -12,7 +12,7 @@
     "scripts/check-modules.js fails a skill with no name, studentName or canDo, a bad id, a reteach that is not one",
     "of the skill's own items, and an item naming a skill that is not here. public/data/skills-es.json is a copy of",
     "the es.* skills, for the pages that read it (check-modules holds the two equal).",
-    "STANDARDS (AA-159, C&LS, 2026-12-20): every skill has at least one code; scripts/check-modules.js fails a code that is not in one of the shapes ISTE 1.x.y, CSTA, CCSS W.6-8.8, CASEL ACTFL or PFE."
+    "STANDARDS (AA-159, C&LS, 2026-12-20): every skill has at least one code; scripts/check-modules.js fails a code that is not in one of the shapes ISTE 1.x.y, CSTA, CCSS W.6-8.8, CASEL, ACTFL, PFE or NGSS."
   ],
   "_standardsSources": {
     "ISTE": "ISTE Standards for Students (current, iste.org/standards/students; codes 1.x.y). Checked 2026-12-26.",
@@ -20,6 +20,7 @@
     "CASEL": "CASEL 5 core competencies (casel.org). Checked 2026-12-20.",
     "CCSS": "Common Core ELA Writing W.6.8, W.7.8, W.8.8 (Research to Build and Present Knowledge). Checked 2026-12-20.",
     "PFE": "2021 National Standards for Personal Financial Education, end of 8th grade (jumpstart.org, 2021_Natl_Standards_Downloadable_final.pdf). Checked 2026-12-28. Official wording: Saving 8-5, 'Compound interest is interest on both the original principal and previously earned interest, as compared to simple interest which is only interest on the original principal.' Investing 8-7, 'The benefits of compounding for building wealth are greatest for people who invest regularly over longer periods of time.' Managing Credit 8-3, 'The longer a loan repayment period and the higher the interest rate, the larger the total amount of interest paid by a borrower.'",
+    "NGSS": "Next Generation Science Standards, middle school (nextgenscience.org). Code MS-ESS1-1. Opened live 2026-12-28: \"Develop and use a model of the Earth-sun-moon system to describe the cyclic patterns of lunar phases, eclipses of the sun and moon, and seasons.\" Only the seasons part is covered here.",
     "ACTFL": "World-Readiness Standards for Learning Languages, Communication goal area (actfl.org). Checked 2026-12-20."
   },
   "skills": {
@@ -1036,6 +1037,36 @@
       "reteach": {
         "module": "snowball",
         "step": "debt-payment"
+      }
+    },
+    "sci.space.not-distance": {
+      "name": "Rule out distance as the cause of the seasons",
+      "studentName": "It isn't the distance",
+      "canDo": "I can use evidence to rule out distance as the cause of the seasons.",
+      "standards": ["NGSS MS-ESS1-1"],
+      "reteach": {
+        "module": "reasons-for-the-seasons",
+        "step": "closest"
+      }
+    },
+    "sci.space.predict-season": {
+      "name": "Predict the daylight and season in a new place",
+      "studentName": "Predict the season",
+      "canDo": "I can predict the daylight and season in a new place.",
+      "standards": ["NGSS MS-ESS1-1"],
+      "reteach": {
+        "module": "reasons-for-the-seasons",
+        "step": "buenos-aires"
+      }
+    },
+    "sci.space.latitude": {
+      "name": "Explain why places near the equator barely have seasons",
+      "studentName": "Near the equator",
+      "canDo": "I can explain why places near the equator barely have seasons.",
+      "standards": ["NGSS MS-ESS1-1"],
+      "reteach": {
+        "module": "reasons-for-the-seasons",
+        "step": "singapore"
       }
     },
     "fin.money.ask": {

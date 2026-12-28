@@ -77,7 +77,8 @@ function sentEvents(sources) {
   }
   // A lesson split into plain scripts that share one scope (The Whole Computer, AA-220): site.js defines track(), play.js calls
   // it. Read together, the way the page runs them.
-  const own = sources.filter(({ file }) => /simulations\/[^/]+\/[^/]+\.js$/.test(file));
+  // The drag simulations' ev() is in /js/sim-kit.js (AA-292).
+  const own = sources.filter(({ file }) => /simulations\/[^/]+\/[^/]+\.js$|js\/sim-kit\.js$/.test(file));
   if (own.length > 1) for (const e of extractEvents(own.map((x) => x.src).join('\n')).events) if (!out.has(e)) out.set(e, (own.find((x) => new RegExp(`['"\`]${e}['"\`]`).test(x.src)) || own[0]).file);
   return new Map([...out.entries()].sort((a, b) => a[0].localeCompare(b[0])));
 }

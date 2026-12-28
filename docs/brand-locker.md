@@ -186,7 +186,7 @@ Accessibility comes first in this locker. Every design is checked against these 
 - Everything clickable works with Tab, Enter and Space, in a logical order.
 - **Visible focus ring on every control:** 2px `brand-teal-deep` outline with a 2px offset (`:focus-visible`). Never `outline: none` without a replacement.
 - A focused control is never hidden behind a sticky header, Jodi's bubble or a modal.
-- Drag interactions (dragging Earth around the orrery, drag-to-sort) always have a non-drag way to do the same thing: arrow keys or buttons.
+- Drag interactions (dragging Earth around the Sun, drag-to-sort) always have a non-drag way to do the same thing: arrow keys or buttons.
 
 ## Tap targets
 
@@ -426,7 +426,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 |---|---|---|---|
 | **Water Cycle** | A mountain valley in cross-section, day | Teal-wash sky to cream, cream-border terrain, teal vapor, orange sun | The rain shadow over the mountain |
 | **The Snowball** | A snow-covered field seen from straight above, day | Cool snow white, green grass in the trail, dark teal signs, orange action; page-local in `lesson.css` | The trail a rolling snowball clears: the wider it is, the more money |
-| **Reasons for the Seasons** | A night desk with a copper orrery over a window on a city at noon | `night`, `sim-seasons-copper`, orange Sun, teal Earth | The copper orrery you drag Earth around |
+| **Reasons for the Seasons** | Night sky seen from a little above Earth's path, with a window on two cities at noon | Night blue `#0E1B2C`, warm Sun, a real map on Earth, yellow for the first city and mint for the second, orange for the one thing to do; page-local in `lesson.css` | The leaning orange line through Earth |
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
 | **The Figure-It-Out Fair** | A county fair at sundown, nine striped booths under a Ferris wheel | Plum, rose and peach sky, cream booths, one awning color for words, numbers and shapes; page-local in `fair.css` | The wheel that lights a car for every ribbon |
 | **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike, fern | The red-and-white surveyor's staff that counts the layers |
@@ -523,7 +523,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | `jodi-desk-panel` | #7A5C3C |  | Jodi — Desk panel (50% opacity). From /assets/jodi/*-v2.svg. |
 | `jodi-brass` | #D4AF6A |  | Jodi — Desk name plate (65% opacity). From /assets/jodi/*-v2.svg. |
 | `jodi-shadow` | #4A3520 |  | Jodi — Drop shadow color, always at 15% opacity. From /assets/jodi/*-v2.svg. |
-| `sim-seasons-copper` | #E59677 |  | Reasons for the Seasons: the copper orrery (orange 55% + cream). Night page. From the sim's own :root. |
+| `sim-seasons-copper` | #E59677 |  | Reasons for the Seasons, first version only: its copper orbit. Not used since AA-292. |
 | `sim-wolves-topo` | #C9D7DD |  | Wolves & Deer: topo map ground (light). From the sim's own :root. |
 | `sim-wolves-lake` | #BCD5DF |  | Wolves & Deer: lakes. From the sim's own :root. |
 | `sim-wolves-pine` | #2E5A4C |  | Wolves & Deer: pines. From the sim's own :root. |

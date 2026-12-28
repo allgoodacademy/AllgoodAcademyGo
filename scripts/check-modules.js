@@ -1166,6 +1166,7 @@ const STANDARD_CODE = [
   /^CCSS W\.[6-8]\.8$/,
   /^CASEL (Self-Awareness|Self-Management|Social Awareness|Relationship Skills|Responsible Decision-Making)$/,
   /^PFE (Saving|Investing|Managing Credit) 8-\d+$/,
+  /^NGSS (MS|HS|[K1-5])-[A-Z]{2,3}\d-\d$/,
   /^ACTFL (Interpretive|Interpersonal|Presentational) Communication$/,
 ];
 {
@@ -1356,8 +1357,8 @@ const STANDARD_CODE = [
         continue;
       }
       // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
-      // The Snowball's three (AA-291): its shell.js COUNTS list, held by tests/snowball.test.mjs.
-      if (['grow-curve', 'early-or-more-30', 'debt-payment'].includes(key) || /^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
+      // The Snowball's three (AA-291) and Reasons for the Seasons' three (AA-292): each shell.js COUNTS list, held by its test.
+      if (['grow-curve', 'early-or-more-30', 'debt-payment', 'closest', 'singapore', 'buenos-aires'].includes(key) || /^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);

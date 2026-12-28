@@ -271,12 +271,12 @@ Five `meta` keys are new on the allowlist: `pct`, `stop`, `choices` (a list of o
 
 ### Simulations
 
-Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` the first version of The Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
+Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` the first version of Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` the first version of The Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
 
 | Sim | Events |
 |---|---|
 | Water Cycle | `wc_step_start`, `wc_step_end`, `wc_prediction`, `wc_reveal`, `wc_attempt`, `wc_hint`, `wc_class_vote`, `wc_explanation`, `wc_transfer` |
-| Seasons | `rs_step_start`, `rs_step_end`, `rs_prediction`, `rs_reveal`, `rs_attempt`, `rs_hint`, `rs_class_vote`, `rs_explanation`, `rs_transfer`, `rs_free_city` (a city picked in the free-play step, `city`) |
+| Seasons, first version (older data only: nothing has sent these since AA-292, 2026-12-28; Insider still reads them) | `rs_step_start`, `rs_step_end`, `rs_prediction`, `rs_reveal`, `rs_attempt`, `rs_hint`, `rs_class_vote`, `rs_explanation`, `rs_transfer`, `rs_free_city` (a city picked in the free-play step, `city`) |
 | Wolves and Deer | `wd_step_start`, `wd_step_end`, `wd_prediction`, `wd_reveal`, `wd_attempt`, `wd_hint`, `wd_class_vote`, `wd_explanation`, `wd_transfer`, `wd_play` (the model played or paused), `wd_control` (food or a harsh winter changed, `control`, `value`) |
 | Snowball, first version (older data only: nothing has sent these since AA-291, 2026-12-28; Insider still reads them) | `sb_step_start`, `sb_step_end`, `sb_prediction`, `sb_reveal`, `sb_attempt`, `sb_hint`, `sb_class_vote`, `sb_explanation`, `sb_transfer`, `sb_play` (the roll played), `sb_bumpy` (the bumpy-lane toggle, `on`), `sb_flag_drag` (the flag dragged, `startAge`) |
 
@@ -351,6 +351,18 @@ Its first tries are also kept in `module_progress/make-the-call` (`state`), as a
 | `sim_finish` | The last screen opened (`rounds` 5, `minutes`). | Finish rate and time on task. |
 
 `step` is the part reached (1 to 5), and `module_complete` means the last screen opened. The first tries, the part a student is in and the three numbers the last screen shows are also kept in `module_progress/snowball` (`state`), so a student comes back to their part on any device. A Present session sends `present_mode` and nothing else.
+
+**Reasons for the Seasons** (`sim_*`, stream `seasons`, AA-292, RS2, 2026-12-28): the shared sim kit. Every event carries `sim: "seasons"` and `v: "2.0"`; no new event or meta key. Items are `trade` (Earth dragged from June to December), `closest`, `tilt`, `singapore` and `buenos-aires`. Item ids and numbers only, never a word the student saw, and nothing on the page can be typed. Admin · Teacher. 2 years.
+
+| Event | When, and its meta | Decision it serves |
+|---|---|---|
+| `sim_start` | Start was pressed (`mode` solo). | How many who open it begin. |
+| `sim_run` | Something with nothing to get right was done: `trade` (`try` 1); `tilt` set to 0 (`try` 1, `setting` 0) and set so Chicago gets 17 hours (`try` 2, `setting` the tilt in whole degrees). | Whether students reach the tilt, and what they do with it. |
+| `sim_predict` | The guess about when Earth is closest to the Sun (`closest`, `prediction` `july`, `jan` or `same`, `match`, `try` 1, `firstTry`). Only `firstTry: true` counts toward a skill. | How many start out thinking summer means closer. |
+| `sim_check` | An answer about a new city: `singapore` (`pick` `hours6`, `flip` or `mins`) and `buenos-aires` (`pick` `long`, `short` or `twelve`; `paired_item` `closest` and `first_try_match`, that visit's guess about distance). `match`, `firstTry`. Only `firstTry: true` counts. | Whether the tilt idea carries to a new place, and for whom. |
+| `sim_finish` | The last screen opened (`rounds` 5, `minutes`). | Finish rate and time on task. |
+
+`step` is the part reached (1 to 5), and `module_complete` means the last screen opened. The first tries, the part a student is in and the guess the last screen shows are also kept in `module_progress/reasons-for-the-seasons` (`state`). A finish from the first version stays a finish. A Present session sends `present_mode` and nothing else.
 
 **The Whole Computer** (`sim_*`, stream `computer`, AA-220, WC1, 2026-12-26): the shared sim kit. Every event carries `sim: "the-whole-computer"` and `v: "1"`; no new event or meta key. `sim_start` and `sim_finish` carry `level` (1, 2, 3, 5, 6, 8, 4 for the big job, 9 for the quick check). `sim_check` carries `item` `<level>:<skill>`, `match` and `firstTry`, from the second job in each level and the big job; the quick check's items are `check:<level>` and never count toward a skill. `sim_predict` is a tapped answer to a question in a scene. Item ids and choices only. `module_complete` means the big job is done. Jodi's voice sends the shared `audio_mode`. Admin · Teacher. 2 years.
 

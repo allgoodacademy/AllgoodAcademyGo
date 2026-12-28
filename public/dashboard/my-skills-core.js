@@ -16,7 +16,7 @@ export const PICKS = 3;                      // goals offered at a time
 export const VIEWS = ['chart', 'growth', 'cards'];
 export const MARK = 5;                       // the next mark is always this many skills on, at most
 // The areas, in the design's order (AREAS is the badges' own order).
-export const AREA_ORDER = ['safe', 'people', 'ai', 'info', 'name', 'self', 'es', 'money', 'device'];
+export const AREA_ORDER = ['safe', 'people', 'ai', 'info', 'name', 'self', 'es', 'money', 'science', 'device'];
 
 /* What the dashboard (window.agDash) knows about this student: their teachers' assignments and
    focus skills, what they opened. nextFor() takes assigned and startedPacks. */
