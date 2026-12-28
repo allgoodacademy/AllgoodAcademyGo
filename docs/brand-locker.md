@@ -427,7 +427,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | **Water Cycle** | A mountain valley in cross-section, day | Teal-wash sky to cream, cream-border terrain, teal vapor, orange sun | The rain shadow over the mountain |
 | **The Snowball** | A snow-covered field seen from straight above, day | Cool snow white, green grass in the trail, dark teal signs, orange action; page-local in `lesson.css` | The trail a rolling snowball clears: the wider it is, the more money |
 | **Reasons for the Seasons** | Night sky seen from a little above Earth's path, with a window on two cities at noon | Night blue `#0E1B2C`, warm Sun, a real map on Earth, yellow for the first city and mint for the second, orange for the one thing to do; page-local in `lesson.css` | The leaning orange line through Earth |
-| **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
+| **Wolves & Deer** | A snowy valley seen from its near side, day, with its record underneath | Pale snow and blue sky, dark spruces, green for young trees, brown for deer, slate for wolves (each line and count in its animal's color), orange for the one thing to do; page-local in `lesson.css` and `valley.js` | The herd you can count: one deer drawn is 25 deer, one wolf is one wolf |
 | **The Figure-It-Out Fair** | A county fair at sundown, nine striped booths under a Ferris wheel | Plum, rose and peach sky, cream booths, one awning color for words, numbers and shapes; page-local in `fair.css` | The wheel that lights a car for every ribbon |
 | **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike, fern | The red-and-white surveyor's staff that counts the layers |
 | **The Whole Computer** | A sheet of flat color with one real-looking laptop on it | One strong flat color a level (yellow cover, violet, green, teal…), dark slate laptop, white pages inside; page-local in `lesson.css` | The laptop lid that fills with stickers |
@@ -524,13 +524,13 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | `jodi-brass` | #D4AF6A |  | Jodi — Desk name plate (65% opacity). From /assets/jodi/*-v2.svg. |
 | `jodi-shadow` | #4A3520 |  | Jodi — Drop shadow color, always at 15% opacity. From /assets/jodi/*-v2.svg. |
 | `sim-seasons-copper` | #E59677 |  | Reasons for the Seasons, first version only: its copper orbit. Not used since AA-292. |
-| `sim-wolves-topo` | #C9D7DD |  | Wolves & Deer: topo map ground (light). From the sim's own :root. |
-| `sim-wolves-lake` | #BCD5DF |  | Wolves & Deer: lakes. From the sim's own :root. |
-| `sim-wolves-pine` | #2E5A4C |  | Wolves & Deer: pines. From the sim's own :root. |
-| `sim-wolves-sapling` | #5E8F4E |  | Wolves & Deer: saplings. From the sim's own :root. |
-| `sim-wolves-browsed` | #A6876A |  | Wolves & Deer: browsed saplings. From the sim's own :root. |
-| `sim-wolves-deer` | #8A4B2A |  | Wolves & Deer: deer. From the sim's own :root. |
-| `sim-wolves-wolf` | #3E4A55 |  | Wolves & Deer: wolves. From the sim's own :root. |
+| `sim-wolves-topo` | #C9D7DD |  | Wolves & Deer, first version only: topo map ground (light). Not used since AA-293. |
+| `sim-wolves-lake` | #BCD5DF |  | Wolves & Deer, first version only: lakes. Not used since AA-293. |
+| `sim-wolves-pine` | #2E5A4C |  | Wolves & Deer, first version only: pines. Not used since AA-293. |
+| `sim-wolves-sapling` | #5E8F4E |  | Wolves & Deer, first version only: saplings. Not used since AA-293. |
+| `sim-wolves-browsed` | #A6876A |  | Wolves & Deer, first version only: browsed saplings. Not used since AA-293. |
+| `sim-wolves-deer` | #8A4B2A |  | Wolves & Deer, first version only: deer. Not used since AA-293. |
+| `sim-wolves-wolf` | #3E4A55 |  | Wolves & Deer, first version only: wolves. Not used since AA-293. |
 | `sim-dig-tan` | #C79A62 |  | The Dig: tan sandstone (layer 6, the T. rex layer). From William's Petrified Forest photos; the sim's own :root. |
 | `sim-dig-shale` | #B9C2C4 |  | The Dig: pale shale. The sim's own :root. |
 | `sim-dig-dusk` | #857189 |  | The Dig: dusk purple (the Stegosaurus layer). The sim's own :root. |

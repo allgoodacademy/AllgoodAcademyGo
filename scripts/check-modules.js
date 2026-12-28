@@ -1357,8 +1357,8 @@ const STANDARD_CODE = [
         continue;
       }
       // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
-      // The Snowball's three (AA-291) and Reasons for the Seasons' three (AA-292): each shell.js COUNTS list, held by its test.
-      if (['grow-curve', 'early-or-more-30', 'debt-payment', 'closest', 'singapore', 'buenos-aires'].includes(key) || /^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
+      // The Snowball's three (AA-291), Reasons for the Seasons' three (AA-292) and Wolves & Deer's two (AA-293): each shell.js COUNTS list, held by its test.
+      if (['grow-curve', 'early-or-more-30', 'debt-payment', 'closest', 'singapore', 'buenos-aires', 'no-wolves', 'isle-royale'].includes(key) || /^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);

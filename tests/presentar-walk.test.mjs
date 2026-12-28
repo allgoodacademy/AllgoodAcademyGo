@@ -224,7 +224,7 @@ test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches w
 });
 
 /* ── The six simulations and the Skills Labs match (AA-60 VS3; Jolene's Lemonade joined in AA-155, Start It in AA-166, Make the Call in AA-168) ─────────────── */
-const SIMS = { 'the-dig': '#present', 'what-did-you-just-tell-it': '#present', watercycle: '#presentBtn', seasons: '.lr-present', 'wolves-and-deer': '#presentBtn', snowball: '.lr-present', 'jolenes-lemonade': '#present', 'talking-through-conflict': '#tbar [data-present]', 'start-it': '#present', 'make-the-call': '#present' };
+const SIMS = { 'the-dig': '#present', 'what-did-you-just-tell-it': '#present', watercycle: '#presentBtn', seasons: '.lr-present', 'wolves-and-deer': '.lr-present', snowball: '.lr-present', 'jolenes-lemonade': '#present', 'talking-through-conflict': '#tbar [data-present]', 'start-it': '#present', 'make-the-call': '#present' };
 // Jolene's Lemonade kept the retired Challenge's URL; the rest live under /simulations/.
 const SIM_PATH = (slug) => (slug === 'jolenes-lemonade' ? '/educational-games/jolenes-lemonade-challenge/' : slug === 'start-it' ? '/jsh/skills-labs/start-it-plan-it-finish-it/' : slug === 'make-the-call' ? '/jsh/skills-labs/make-the-call/' : `/simulations/${slug}/`);
 const simLook = (page, sel) => page.evaluate((sel) => {

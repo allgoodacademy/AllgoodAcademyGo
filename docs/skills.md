@@ -61,6 +61,8 @@ The Snowball (AA-291) has three `items`: `grow-curve` → `fin.save.growth`, `ea
 
 Reasons for the Seasons (AA-292) has three `items`: `closest` → `sci.space.not-distance` (a guess, sent as `sim_predict`), `singapore` → `sci.space.latitude`, `buenos-aires` → `sci.space.predict-season` (both `sim_check`). First try only. All three carry NGSS MS-ESS1-1, the seasons part.
 
+Wolves & Deer (AA-293) has two `items`: `no-wolves` → `sci.eco.predator-loss` (a guess, sent as `sim_predict`) and `isle-royale` → `sci.eco.predict-place` (`sim_check`). First try only. Both carry NGSS MS-LS2-2. Your turn (30 winters) is practice and has no tag.
+
 Level 3 (Speak Up or Let It Go) has no right answer. An item in this map is read as right or wrong, so the map can't hold "practiced". Its two questions, `l3-cost` and `l3-new`, are saved and sent (`sim_predict`, no `match`) **without a skill**. `sel.decide.name-the-cost` fits them, and would be the tag if the map ever gets a "practiced" state.
 
 ## Historias (AA-145)
@@ -90,7 +92,7 @@ An Español course (a story row with `course`) is weeks of short pieces. Only it
 
 ## The id rule, and never renaming
 
-- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`; AA-291: `fin.save.*`, `fin.credit.*`), `sci` (science, AA-292: `sci.space.*`). Reuse a domain before adding one.
+- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`; AA-291: `fin.save.*`, `fin.credit.*`), `sci` (science, AA-292: `sci.space.*`; AA-293: `sci.eco.*`). Reuse a domain before adding one.
 - **A live id is never renamed.** Reports join old answers to skills through the registry, so a renamed id splits one skill's history in two. Change the `name`, `studentName` or `canDo` freely (they are only words); to retire a skill, take it off every item and leave it in the catalog.
 - Reuse a skill across labs when the Can-Do line is the same ability: "Raise it in the right room" is fed by Social Intelligence Cases 2 and 3 and Professional Brand Cases 3 and 5, and the card combines them.
 

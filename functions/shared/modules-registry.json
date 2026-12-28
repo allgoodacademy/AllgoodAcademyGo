@@ -1831,7 +1831,7 @@
     {
       "id": "reasons-for-the-seasons",
       "name": "Reasons for the Seasons",
-      "shareCopy": {"what": "you'll move Earth around the Sun and change its tilt to explain the seasons.", "lookFor": "what happens to the seasons when Earth doesn't lean.", "shareQuestion": "Why is it winter in Chicago while it's summer in Sydney?", "reviewedFor": "sha256:62d7c1d0715f"},
+      "shareCopy": {"what": "you'll move Earth around the Sun and change its tilt to explain the seasons.", "lookFor": "what happens to the seasons when Earth doesn't lean.", "shareQuestion": "Why is it winter in Chicago while it's summer in Sydney?", "reviewedFor": "sha256:61c5a8b393a1"},
       "type": "sim",
       "classFormat": "present",
       "icon": "seasons",
@@ -1859,22 +1859,28 @@
     {
       "id": "wolves-and-deer",
       "name": "Wolves & Deer",
-      "shareCopy": {"what": "you'll count wolves and deer from the air and see how their numbers change.", "lookFor": "what happens to the deer when wolves go up or down.", "shareQuestion": "Why do wolf and deer numbers rise and fall together?", "reviewedFor": "sha256:0b06695cfd1b"},
+      "shareCopy": {"what": "you'll take the wolves out of a valley, then run it for 30 winters.", "lookFor": "which line turns first, the deer or the wolves.", "shareQuestion": "Why do wolf numbers keep going up after deer numbers start to drop?", "reviewedFor": "sha256:9d28d5df513f"},
       "type": "sim",
       "classFormat": "present",
       "icon": "wildlife",
-      "thumb": "/assets/thumbs/wolves-and-deer-v1.svg",
+      "thumb": "/assets/thumbs/wolves-and-deer-v2.svg",
       "pack": null,
       "url": "/simulations/wolves-and-deer/",
       "simulationId": "wolves-and-deer",
+      "present": true,
       "stream": "wolves-and-deer",
-      "eventPrefix": "wd",
-      "stepsTotal": 6,
-      "durationMinutes": 15,
-      "events": ["module_complete", "module_open", "present_mode", "step", "wd_attempt", "wd_class_vote", "wd_control", "wd_explanation", "wd_hint", "wd_play", "wd_prediction", "wd_reveal", "wd_step_end", "wd_step_start", "wd_transfer"],
+      "eventPrefix": "sim",
+      "oldEventPrefix": "wd",
+      "stepsTotal": 5,
+      "durationMinutes": 10,
+      "events": ["module_complete", "module_open", "present_mode", "sim_check", "sim_finish", "sim_predict", "sim_retry_result", "sim_run", "sim_score", "sim_start", "step"],
       "mastery": null,
       "evidence": [],
       "skillTags": [],
+      "items": {
+        "no-wolves": {"skills": ["sci.eco.predator-loss"], "label": "Predicted the deer with no wolves"},
+        "isle-royale": {"skills": ["sci.eco.predict-place"], "label": "Predicted Isle Royale by 2026"}
+      },
       "status": "reviewed"
     },
     {
