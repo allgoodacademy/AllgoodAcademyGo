@@ -272,7 +272,6 @@ export const ARTICLES = [
     },
     {
         id: 'espanol-n1-u1', who: 'teacher', group: 'Your class', read: '30-second read',
-        waits: 'espanol-n1-u1',
         title: 'Use Español, Level 1',
         dynamic: ['Español, Level 1 · Unidad 1: ¡Hola!', 'Para imprimir'],
         steps: [

@@ -139,7 +139,9 @@ test('El Viaje V2: four stops, one skill; what left the story keeps its history 
     assert.deepEqual(live.sort(), ['puerta:6', 'puerta:7', 'puerta:8', 'puerta:9']);
     for (const k of live) assert.deepEqual(items[k].skills, [BE]);
     for (const id of ['es.register.tu-usted', 'es.verb.conditional', 'es.verb.subjunctive.unknown']) {
-        assert.equal(nextForSkill(id, { registry: REG, skills: CAT }), null, `${id}: no lesson to send anyone to`);
+        // Español, Level 1 teaches tú and usted (AA-268), so that one has somewhere to go again. Never back to El Viaje.
+        const next = nextForSkill(id, { registry: REG, skills: CAT });
+        assert.equal(next && next.module, id === 'es.register.tu-usted' ? 'espanol-n1-u1' : null, `${id}: where to send someone`);
         const at = CAT[id].reteach.step, k = skillOf(skillSplits(MODULE_DATA, { 'el-viaje': items }, five.map((u) => stu(u, [gate('el-viaje', Number(at.split(':')[1]), 1)]))), id);
         assert.deepEqual([k.right, k.checks], [5, 5], `${id}: old answers still count`);
     }

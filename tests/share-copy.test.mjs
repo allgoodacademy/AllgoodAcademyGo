@@ -96,7 +96,7 @@ test('student lines never say "free" or "no account", and name no student', () =
 
 test('Spanish modules get the Spanish join line, the rest do not', () => {
     const es = SHAREABLE.filter(isSpanishRow).map((m) => m.id).sort();
-    assert.deepEqual(es, ['el-amanecer', 'el-mundial', 'el-viaje', 'estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3', 'la-habana', 'la-selva', 'ser-o-estar']);
+    assert.deepEqual(es, ['el-amanecer', 'el-mundial', 'el-viaje', 'espanol-n1-u1', 'estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3', 'la-habana', 'la-selva', 'ser-o-estar']);
     assert.match(shareBody(row('la-selva'), CAT), /^Abre el enlace y escribe un apodo\. Open this and type a nickname if it asks\.$/m);
     assert.doesNotMatch(shareBody(row('social-intelligence'), CAT), /Abre el enlace/);
 });

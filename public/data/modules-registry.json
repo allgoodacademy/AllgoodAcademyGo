@@ -2373,7 +2373,7 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:8bd3dd4604cb"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:238d93986fae"},
       "course": {
         "level": 1,
         "unit": 1,
@@ -2494,9 +2494,6 @@
           "teach": "Semana 2, ¿Cómo está?"
         }
       },
-      "hidden": true,
-      "hiddenSince": "2026-12-28",
-      "hiddenReason": "Built and approved, and waiting for William to turn it on from chat (AA-268). Until then an admin or a UAT-TEST teacher sees it with ?live=preview. To open it: node scripts/lesson-switch.mjs espanol-n1-u1 on.",
       "status": "reviewed"
     },
     {
