@@ -197,6 +197,22 @@ test('one step opens it everywhere, one step hides it, and a round trip changes 
     fs.rmSync(dir, { recursive: true });
 });
 
+test('what the course only practices reaches no skill, report or evidence', () => {
+    const named = ROW.teacher.practiced.map((x) => x.code.replace(/^ACTFL /, ''));
+    assert.equal(named.length, 3);
+    const said = JSON.stringify([ROW.items, ROW.evidence, ROW.skillTags, JSON.parse(read('report.json'))]);
+    for (const n of named) assert.ok(!said.includes(n), n);
+    // Names only: ACTFL's own Can-Do statements may not be copied here.
+    assert.doesNotMatch(JSON.stringify(ROW.teacher), /I can|Learners/);
+});
+
+test('William\'s mouth moves in every scene he talks in: no scene hands him a still face while a line plays', () => {
+    for (const s of ['uff', 'abrazo']) {
+        const src = new RegExp(` ${s}:\\(\\)=>.*`).exec(read('js/video.js'))[0];
+        assert.match(src, /who\('anfitrion',[^)]*\)/); assert.doesNotMatch(src, /who\('anfitrion',[^)]*'feliz'\)/, s);
+    }
+});
+
 test('the kid-safe scan reads the course\'s own words', () => {
     const seen = new Map(sources());
     for (const f of ['u1.js', 'video.js', 'app.js']) assert.ok((seen.get(`public/espanol/nivel-1/js/${f}`) || []).length > 20, f);

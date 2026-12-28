@@ -294,7 +294,7 @@ for (const m of REGISTRY) if (m.tilePicture !== undefined && (m.tilePicture !== 
 // of the student blurb. cases matches stepsTotal (a lab's Cases, a Challenge's scenarios) and
 // every standard is one of the entry's own iste/ccss skillTags. A grade level is teacher-only,
 // so the student text of such an entry (blurb, hub.cardBlurb) may not name a grade.
-for (const m of REGISTRY.filter((x) => x.teacher !== undefined)) {
+for (const m of REGISTRY.filter((x) => x.teacher !== undefined && !x.course)) {
   const t = m.teacher, where = `registry: "${m.id}" teacher`;
   if (!t || typeof t !== 'object' || Array.isArray(t)) { fail(`${where} must be an object`); continue; }
   const allowed = ['objective', 'grades', 'cases', 'note', 'standards'];
@@ -380,6 +380,7 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
   }
   {
     const hub = read('public/espanol/index.html');
+    if (require('./lib/lesson-switch.js').hubWith(hub, REGISTRY, stories) !== hub) fail('public/espanol/index.html: its Cursos section or its top is out of date (scripts/lib/lesson-switch.js writes both; run the lesson switch again)');
     for (const st of stories) {
       // A series nivel (Estampas, AA-115) has no postcard of its own: the hub shows ONE postcard per
       // place, which opens the level map and uses one of that place's nivel pictures (checked below).
@@ -1124,6 +1125,19 @@ try {
     if (rep.story !== m.id) fail(`${dir}report.json: story "${rep.story}" != registry id "${m.id}"`);
     if (n !== Number(m.stepsTotal) || stops !== Number(m.stepsTotal)) fail(`${dir}: ${n} stops in report.json, ${stops} in js/site.js, registry stepsTotal is ${m.stepsTotal}`);
     if ((rep.weeks || []).length !== m.course.weeks) fail(`registry: course "${m.id}" says ${m.course.weeks} weeks, its report.json has ${(rep.weeks || []).length}`);
+    const names = (rep.weeks || []).map((w) => w.t);
+    if (JSON.stringify(m.course.weekNames) !== JSON.stringify(names)) fail(`registry: course "${m.id}" course.weekNames must be its weeks' own names: ${names.join(', ')}`);
+    // teacher (AA-268): what its dashboard card and pop-up say to a teacher. `checked` is exactly what its checkpoint can show;
+    // `practiced` is said on the pop-up and /for-teachers/standards/ only, so it may not name a checked one.
+    const tt = m.teacher || {}, tw = `registry: course "${m.id}" teacher`, keys = ['objective', 'grades', 'card', 'checked', 'practiced', 'source', 'workbooks'];
+    for (const k of keys) if (!tt[k] || !tt[k].length) fail(`${tw}.${k} is missing`);
+    for (const k of Object.keys(tt)) if (!keys.includes(k)) fail(`${tw} has unknown key "${k}" (allowed: ${keys.join(', ')})`);
+    const catalog = JSON.parse(read('public/data/skills.json')).skills, taught = [...new Set((rep.checks || []).flatMap((c) => (catalog[c.skill] || {}).standards || []))];
+    for (const x of [...(tt.checked || []), ...(tt.practiced || [])]) if (!/^ACTFL \S/.test(x.code || '') || !String(x.how || '').trim()) fail(`${tw}: each standard needs a code ("ACTFL …", the name only) and how`);
+    for (const x of tt.checked || []) if (!taught.includes(x.code)) fail(`${tw}.checked names "${x.code}", which no checkpoint question's skill carries`);
+    for (const x of tt.practiced || []) if ((tt.checked || []).some((y) => y.code === x.code)) fail(`${tw}: "${x.code}" is both checked and practiced`);
+    if ((tt.workbooks || []).length !== m.course.weeks) fail(`${tw}.workbooks: one PDF for each of its ${m.course.weeks} weeks`);
+    for (const w of tt.workbooks || []) if (!fs.existsSync(path.join(root, 'public', w))) fail(`${tw}.workbooks: public${w} does not exist`);
     // Only the checkpoint is evidence: every question tagged with its own Can-Do's skill, and nothing else tagged.
     const want = new Map((rep.checks || []).map((c) => [`cp:${c.id}`, c.skill]));
     for (const [k, skill] of want) if (!m.items || !m.items[k] || m.items[k].skills.join() !== skill) fail(`registry: course "${m.id}" \`items\` "${k}" must name the skill of its Can-Do, ${skill}`);

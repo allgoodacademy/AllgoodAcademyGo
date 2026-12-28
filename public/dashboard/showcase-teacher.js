@@ -281,7 +281,7 @@ export function homeRows() {
     out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
-    out += C.row('Historias en español', C.of('story'), { all: 'espanol', wide: true });
+    out += C.row('Historias en español', C.coursesFirst(C.of('story')), { all: 'espanol', wide: true });
     out += C.row('Videos', C.of('video'), { note: 'Stops to answer, or present to the class', all: 'videos', wide: true });
     return out;
 }
