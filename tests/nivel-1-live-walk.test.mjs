@@ -8,6 +8,7 @@
 //   2. A class with no devices, by raised hands, on a small board, start to end.
 //   3. Thirty students at once: every count right, two drop and come back, nobody's name or pick anywhere it shouldn't be.
 //   4. A class that ends early: each student gets what the class didn't reach, on their own.
+//   5. The button: "Teach Week 1 live" in the Week 1 band and on the landing page, at five sizes, over nothing, moving nothing.
 // Skips (does not fail) without Playwright or the emulator. LIVE_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,6 +34,8 @@ async function fits(page, label) {
     assert.deepEqual(bad, [], `${label}: cut off`);
 }
 const look = async (page, name) => { await fits(page, name); await axe(page, name); await nameless(page, name); await shot(page, name.replace(/\W+/g, '-')); };
+// The back row can read it (William, 2026-12-28): the question and the choices, in pixels.
+const big = async (page, least, label) => { const px = await page.evaluate(() => ['.lk-q', '.lk-big li>span'].map((q) => parseFloat(getComputedStyle(document.querySelector(`#ll-body ${q}`)).fontSize))); assert.ok(px[1] >= least && px[1] <= 30 && px[0] >= px[1], `${label}: question ${px[0]}px, choices ${px[1]}px, at least ${least}`); };
 const openVote = async (t, n) => { await t.waitForFunction(() => { const b = document.querySelector('#lk-vote'); return b && !b.disabled; }, null, { timeout: 90000 }); await t.click('#lk-vote'); await t.waitForSelector('#lk-show'); };
 
 test('a live class: a traveler, four votes, a partner, then the first practice day alone', { skip, timeout: 600000 }, async () => {
@@ -53,7 +56,7 @@ test('a live class: a traveler, four votes, a partner, then the first practice d
         await until(async () => { const r = await live(CODE); return r.phase === 'vote' && r.round === round; }, 'the vote is open');
         const r = await live(CODE);
         await Promise.all(kids.map(async (k, i) => { await k.page.waitForFunction((rd) => document.querySelector('.lk-opts') && /Vote again/.test(document.querySelector('#lk-scr').textContent) === (rd === 2), round, { timeout: 30000 }); await tap(k, 'ABC'[r.order[r.stopId].indexOf(picks[i])]); }));
-        await boardSays(t, '#lk-n', '5 of 5 answered');
+        await boardSays(t, '#lk-n', '5 of 5 answered'); await big(t, 28, `the vote at ${BOARD.width}, round ${round}`);
     };
     for (const [n, id] of STOPS.entries()) {
         const right = RIGHT[id];
@@ -106,9 +109,9 @@ test('raised hands: a whole class with no devices, on a small board', { skip, ti
     for (const [n, id] of STOPS.entries()) {
         await t.waitForSelector('#ll-scene .n1h > *'); await t.waitForTimeout(500); await look(t, `small ${n + 1} film`);
         if (n % 2) { await t.click('.n1-skip'); await t.click('#lk-vote'); } else await openVote(t);
-        await t.waitForSelector('#lk-count'); await look(t, `small ${n + 1} vote`); await t.click('#lk-count');
+        await t.waitForSelector('#lk-count'); await big(t, 20, `small ${n + 1} vote`); await look(t, `small ${n + 1} vote`); await t.click('#lk-count');
         for (let i = 0; i < 3; i++) await t.locator('#lk-hands input').nth(i).fill(String([12, 6, 4][i]));
-        await look(t, `small ${n + 1} hands`); await t.click('#lk-show'); await t.waitForSelector('#lk-check'); await look(t, `small ${n + 1} counts`);
+        await big(t, 18, `small ${n + 1} hands`); await look(t, `small ${n + 1} hands`); await t.click('#lk-show'); await t.waitForSelector('#lk-check'); await look(t, `small ${n + 1} counts`);
         assert.equal((await counted(CODE, id, 'r1')).counts[id].hands[0], 1); await t.click('#lk-check'); await t.waitForSelector('#lk-next'); await t.waitForTimeout(500); await look(t, `small ${n + 1} answer`); await t.click('#lk-next');
     }
     await t.waitForSelector('.n1-say'); await look(t, 'small say it to a person'); for (let i = 0; i < 4; i++) await t.locator('.n1-line').nth(i).click();
@@ -167,4 +170,30 @@ test('thirty students at once: every count right, two drop and come back, no nam
     await t.click('#lk-end'); await boardEnd(t); await until(async () => (await ballots(CODE)).length === 0, 'every ballot is deleted');
     for (const x of [T, ...kids]) assert.deepEqual(x.errors, []);
     await Promise.all([T, ...kids].map((x) => x.ctx.close()));
+});
+
+test('the teacher\'s button: in the Week 1 band and on the landing page, over nothing, and nothing moves for it', { skip, timeout: 300000 }, async () => {
+    const CODE = `N1D${RUN}`, T = await teacher('N1_button', [CODE], BOARD, ASSIGNED), t = T.page, kid = await member(CODE, SEAT);
+    const at = (page, screen) => page.evaluate((path) => {
+        if (path) { P.hi = 1; P.tr = 'jose'; for (const p of PIE) if (path === 'done') P.done[p[0]] = 1; CURSO.go('path'); }
+        scrollTo(0, 0); const m = document.querySelector('main'), b = m.querySelector('[data-teach-live]'), all = [...m.querySelectorAll('*')].filter((e) => !e.closest('.ts')), rects = () => JSON.stringify(all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+        // no strip above the course: it starts where the site's bar ends
+        const gap = m.getBoundingClientRect().top + scrollY - (document.querySelector('.ab-bar').getBoundingClientRect().bottom + scrollY);
+        if (!b) return { gap };
+        const r = b.getBoundingClientRect(), over = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) { const n = w.currentNode; if (b.contains(n) || !n.data.trim() || !n.parentElement.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) over.push(n.data.trim()); }
+        const was = rects(), home = b.parentNode; b.remove(); const still = rects() === was; home.append(b);
+        return { gap, words: b.textContent, h: Math.round(r.height), over, still, band: !!b.closest('.tw'), wide: r.right <= innerWidth && r.left >= 0 };
+    }, screen);
+    for (const size of [BOARD, SMALL, SEAT, { width: 820, height: 1180 }, { width: 320, height: 640 }]) {
+        const name = `${size.width}`;
+        await t.setViewportSize(size); await t.goto(`${base}${URL_}`); await t.waitForSelector('main [data-teach-live]');
+        assert.deepEqual(await at(t, ''), { gap: 0, words: 'Teach Week 1 live', h: 44, over: [], still: true, band: false, wide: true }, `the landing page at ${name}`); await axe(t, `the landing page at ${name}`); await shot(t, `button-landing-${name}`);
+        for (const s of ['path', 'done']) { assert.deepEqual(await at(t, s), { gap: 0, words: 'Teach Week 1 live', h: 44, over: [], still: true, band: true, wide: true }, `${s} at ${name}`); await axe(t, `${s} at ${name}`); await shot(t, `button-${s}-${name}`); }
+    }
+    // It opens the class from the band, folded or not, and a lesson in between doesn't lose it.
+    await t.setViewportSize(BOARD); await t.evaluate(() => { CURSO.go('pal'); }); await t.waitForSelector('.pal'); await t.evaluate(() => { CURSO.go('path'); });
+    await t.click('.tw [data-teach-live]'); await t.waitForSelector('#lk-go');
+    await kid.page.goto(`${base}${URL_}`); await kid.page.waitForSelector('.ld'); await kid.page.waitForTimeout(1500); assert.deepEqual(await at(kid.page, 'path'), { gap: 0 }, 'a student has no button and no strip');
+    for (const x of [T, kid]) { assert.deepEqual(x.errors, []); await x.ctx.close(); }
 });

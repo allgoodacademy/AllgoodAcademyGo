@@ -152,10 +152,11 @@
     function buttons() {
         $$('[data-teach-live]').forEach(function (b) { b.remove(); });
         if (!classes.length) return;
-        var words = classes.some(function (c) { return c.live; }) ? 'Back to your live class' : 'Teach it live';
+        var back = classes.some(function (c) { return c.live; }) ? 'Back to your live class' : '';
         PLACES.forEach(function (p) {
             var at = $(p[0]);
-            if (at) at.insertAdjacentHTML(p[1], '<button type="button" class="' + p[2] + '" data-teach-live>' + words + (p[2] === 'm-btn' ? ' <span aria-hidden="true">→</span>' : '') + '</button>');
+            // A spot can bring its own words and its page's own button style: data-teach-spot="Teach Week 1 live" data-teach-class="b w".
+            if (at) at.insertAdjacentHTML(p[1], '<button type="button" class="' + (at.dataset.teachClass || p[2]) + '" data-teach-live>' + esc(back || at.dataset.teachSpot || 'Teach it live') + (p[2] === 'm-btn' ? ' <span aria-hidden="true">→</span>' : '') + '</button>');
         });
     }
     // `to`: the lesson she is on (AA-282). Never asked for again, and a class still live in another one is named first.

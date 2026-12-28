@@ -46,10 +46,23 @@ html.lk-live .pfoot{flex-wrap:wrap}
 .lk-big li>u+i{background:var(--color-surface)}
 .lk-big strong{margin-left:auto;flex:none;font-size:1.25rem;font-family:var(--font-display);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .lk-big strong small{font:600 .9rem var(--font-ui);color:var(--color-ink-soft)}
+/* the question and its choices, sized to the panel (live-board.js, fit) */
+.lk-fit .lk-big.lk-big{font-size:var(--lk-size);line-height:1.22}
+.lk-fit .lk-big li>i{width:1.5em;height:1.5em;font-size:.92em}
+.lk-fit .lk-big strong{font-size:1.1em}
+.lk-fit .lk-q.lk-q,.lk-fit .lk-qh.lk-qh{font-size:calc(var(--lk-size)*1.08);line-height:1.22}
+/* too long for the panel: what a class can do without goes, and the rest sits closer */
+.lk-tight .lk-spare,.lk-tight .lk-tally>span{display:none}
+.lk-tight .lk-tally{flex:1 1 auto}
+.lk-tight h2:not(.lk-qh){font-size:20px!important;margin:.1rem 0}
+.lk-tight p:not(.lk-q){margin-block:.25rem!important;line-height:1.32}
+.lk-tight .lk-q.lk-q{margin:.3rem 0}
+.lk-tight .lk-big{gap:.28rem}.lk-tight .lk-big li{padding:.2rem .55rem}
+.lk-tight .lk-hands{margin-top:.35rem}.lk-tight .lk-hands legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lk-tight .lk-nudge{padding:.35rem .7rem}
 .lk-hands{margin-top:.6rem}
 .lk-hands legend{font-weight:700;margin-bottom:.35rem;padding:0}
 .lk-hands div{display:flex;gap:.9rem;flex-wrap:wrap}
-.lk-hands label{display:inline-flex;align-items:center;gap:.4rem;font-weight:700}
+.lk-hands label{display:inline-flex;align-items:center;gap:.7rem;font-weight:700}
 .lk-hands input{font:inherit;width:4rem;min-height:2.75rem;border:2px solid var(--color-ink-soft);border-radius:10px;padding:.2rem .5rem;background:var(--color-surface);color:var(--color-ink)}
 .lk-tally{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:.95rem;flex:1 1 12rem;min-width:0}
 .lk-tally b{white-space:nowrap;flex:none}

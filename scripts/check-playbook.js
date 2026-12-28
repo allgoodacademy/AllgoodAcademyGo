@@ -35,6 +35,7 @@ const OTHER_SURFACES = {
     'Open this question': 'public/insider/index.html',
     // La Habana's live board (AA-267).
     'Skip to the vote': 'public/espanol/la-habana/live.js',
+    'Teach Week 1 live': 'public/espanol/nivel-1/index.html',
     'Say it to a person': 'public/espanol/nivel-1/js/live.js',
     'Let them practice alone': 'public/espanol/nivel-1/js/live.js',
     // Insider's own screens (the Insider entries and the deletion procedure). The five sections

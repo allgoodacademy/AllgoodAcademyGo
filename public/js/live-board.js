@@ -110,7 +110,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     const per = (x, r = rec) => (typeof x === 'function' ? x(r.group) : x);
 
     // ---- writing ------------------------------------------------------------------------------
-    const leave = () => { mc.off(); lesson.leave(); };
+    const leave = () => { sized.disconnect(); redrawn.disconnect(); plain(); mc.off(); lesson.leave(); };
     const clean = (r) => { const { startedAt, changedAt, ...rest } = r; return { ...rest, startedAt: startedAt || serverTimestamp(), changedAt: serverTimestamp() }; };
     // `keep`: the class's counts go to its report in the same write as they go up on the board.
     function write(next, { keep = false } = {}) {
@@ -163,6 +163,29 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     // `s.tag`: a lesson whose first vote isn't its own Case 1 says which Case it is (AA-189).
     const head = (s) => `<span class="lk-tag">${s.tag ? esc(s.tag) : `${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}`}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
     const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+
+    // The question and the choices are as big as the panel lets them be, so the back row can read them: 30px on a 1366x768
+    // laptop, more on a bigger board, never below the lesson's own size. A question too long for the panel even then drops
+    // what it can spare (.lk-tight) and tries again. Run whenever the panel, or what is in it, changes: hands to type, votes,
+    // the answer. A phone's one long column keeps its own size. Styles: .lk-fit and .lk-tight in live-kit.css.
+    const panel = body.parentNode, plain = () => { body.classList.remove('lk-fit'); panel.classList.remove('lk-tight'); };
+    function fit() {
+        const list = body.querySelector('.lk-big');
+        plain();
+        if (!list || !window.matchMedia('(min-width: 821px)').matches) return;
+        const least = Math.ceil(parseFloat(getComputedStyle(list).fontSize));
+        const most = Math.round(Math.max(26, Math.min(44, window.innerWidth * 0.022, window.innerHeight * 0.0391)));
+        const over = () => body.scrollHeight > body.clientHeight + 1 || [...list.children].some((li) => li.scrollWidth > li.clientWidth + 1);
+        for (const tight of [false, true]) {
+            panel.classList.toggle('lk-tight', tight);
+            body.classList.add('lk-fit');
+            for (let px = most; px > least; px -= 1) { body.style.setProperty('--lk-size', `${px}px`); if (!over()) return; }
+            body.classList.remove('lk-fit');
+            if (!over()) return;
+        }
+    }
+    const sized = new ResizeObserver(() => requestAnimationFrame(() => { if (!closed) fit(); })), redrawn = new MutationObserver(fit);
+    sized.observe(body); redrawn.observe(body, { childList: true, subtree: true });
 
     function draw() {
         clearInterval(tick);
@@ -221,7 +244,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     function drawVote(s) {
         const two = rec.round === 2;
         lesson.scene('vote', s, rec.stop);
-        body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2>${H(s.title)}</h2>${two ? `<p>${asks(s) ? '' : '<b>Vote again.</b> '}You've heard each other's reasons. Keep your answer or change it.</p>` : s.setup ? `<p>${s.setup}</p>` : ''}${asks(s) ? `<p class="lk-q">${two ? 'Vote again: ' : ''}${H(s.q)}</p>` : ''}
+        body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2${asks(s) ? '' : ' class="lk-qh"'}>${H(s.title)}</h2>${two ? `<p${asks(s) ? ' class="lk-spare"' : ''}>${asks(s) ? '' : '<b>Vote again.</b> '}<span class="lk-spare">You've heard each other's reasons. Keep your answer or change it.</span></p>` : s.setup ? `<p>${s.setup}</p>` : ''}${asks(s) ? `<p class="lk-q">${two ? 'Vote again: ' : ''}${H(s.q)}</p>` : ''}
             <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${mark(s, k)}</i><span>${words(o)}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
         foot.innerHTML = '<div class="lk-tally"><b id="lk-n" role="status"></b><span aria-hidden="true"><i id="lk-bar"></i></span></div><p class="lk-few" id="lk-few" hidden></p><button class="lk-ghost" id="lk-count" type="button">Count hands</button><button class="lk-cta" id="lk-show" type="button">Show answers</button>';
         $('lk-count').onclick = () => { hands = hands ? null : {}; keepHands(); drawHands(s, true); };
@@ -288,7 +311,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     function drawBars(s) {
         const c = rec.counts[s.id] || {}, now = c[`r${rec.round}`] || {}, two = rec.round === 2, tot = sum(now) || 1, split = isSplit(now);
         lesson.scene('bars', s, rec.stop);
-        body.innerHTML = `${head(s)}<h2>${H(s.title)}</h2>${asks(s) ? `<p class="lk-q">${H(s.q)}</p>` : ''}
+        body.innerHTML = `${head(s)}<h2${asks(s) ? '' : ' class="lk-qh"'}>${H(s.title)}</h2>${asks(s) ? `<p class="lk-q">${H(s.q)}</p>` : ''}
             <ol class="lk-big" aria-label="${two ? 'First vote and second vote' : 'Votes'} for each choice">${opts(s).map((o, k) => {
                 const v = now[o[0]] || 0, was = two ? (c.r1 || {})[o[0]] || 0 : null;
                 return `<li><u data-w="${(v / tot) * 100}"></u><i>${mark(s, k)}</i><span>${words(o)}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
