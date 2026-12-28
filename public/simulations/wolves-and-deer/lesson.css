@@ -11,3 +11,5 @@ body,#stage{background:#DCE8F0}
 @media(max-width:1100px) and (min-width:761px){#auto,#stage:has(#dock:not([hidden])) #auto{bottom:18px}#dock.dial{bottom:8px;padding:8px 12px;gap:10px}.dial .name{font-size:15px}.val{min-width:76px}.dial input{width:20vw}}
 @media(max-width:760px){#cover{width:100%;height:auto;padding:22px 20px 18px;background:#fff}#auto{left:auto;right:10px;bottom:16px}#dock.dial{bottom:72px}#dock.picks.words{bottom:12px}.dial input{width:auto}}
 @media(min-width:761px){body.present #cover{max-width:none;width:min(calc(500px*var(--p)),50%)}}
+/* A short window's last screen: the answers get room to stay on one line, and Jodi's words end left of the "How was it?" card, however tall they run. */
+@media(max-height:560px) and (min-width:761px){#rows li{grid-template-columns:.9fr 1fr 1fr}.real{max-width:calc(100% - 170px)}}

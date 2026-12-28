@@ -1859,7 +1859,7 @@
     {
       "id": "wolves-and-deer",
       "name": "Wolves & Deer",
-      "shareCopy": {"what": "you'll take the wolves out of a valley, then run it for 30 winters.", "lookFor": "which line turns first, the deer or the wolves.", "shareQuestion": "Why do wolf numbers keep going up after deer numbers start to drop?", "reviewedFor": "sha256:0b0fab6aabce"},
+      "shareCopy": {"what": "you'll take the wolves out of a valley, then run it for 30 winters.", "lookFor": "which line turns first, the deer or the wolves.", "shareQuestion": "Why do wolf numbers keep going up after deer numbers start to drop?", "reviewedFor": "sha256:9d28d5df513f"},
       "type": "sim",
       "classFormat": "present",
       "icon": "wildlife",
