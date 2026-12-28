@@ -20,7 +20,7 @@
     "CASEL": "CASEL 5 core competencies (casel.org). Checked 2026-12-20.",
     "CCSS": "Common Core ELA Writing W.6.8, W.7.8, W.8.8 (Research to Build and Present Knowledge). Checked 2026-12-20.",
     "PFE": "2021 National Standards for Personal Financial Education, end of 8th grade (jumpstart.org, 2021_Natl_Standards_Downloadable_final.pdf). Checked 2026-12-28. Official wording: Saving 8-5, 'Compound interest is interest on both the original principal and previously earned interest, as compared to simple interest which is only interest on the original principal.' Investing 8-7, 'The benefits of compounding for building wealth are greatest for people who invest regularly over longer periods of time.' Managing Credit 8-3, 'The longer a loan repayment period and the higher the interest rate, the larger the total amount of interest paid by a borrower.'",
-    "NGSS": "Next Generation Science Standards, middle school (nextgenscience.org). Code MS-ESS1-1. NGSSCHECK",
+    "NGSS": "Next Generation Science Standards, middle school (nextgenscience.org). Code MS-ESS1-1. Opened live 2026-12-28: \"Develop and use a model of the Earth-sun-moon system to describe the cyclic patterns of lunar phases, eclipses of the sun and moon, and seasons.\" Only the seasons part is covered here.",
     "ACTFL": "World-Readiness Standards for Learning Languages, Communication goal area (actfl.org). Checked 2026-12-20."
   },
   "skills": {
