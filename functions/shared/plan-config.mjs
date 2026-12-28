@@ -124,9 +124,7 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf' },
     { id: 'talking-through-conflict', kind: 'Simulation', title: 'Talking Through Conflict', sub: 'A free lesson plan with partner cards, a worksheet and a paper version.',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf' },
-    // The four historias with a guide. La Habana: a Class Playbook, free on TPT for every plan (AA-58).
-    // El Viaje, El Mundial and La selva: their own PDFs here (the TPT playbooks for the last two describe their first versions;
-    // AA-286, AA-287, AA-288).
+    // The four historias with a guide: each has its own free PDF here (AA-286, AA-287, AA-288, AA-290).
     { id: 'el-viaje', kind: 'Historia', title: 'El Viaje', sub: 'In the middle of it, or finished: two past tenses',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/el-viaje-teacher-guide-v2.0.pdf' },
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Verbs that change meaning in the past',
@@ -134,8 +132,7 @@ export const GUIDES = [
     { id: 'la-selva', kind: 'Historia', title: 'La selva', sub: 'One and more than one',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/la-selva-teacher-guide-v2.0.pdf' },
     { id: 'la-habana', kind: 'Historia', title: 'La Habana', sub: 'Ser vs. estar',
-      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Ser-vs-Estar-Story-Lesson-La-Habana-Class-Playbook-Student-Sheet-18577569',
-      storagePath: null },
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/la-habana-teacher-guide-v2.0.pdf' },
 ];
 // A guide with somewhere to get it.
 export const hasGuide = (g) => !!(g && (g.storagePath || g.tptUrl || g.pdfUrl));
