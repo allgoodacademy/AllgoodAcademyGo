@@ -115,7 +115,7 @@ test('who gets what: signed out, no class, a student, two classes, another lesso
     assert.deepEqual([...T.errors, ...k.errors], []); await Promise.all([T.ctx.close(), k.ctx.close()]);
 });
 } else test(`every lesson starts, shows both votes, and ends in its own Practice (part ${part} of ${of})`, { skip, timeout: 1500000 }, async () => {
-    const mine = MODS.filter((m, i) => (only.length ? only.includes(m.id) : i % of === part - 1)).map((m) => m.id), all = mine.length, bad = [], done = [];
+    const mine = MODS.filter((m, i) => (only.length ? only.includes(m.id) : i % of === part - 1)).map((m) => m.id), all = mine.length, bad = [], done = [], again = new Set(), EMULATOR = /INTERNAL ASSERTION FAILED: Unexpected state \(ID: c050\)/;
     const room = async (n) => {
         const CODE = `ME${part}${n}${RUN}`, T = await teacher(`math_every_${part}_${n}`, [CODE], LAPTOP, ASSIGNED), t = T.page, kids = [await member(CODE, PHONE), await member(CODE, SMALL)];
         for (let id; (id = mine.shift());) try {
@@ -127,7 +127,14 @@ test('who gets what: signed out, no class, a student, two classes, another lesso
                 if (!q) { await toTry(t, id); await Promise.all(kids.map((k) => k.page.waitForSelector('.lk-seat .mj-try'))); await seats('their turn'); for (const k of kids) { await player(k.page).right(doBeat(id)); await k.page.click('.mj-say .btn'); await k.page.waitForSelector('.mj-try.ok', { timeout: 4000 }); } await seats('their turn, right'); await t.click('#lk-vote'); }
             }
             await Promise.all(kids.map((k) => inPractice(k, id))); await t.click('#lk-end'); await boardEnd(t); await until(async () => (await live(CODE)).phase === 'end', 'the end is saved'); done.push(id);
-        } catch (e) { await D(`classrooms/${CODE}/live/now`).delete(); bad.push(`${id}: ${e.message.slice(0, 400)} ${(e.stack.match(/live-walk\.test\.mjs:\d+:\d+/g) || []).join(" ")} | board: ${(await t.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 300)} | seat: ${(await kids[1].page.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 300)}`); }
+        } catch (e) {
+            await D(`classrooms/${CODE}/live/now`).delete();
+            // The emulator now and then answers with no timestamp, and the Firestore library stops itself (assertion c050, its own
+            // fromVersion()). Only for that: the same lesson again from the start, once. A second time fails, like anything else.
+            const crashed = [T, ...kids].filter((x) => x.errors.some((m) => EMULATOR.test(m)));
+            if (crashed.length && !again.has(id)) { again.add(id); for (const x of crashed) x.errors.splice(0, x.errors.length, ...x.errors.filter((m) => !EMULATOR.test(m))); console.log(`# ${id}: the emulator sent a reply with no timestamp; walking it again`); mine.unshift(id); continue; }
+            bad.push(`${id}: ${e.message.slice(0, 400)} ${(e.stack.match(/live-walk\.test\.mjs:\d+:\d+/g) || []).join(" ")} | board: ${(await t.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 300)} | seat: ${(await kids[1].page.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 300)}`);
+        }
         bad.push(...[T, ...kids].flatMap((x) => x.errors)); await Promise.all([T, ...kids].map((x) => x.ctx.close()));
     };
     await Promise.all([1, 2, 3].map(room)); assert.deepEqual([...new Set(bad)], []); assert.equal(done.length, all);
