@@ -68,7 +68,6 @@ const OWN_ROW = [
     '/jsh/skills-labs/make-the-call/',
     '/jsh/skills-labs/start-it-plan-it-finish-it/',
     '/simulations/seasons/',
-    '/simulations/snowball/',
     '/simulations/talking-through-conflict/',
     '/simulations/the-dig/',
     '/simulations/the-whole-computer/',
@@ -81,7 +80,7 @@ const OWN_ROW = [
     '/jsh/math-with-jodi/',
     '/simulations/the-figure-it-out-fair/',
 ];
-const CEILING = 46;
+const CEILING = 45;
 
 const pages = PAGES.filter((p) => !p.sourceOnly);
 

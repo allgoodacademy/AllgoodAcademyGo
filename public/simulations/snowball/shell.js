@@ -31,11 +31,11 @@ function found(d){if(PRESENT){settled();return;}const o=readRecord(d),mine=Objec
 function settled(){PL.known=true;PL.q.splice(0).forEach(f=>f());}
 const whenKnown=f=>PL.known?f():PL.q.push(f);
 
+// One thing that happened (play.js calls it). The three counted answers also say whether it was the first try ever.
+const ev=(name,meta)=>{if(PRESENT)return;
+ if(name==='sim_retry_result'||!COUNTS.includes(meta.item)||!('match' in meta))return track(name,meta);
+ whenKnown(()=>{const one=!(meta.item in REC.first);if(one)REC.first[meta.item]=[meta.match,Date.now()];track(name,{...meta,firstTry:one});if(one)save();});};
 const SnowShell={
- // One thing that happened. The three counted answers also say whether it was the first try ever.
- ev(name,meta){if(PRESENT)return;
-  if(!COUNTS.includes(meta.item)||!('match' in meta))return track(name,meta);
-  whenKnown(()=>{const one=!(meta.item in REC.first);if(one)REC.first[meta.item]=[meta.match,Date.now()];track(name,{...meta,firstTry:one});if(one)save();});},
  // Start: the part to open, and what the parts before it left. A finished student, or a teacher, starts at the first.
  begin(){started=true;return completed||PRESENT||REC.part<2?null:{part:REC.part,did:{...REC.did}};},
  // A part has opened. `did` is what the student has done so far.

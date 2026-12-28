@@ -1151,6 +1151,7 @@ const STANDARD_CODE = [
   /^CSTA (MS|HS|[0-9K]+)-[A-Z]{3}-[A-Z]{2}-\d+$/,
   /^CCSS W\.[6-8]\.8$/,
   /^CASEL (Self-Awareness|Self-Management|Social Awareness|Relationship Skills|Responsible Decision-Making)$/,
+  /^PFE (Saving|Investing|Managing Credit) 8-\d+$/,
   /^ACTFL (Interpretive|Interpersonal|Presentational) Communication$/,
 ];
 {
@@ -1341,7 +1342,8 @@ const STANDARD_CODE = [
         continue;
       }
       // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
-      if (/^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
+      // The Snowball's three (AA-291): its shell.js COUNTS list, held by tests/snowball.test.mjs.
+      if (['grow-curve', 'early-or-more-30', 'debt-payment'].includes(key) || /^mon-[a-z]+$/.test(key) || /^\d:[a-z]+$/.test(key) || /^l\d-[a-z]+$/.test(key)) {
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);

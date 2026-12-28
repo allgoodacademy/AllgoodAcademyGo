@@ -33,7 +33,9 @@ const DATA = json('content/standards.json');
 /* ── standards ──────────────────────────────────────────────────────────────────────────── */
 const GROUPS = ['AI and digital life', 'Life skills', 'Science', 'Spanish', 'Games'];
 const PACK_GROUP = { 'digital-decisions': 0, 'ai-decisions': 0, 'real-world-ready': 1, 'room-to-think': 1, espanol: 3 };
-const FRAMEWORKS = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'NGSS', 'ACTFL'];
+const FRAMEWORKS = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'NGSS', 'ACTFL', 'PFE'];
+// Teachers don't know "PFE", so it is always written out.
+const PFE = 'National Standards for Personal Financial Education:';
 const simOf = (m) => SIMS.get(m.simulationId || m.id) || null;
 
 function groupOf(m) {
@@ -50,7 +52,7 @@ function groupOf(m) {
 // "NGSS MS-LS4-1, MS-ESS1-4" -> ['NGSS MS-LS4-1', 'NGSS MS-ESS1-4']; a standard with no codes stays whole.
 function parseStandard(text) {
     let fw = '';
-    return String(text || '').split(/,\s*/).filter(Boolean).map((part) => {
+    return String(text || '').replace(PFE, 'PFE').split(/,\s*/).filter(Boolean).map((part) => {
         const f = FRAMEWORKS.find((x) => part.startsWith(`${x} `));
         if (f) { fw = f; return part; }
         return fw ? `${fw} ${part}` : part;
@@ -88,7 +90,7 @@ function standardLines(list) {
     const out = [];
     for (const f of FRAMEWORKS) {
         const codes = list.filter((c) => c.startsWith(`${f} `)).map((c) => c.slice(f.length + 1));
-        if (codes.length) out.push(`${f} ${codes.join(', ')}`);
+        if (codes.length) out.push(`${f === 'PFE' ? PFE : f} ${codes.join(', ')}`);
     }
     return out.concat(list.filter((c) => !FRAMEWORKS.some((f) => c.startsWith(`${f} `))));
 }

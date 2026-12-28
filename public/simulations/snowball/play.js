@@ -4,7 +4,7 @@
 const S=window.SNOW, $=q=>document.querySelector(q), money=S.money, cv=$("#field"), c=cv.getContext("2d");
 const still=()=>window.AG_REDUCED_MOTION===true;
 /* ---------- events: item ids and numbers only, the shared sim set. shell.js sends and saves. ---------- */
-const t0=Date.now(), Shell=SnowShell, ev=Shell.ev;
+const t0=Date.now(), Shell=SnowShell;
 /* ---------- what the student has done ---------- */
 const fresh=()=>({guess:null,race:{40:{first:null,tries:0,done:null},30:{first:null,tries:0,done:null}},firstMonths:null,payTries:0,pay:null,months:null});
 let st=fresh(), view={}, anim=null;

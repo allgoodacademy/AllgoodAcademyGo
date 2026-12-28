@@ -151,7 +151,9 @@ export function earnedFact(item) {
 // ---------------------------------------------------------------- standards (teacher) -----
 // skills.json `standards` per skill: codes only, never a written-out statement (Curriculum &
 // Learning Science has to verify a source for those first). A framework is the code's first word.
-const FW_ORDER = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'ACTFL'];
+const FW_ORDER = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'ACTFL', 'PFE'];
+// "PFE" is ours, for the National Standards for Personal Financial Education: a teacher reads it written out.
+const said = (c) => String(c).replace(/^PFE\b/, 'National Standards for Personal Financial Education');
 const stdsOf = (id) => ((CAT && CAT[id] && CAT[id].standards) || []);
 const fwOf = (code) => String(code).split(' ')[0];
 /* The lesson's standards: every code once, the codes that every skill shares (only when there are
@@ -179,13 +181,13 @@ export function caseLabel(item, id) {
     const w = item.type === 'challenge' ? 'Moment' : 'Case';
     return `${w}${ns.length > 1 ? 's' : ''} ${ns.join(', ')}`;
 }
-const chips = (codes, said = true) => (codes.length
-    ? `<span class="st-stds">${said ? '<span class="sr">Standards: </span>' : ''}${codes.map((c) => `<span class="st-std">${esc(c)}</span>`).join(' ')}</span>` : '');
+const chips = (codes, label = true) => (codes.length
+    ? `<span class="st-stds">${label ? '<span class="sr">Standards: </span>' : ''}${codes.map((c) => `<span class="st-std">${esc(said(c))}</span>`).join(' ')}</span>` : '');
 /* The facts-list row: "6 · CASEL, ISTE, CSTA". */
 export function standardsFact(item) {
     if (!CAT) return null;
     const { all, frameworks } = lessonStandards(item);
-    return all.length ? ['Standards', `${all.length} · ${frameworks.join(', ')}`] : null;
+    return all.length ? ['Standards', `${all.length} · ${frameworks.map(said).join(', ')}`] : null;
 }
 /* "Copy for lesson plan": plain text. The lesson name and minutes, then a line per skill: its I can
    line and its standard codes. */
@@ -196,7 +198,7 @@ export function planText(item) {
     const lines = v.ids.map((id) => {
         const k = CAT[id] || {};
         const codes = stdsOf(id);
-        return `- ${k.canDo || nameOf(id, true)}${codes.length ? ` (${codes.join(', ')})` : ''}`;
+        return `- ${k.canDo || nameOf(id, true)}${codes.length ? ` (${codes.map(said).join(', ')})` : ''}`;
     });
     return [head, ...lines].join('\n');
 }

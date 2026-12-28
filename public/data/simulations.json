@@ -90,12 +90,24 @@
       "name": "The Snowball",
       "url": "/simulations/snowball/",
       "present": true,
-      "steps": ["Pack it", "Two hills", "Your run", "Cut it open", "Avalanche", "Back at the lodge"],
+      "steps": [
+        "Grow $600",
+        "Race Sam from 40",
+        "Race Sam from 30",
+        "Pay off a debt",
+        "See your first tries"
+      ],
       "subject": "Life skills: money",
       "grades": "Grades 7–9",
-      "minutes": "About 12 min",
-      "standard": "National Standards for Personal Financial Education",
-      "blurb": "Roll a snowball down the hill of your life and find out why starting early beats saving more later.",
+      "minutes": "About 10 min",
+      "standard": "National Standards for Personal Financial Education: Saving 8-5, Investing 8-7, Managing Credit 8-3",
+      "blurb": "Drag one snowball of savings through 40 years, race Sam, who saved first, then make a credit card debt disappear.",
+      "learn": [
+        "Why growth speeds up the longer you leave it",
+        "What it takes to catch up when you start later",
+        "How to pick a payment that shrinks a debt"
+      ],
+      "note": "Every number is worked out for you. Nothing is typed.",
       "hub": {
         "icon": "piggy-bank"
       }
