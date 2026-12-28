@@ -253,8 +253,10 @@ for (const id of ['s-return', 't-pro']) {
     for (const [width, height] of SIZES) {
         test(`${id} at ${width}x${height}: search's Clear and Close are 44px and clear of each other`, { skip }, async () => {
             const { ctx, page } = await start(id, width, height);
+            // The bar can swap the box for its button seconds after the cards show (a slow machine), so press whichever is
+            // there at that moment, and read which it was after: search.js never changes the layout while the box is in use.
+            await page.locator('#sc-srch-btn:visible, #sc-srch-q:visible').first().click();
             const fromButton = await page.locator('#sc-srch-btn').isVisible();
-            await page.locator(fromButton ? '#sc-srch-btn' : '#sc-srch-q').click();
             await page.locator('#sc-srch-q').fill('badges');
             await atLeast44(page, '#sc-srch-x', `${id} ${width}`, { wide: true });
             if (fromButton) await atLeast44(page, '#sc-srch-done', `${id} ${width}`, { wide: true });
