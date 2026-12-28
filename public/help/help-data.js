@@ -305,7 +305,7 @@ export const ARTICLES = [
             'Choose **New class** to add one. More than one class is part of Pro.',
             'Choose **Rename this class** or **Delete this class** for the class you\'re in.',
         ],
-        tip: 'Deleting asks you to type the class code, then removes the class, its roster, rubric marks and class reports. Students keep their own accounts and work. You can delete any class, even your only one, then make a new one right away. If you delete your free class and have others, one of them becomes your free class.',
+        tip: 'Deleting asks you to type the class code, then removes the class, its roster, rubric marks and class reports. Students keep their own accounts and work. You can delete any class, even your only one, then make a new one right away. If you delete your free class and have others, one of them becomes your free class. If the page says **The class was deleted** and asks you to reload, press **Reload**: the class is gone and your next one opens.',
         success: 'class',
         words: 'section period another second multiple switch rename delete remove class pill',
     },

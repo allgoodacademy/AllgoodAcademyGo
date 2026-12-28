@@ -1080,31 +1080,62 @@ function openDeleteDialog() {
 $('del-actions').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-del]');
     if (!b) return;
-    if (b.dataset.del === 'close') { closeModal('del-dlg'); return; }
+    if (b.dataset.del === 'close' || b.dataset.del === 'reload') { closeModal('del-dlg'); return; }
     const code = state.code;
     const typed = ($('del-confirm') || {}).value || '';
     if (!delPreview || typed.trim().toUpperCase() !== code) return;
     const name = className(state.classes.find((c) => c.code === code) || state.classroom);
     b.disabled = true;
     $('del-error').hidden = true;
+    let next = null;
     try {
         // The server also moves this profile to the class to show next (the free one, else the
         // oldest) and takes the class out of its `teaching` map (AA-134).
         const { data: done } = await deleteClassFn({ code, dryRun: false, confirm: typed.trim() });
         closeModal('del-dlg');
         track('class_deleted');
-        showOnly('screen-loading');
-        $('loading-note').textContent = 'Deleting the class…';
-        if (!done.nextClass) { await goHomeWithNoClass(); return; }
-        await load();
-        toast(`${name} was deleted. Now showing ${className(state.classroom)}.`);
+        next = done.nextClass;
     } catch (err) {
         console.warn('[Mission Control] deleting the class failed', err);
         $('del-error').textContent = "Couldn't delete the class. Please try again.";
         $('del-error').hidden = false;
         b.disabled = false;
+        return;
     }
+    await afterDelete(name, next);
 });
+/* The class is gone; now what she sees next. A Firestore read whose connection is lost waits for
+   ever instead of failing, which left her on "Deleting the class…" (AA-268). So past
+   DEL_NEXT_MS, or if it fails, she is told the class was deleted and gets a Reload. */
+const DEL_NEXT_MS = 20000;
+let delStuck = false;   // the dialog is saying that; every way out of it reloads (closeModal)
+async function afterDelete(name, next) {
+    showOnly('screen-loading');
+    $('loading-note').textContent = 'Deleting the class…';
+    const opening = next ? load() : goHomeWithNoClass();
+    try {
+        await within(opening, DEL_NEXT_MS);
+    } catch (err) {
+        console.warn('[Mission Control] the class was deleted, but what comes next did not load', err);
+        sayDeleted(!!next);
+        // Only slow: when it does open, the dialog is no longer needed.
+        try { await opening; } catch (e) { return; }
+        if (!next) return;
+        delStuck = false;
+        closeModal('del-dlg');
+    }
+    if (next) toast(`${name} was deleted. Now showing ${className(state.classroom)}.`);
+}
+function sayDeleted(next) {
+    delStuck = true;
+    showOnly('app');
+    $('del-title').textContent = 'The class was deleted';
+    $('del-body').innerHTML = `<p>${next ? "Your next class hasn't loaded yet. " : ''}Reload to go on.</p>`;
+    $('del-error').hidden = true;
+    $('del-actions').innerHTML = '<button class="btn" type="button" data-del="reload">Reload</button>';
+    $('del-dlg').setAttribute('aria-describedby', 'del-body');   // read out with the button focused
+    openModal('del-dlg', $('del-actions').querySelector('[data-del="reload"]'));
+}
 /* Her last class is gone: a fresh Home with no class on it (/dashboard/index.html noClass). The
    Next step card's memory of the old class goes too, so the next class starts at its code. */
 function forgetOldClassSteps() {
@@ -1274,6 +1305,8 @@ function openModal(id, focusEl) {
     if (MODAL_VIEW[id]) teacherView(MODAL_VIEW[id]);
 }
 function closeModal(id) {
+    // Behind this one is a class that is gone, so there is nothing to go back to (sayDeleted).
+    if (id === 'del-dlg' && delStuck) { window.location.reload(); return; }
     const was = !$(id).hidden;
     $(id).hidden = true;
     if (lastFocus && lastFocus.focus) lastFocus.focus();

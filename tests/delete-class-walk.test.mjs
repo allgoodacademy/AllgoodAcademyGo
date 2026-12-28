@@ -11,6 +11,8 @@
 //   2. A teacher whose Pro ended deletes her free class: the dialog says which class becomes free,
 //      and that one opens and can be changed. A read-only class can be deleted too.
 //   3. A Pro teacher switches classes, then deletes the free one: no word about free classes.
+//   4. The class is deleted but the next one doesn't load (its reads never answer, or fail): she is
+//      told it was deleted and Reload opens the next class. If it was only late, it opens by itself.
 //
 // The browser's call to the teacherDeleteClass function is answered by the real handler
 // (functions/admin-users.js) running here on the emulators; only the HTTP shell is a stand-in.
@@ -303,5 +305,83 @@ test('DL1: on Pro, she switches classes (T-12) and deletes the free one without 
     await ready(page, 'DLPRO2');
     assert.equal((await D(`teacher_free_class/${uid}`).get()).data().firstClassCode, 'DLPRO2');
     assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+/* The delete works, then the next class's reads are held: `release` lets them go. This is the page
+   that stayed on "Deleting the class…" for good. */
+async function deleteWithReadsHeld(page, code) {
+    let held = [], holding = true;
+    await openDelete(page);
+    await page.fill('#del-confirm', code);
+    await page.route('**/google.firestore.v1.Firestore/Listen/**', (r) => { if (holding) held.push(r); else r.continue(); });
+    await page.click('[data-del="go"]');
+    return () => { holding = false; const h = held; held = []; return Promise.all(h.map((r) => r.continue().catch(() => {}))); };
+}
+const said = async (page) => (await page.textContent('#del-dlg')).replace(/\s+/g, ' ');
+
+for (const vp of [{ width: 1366, height: 650 }, { width: 390, height: 780 }]) {
+    test(`Delete: the next class never loads, so she is told it was deleted, and Reload opens it (${vp.width}x${vp.height})`, { skip, timeout: 120000 }, async () => {
+        const A = `DSA${vp.width}`, B = `DSB${vp.width}`;
+        const email = await teacher(`dl_stuck_${vp.width}`, 'Ms. Stuck', [{ code: A, name: 'Period 1' }, { code: B, name: 'Period 2' }], 30);
+        const ctx = await context(vp);
+        const page = await ctx.newPage();
+        await signIn(page, email);
+        const release = await deleteWithReadsHeld(page, A);
+        await page.waitForSelector('#del-dlg [data-del="reload"]', { state: 'visible', timeout: 40000 });
+        const words = await said(page);
+        assert.match(words, /The class was deleted/);
+        assert.match(words, /Your next class hasn't loaded yet\. Reload to go on\./);
+        assert.equal(await page.isVisible('#screen-loading'), false, 'no longer says it is deleting');
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.del), 'reload', 'Reload has the focus');
+        assert.equal((await D(`classrooms/${A}`).get()).exists, false, 'the class really is gone');
+        await axe(page, '#del-dlg', 'the class was deleted');
+        await shot(page, `stuck-${vp.width}`);
+        await release();
+        await page.unroute('**/google.firestore.v1.Firestore/Listen/**');
+        // Every way out reloads: there is no class to go back to. The phone run leaves by Escape.
+        const reloaded = page.waitForEvent('load', { timeout: 20000 });
+        if (vp.width > 400) await page.click('[data-del="reload"]'); else await page.keyboard.press('Escape');
+        await reloaded;
+        await ready(page, B);
+        assert.equal(await page.isVisible('#del-dlg'), false);
+        await ctx.close();
+    });
+}
+
+test('Delete: the next class fails to load, so she is told at once', { skip, timeout: 90000 }, async () => {
+    const email = await teacher('dl_fail', 'Ms. Fail', [{ code: 'DLFAIL1', name: 'Period 1' }, { code: 'DLFAIL2', name: 'Period 2' }], 30);
+    const ctx = await context({ width: 1366, height: 650 });
+    const page = await ctx.newPage();
+    await signIn(page, email);
+    await openDelete(page);
+    await page.fill('#del-confirm', 'DLFAIL1');
+    await page.evaluate(() => { window.AG_CONFIG = { ...window.AG_CONFIG, espanolChecksFor() { throw new Error('no class for you'); } }; });
+    await page.click('[data-del="go"]');
+    await page.waitForSelector('#del-dlg [data-del="reload"]', { state: 'visible', timeout: 10000 });
+    assert.match(await said(page), /The class was deleted/);
+    assert.equal(await page.isVisible('#del-error'), false, 'never "Couldn\'t delete the class": it was deleted');
+    await page.click('#btn-del-close');
+    await ready(page, 'DLFAIL2');
+    await ctx.close();
+});
+
+test('Delete: the next class was only late, so it opens by itself', { skip, timeout: 120000 }, async () => {
+    const email = await teacher('dl_late', 'Ms. Late', [{ code: 'DLLATE1', name: 'Period 1' }, { code: 'DLLATE2', name: 'Period 2' }], 30);
+    const ctx = await context({ width: 1366, height: 650 });
+    const page = await ctx.newPage();
+    await signIn(page, email);
+    await page.evaluate(() => { window.__same = true; });
+    const release = await deleteWithReadsHeld(page, 'DLLATE1');
+    await page.waitForSelector('#del-dlg [data-del="reload"]', { state: 'visible', timeout: 40000 });
+    await release();
+    await page.waitForSelector('#del-dlg', { state: 'hidden', timeout: 40000 });
+    await ready(page, 'DLLATE2');
+    assert.equal(await page.evaluate(() => window.__same), true, 'no reload was needed');
+    assert.match(await page.textContent('#mc-toast'), /Period 1 was deleted\. Now showing Period 2\./);
+    await openDelete(page);
+    await page.click('#btn-del-close');   // the dialog is an ordinary one again
+    assert.equal(await page.isVisible('#del-dlg'), false);
+    assert.equal(await page.evaluate(() => window.__same), true);
     await ctx.close();
 });
