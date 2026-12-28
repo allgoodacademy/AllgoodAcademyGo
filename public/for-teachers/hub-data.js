@@ -23,7 +23,7 @@ export const ROWS = [
     { item: 'snowball', img: art('snowball-v2'), name: 'The Snowball', topic: 'Compound growth and debt', g: 'life', what: 'Lesson plan', guide: 'snowball' },
     { item: 'the-dig', img: art('the-dig-v1'), name: 'The Dig', topic: 'Fossils and rock layers', g: 'sci', what: 'Lesson plan', guide: 'the-dig' },
     { item: 'water-cycle', img: art('water-cycle-v1'), name: 'Where Rain Comes From', topic: 'Water cycle and rain shadow', g: 'sci', what: 'Lesson plan', guide: 'water-cycle' },
-    { item: 'reasons-for-the-seasons', img: art('reasons-for-the-seasons-v1'), name: 'Reasons for the Seasons', topic: "Earth's tilt", g: 'sci', what: 'Lesson plan', guide: 'seasons' },
+    { item: 'reasons-for-the-seasons', img: art('reasons-for-the-seasons-v2'), name: 'Reasons for the Seasons', topic: "Earth's tilt", g: 'sci', what: 'Lesson plan', guide: 'seasons' },
     { item: 'wolves-and-deer', img: art('wolves-and-deer-v1'), name: 'Wolves & Deer', topic: 'Predator and prey', g: 'sci', what: 'Lesson plan', guide: 'wolves-and-deer' },
     { item: 'el-viaje', img: art('el-viaje-v1'), name: 'El Viaje', topic: 'In the middle of it, or finished: two past tenses', g: 'es', what: 'Teaching guide', guide: 'el-viaje', more: [{ guide: 'la-maleta-unplugged' }] },
     { item: 'el-mundial', img: art('el-mundial-v1'), name: 'El Mundial', topic: 'Verbs that change meaning in the past', g: 'es', what: 'Teaching guide', guide: 'el-mundial' },

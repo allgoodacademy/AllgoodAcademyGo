@@ -151,7 +151,7 @@ export function earnedFact(item) {
 // ---------------------------------------------------------------- standards (teacher) -----
 // skills.json `standards` per skill: codes only, never a written-out statement (Curriculum &
 // Learning Science has to verify a source for those first). A framework is the code's first word.
-const FW_ORDER = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'ACTFL', 'PFE'];
+const FW_ORDER = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'ACTFL', 'PFE', 'NGSS'];
 // "PFE" is ours, for the National Standards for Personal Financial Education: a teacher reads it written out.
 const said = (c) => String(c).replace(/^PFE\b/, 'National Standards for Personal Financial Education');
 const stdsOf = (id) => ((CAT && CAT[id] && CAT[id].standards) || []);

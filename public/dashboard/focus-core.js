@@ -32,6 +32,7 @@ export const GROUPS = [
         'dc.ai.agreeable-vs-helpful', 'dc.ai.built-to-keep-you', 'dc.privacy.chatbot-details', 'dc.privacy.enough-to-help', 'dc.privacy.friends-info', 'sel.self.trusted-adult', 'dc.ai.likeness-consent', 'dc.ai.say-how-ai-helped', 'dc.ai.include-with-check'] },
     // AA-204: the Real World Ready labs' skills, under each lab's own topic name (registry `topic`).
     { name: 'Money', ids: ['fin.money.fair-split', 'fin.money.pressure-sale', 'fin.money.real-price', 'fin.money.terms-first', 'fin.money.enough', 'fin.money.ask', 'fin.save.growth', 'fin.save.start-early', 'fin.credit.payoff'] },
+    { name: 'Science', ids: ['sci.space.not-distance', 'sci.space.predict-season', 'sci.space.latitude'] },
     { name: 'Handling conflict', ids: ['sel.conflict.third-option', 'sel.conflict.effective-over-right', 'sel.conflict.name-pattern', 'sel.conflict.stay-out', 'sel.conflict.repair'] },
     { name: 'Reading the room', ids: ['sel.social.check-the-read', 'sel.social.more-than-first-impression', 'sel.social.not-about-me', 'sel.social.adjust-live', 'sel.social.check-in-gently'] },
 ];

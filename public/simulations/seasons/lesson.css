@@ -1,0 +1,14 @@
+/* PICTURE Earth going around the Sun, with a window on two cities. COLOUR night blue, warm Sun, yellow for the first city and mint for the second, orange for the one thing to do.
+   LAYOUT orbit on the left, windows on the right; on a phone the windows sit on top. The line from Jodi, the button, the dial and the last screen are /assets/css/sim-kit.css.
+   Here: the night, the word picks, and Drag on whichever side of Earth has room. play.js sets --mid and --left, the middle and the right edge of the orbit's half. */
+body{background:#0E1B2C}#cover{color:#fff;max-width:440px}.topic{color:#FFC46B}
+#dock.dial,#dock.picks{left:var(--mid,50%)}.dial input{width:min(240px,18vw)}
+#auto{right:auto;left:24px}
+#dock.picks.words{gap:10px;max-width:calc(var(--left,100%) - 20px);width:max-content}.picks.words button{display:block;width:auto;min-height:58px;padding:10px 20px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 3px var(--color-orange);font-weight:700;font-size:18px;line-height:1.2;cursor:pointer}.picks.words button:hover{background:#FDEBE2}
+#grab.flip span{left:auto;right:calc(100% + 10px);padding:8px 16px 8px 40px;animation-name:nudgeback}#grab.flip span::after{right:auto;left:16px;transform:translateY(-50%) rotate(225deg)}
+@keyframes nudgeback{50%{translate:-14px 0}}
+/* The night is dark, so what has the keyboard is ringed in white; on the white panels the ring stays dark. */
+#stage :focus-visible{outline-color:#fff}#stage :is(#wrap,.dial) :focus-visible{outline-color:#17272C}
+@media(max-width:1100px) and (min-width:761px){#auto{bottom:12px}#dock.dial{padding:8px 12px;gap:10px}.dial .name{font-size:15px}.val{min-width:76px}}
+@media(max-width:760px){#auto{left:auto;right:10px}#dock.picks.words{width:calc(100% - 20px);max-width:none}.picks.words button{flex:1;padding:8px;font-size:16px}#cover{max-width:none}.dial input{width:auto}#grab.flip span{right:calc(100% + 6px);padding:6px 11px 6px 27px}#grab.flip span::after{left:12px}}
+@media(min-width:761px){body.present .picks.words button{width:auto;font-size:calc(18px*var(--p))}body.present #cover{max-width:calc(440px*var(--p))}}

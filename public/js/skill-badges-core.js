@@ -53,6 +53,7 @@ export const AREAS = [
     { id: 'device', name: 'Using a computer', prefixes: ['dc.device.'], color: '#4A5A78', shade: '#35425C', icon: 'aa-icon-lesson.svg' },
     { id: 'name', name: 'Your name online', prefixes: ['dc.brand.', 'dc.ethics.'], color: '#7C3D8E', shade: '#5E2C6E', icon: 'aa-icon-professional-brand.svg' },
     { id: 'money', name: 'Money', prefixes: ['fin.'], color: '#C97D1A', shade: '#A15E0D', icon: 'aa-icon-money.svg' },
+    { id: 'science', name: 'Science', prefixes: ['sci.'], color: '#1C2E3A', shade: '#0F1923', icon: 'aa-icon-seasons.svg' },
     { id: 'es', name: 'Español', prefixes: ['es.'], color: '#B0773A', shade: '#8B5A2B', icon: 'aa-icon-travel.svg' },
 ];
 export function areaOf(skillId) {

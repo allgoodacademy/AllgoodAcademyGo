@@ -44,12 +44,14 @@
       "name": "Reasons for the Seasons",
       "url": "/simulations/seasons/",
       "present": true,
-      "steps": ["The closest day", "The leaning rod", "Same light, different ground", "Make Chicago's seasons wilder", "Closest to the Sun, and freezing", "Two cities you haven't visited", "What you figured out"],
+      "steps": ["June to December in two cities", "When Earth is closest", "Change Earth's tilt", "Two new cities", "See your first tries"],
       "subject": "Science",
       "grades": "Grades 6–8",
-      "minutes": "12–15 min",
+      "minutes": "About 10 min",
       "standard": "NGSS MS-ESS1-1",
-      "blurb": "Steer Earth around the Sun on a copper orrery and find out what really makes summer and winter.",
+      "blurb": "Drag Earth around the Sun, watch the daylight change in two cities, then change Earth's tilt to find out why.",
+      "learn": ["Why distance from the Sun doesn't cause the seasons", "What Earth's tilt does to summer and winter days", "Why a city near the equator barely has seasons"],
+      "note": "Every number is worked out for you. Nothing is typed.",
       "hub": {
         "icon": "orbit"
       }

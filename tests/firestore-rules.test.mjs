@@ -2812,7 +2812,6 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
   const SAMPLES = {
     'simulations/watercycle/index.html': ['water-cycle', 'water-cycle', sim],
     'simulations/wolves-and-deer/index.html': ['wolves-and-deer', 'wolves-and-deer', sim],
-    'simulations/seasons/index.html': ['reasons-for-the-seasons', 'seasons', { predictionsMatched: 3, hintsUsed: 0, attemptsStep4: 2, explanationBest: true, transferBestA: true, transferBestB: false, v: '1.2' }],
     'simulations/the-dig/index.html': ['the-dig', 'dig', { predictionsMatched: 5, cases: 7, checkPassed: true }],
     'educational-games/jolenes-lemonade-challenge/index.html': ['jolenes-lemonade', 'lemon', { predictionsMatched: 5, days: 7, checksMatched: 2 }],
     'espanol/el-viaje/player.js': ['el-viaje', 'espanol', { v: 2, gates: { 6: 1, 7: 0, 8: 1, 9: 1 }, mode: 'live', score: 3, checks: { v: 2, form: 'A', emb: [1, 0, 1, 1], adu: [1, 1, 1, 1], tr: [1, 0], embDone: true, aduDone: true, trDone: true } }],

@@ -7,11 +7,11 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { serve, student, navProblem } from './helpers/nav-walk.mjs';
 import { SNOW, PAGE, problems, play, open, events, move } from './helpers/snowball-play.mjs';
+import { present, tooSmall } from './helpers/sim-play.mjs';
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { chromium = null; }
 const skip = chromium ? false : 'Playwright with Chromium is not installed', SHOTS = process.env.SNOW_SHOTS || '';
-const present = (page) => page.evaluate(() => { TEACHER = { uid: 'walk' }; setPresent(true); });   // shell.js: what the row's button does for a teacher
 // width, height, how, right the first time, in Present mode
 const RUNS = [[1366, 650, 'drag'], [390, 844, 'drag'], [1000, 560, 'keys'], [1024, 768, 'auto'], [360, 740, 'keys'], [1366, 650, 'auto', true], [390, 844, 'auto', true], [1920, 1080, 'auto', false, true], [1366, 768, 'drag', true, true]];
 
@@ -36,7 +36,7 @@ describe('the whole lesson', { skip, concurrency: 4 }, () => {
         await play(page, { how, right, look: async (p, name) => {
             for (const x of await problems(p)) bad.push(`${name}: ${x}`);
             if (!big) { const x = await navProblem(p); if (x) bad.push(`${name}: ${x}`); }
-            else for (const t of await p.evaluate(() => [...window.__snow.words.map((t) => [t.s, t.px]), ...[...document.querySelectorAll('#stage *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim())).map((e) => [e.textContent.slice(0, 40), parseFloat(getComputedStyle(e).fontSize)])])) if (t[1] < (width > 1800 ? 23.5 : 16)) bad.push(`${name}: "${t[0]}" is ${t[1]}px`);
+            else for (const x of await tooSmall(p, width > 1800 ? 23.5 : 16)) bad.push(`${name}: ${x}`);
             if (SHOTS) await p.screenshot({ path: `${SHOTS}/${width}x${height}-${how}${right ? '-right' : ''}${big ? '-present' : ''}-${String(++n).padStart(2, '0')}-${name.replace(/\W+/g, '-')}.png` });
             if (await p.isVisible('#ex')) { await p.click('#ex'); for (const x of await problems(p)) bad.push(`${name}, Why 6% open: ${x}`); await p.keyboard.press('Escape'); assert.ok(!(await p.isVisible('#note'))); }
         } });
