@@ -167,7 +167,7 @@ export const ARTICLES = [
         id: 'teach-live', who: 'teacher', group: 'Your class', read: '1-minute read',
         title: 'Teach a lesson live',
         steps: [
-            'Open **The Dig**, **Privacy & Security**, **Reading the Room**, **Conflict Has a Winner**, **Money as a Skill**, **What Did You Just Tell It?**, **Talking Through Conflict**, any **Math with Jodi** lesson or a Spanish story (**La Habana**, **La selva**, **El Mundial** or **El Viaje**) or **Español, Level 1** (Week 1) and press **Teach it live**. In Talking Through Conflict, pick a level first. If you have more than one class, pick one, then press **Open the lobby**. Put this screen on your board.',
+            'Open **The Dig**, **Privacy & Security**, **Reading the Room**, **Conflict Has a Winner**, **Money as a Skill**, **What Did You Just Tell It?**, **Talking Through Conflict**, any **Math with Jodi** lesson or a Spanish story (**La Habana**, **La selva**, **El Mundial** or **El Viaje**) or **Español, Level 1** and press **Teach it live** (in Español, Level 1, it says **Teach Week 1 live**). In Talking Through Conflict, pick a level first. If you have more than one class, pick one, then press **Open the lobby**. Put this screen on your board.',
             'Students already in your class press **Join now** on their Home. Anyone else goes to allgoodacademy.com/join and types the code on the board. In The Dig, they read a warm-up wall on their own screen while they wait. In a Spanish story, each one does **Embarque**, four quick questions on their own. In Español, Level 1, each one picks a traveler. Press **Launch** when they\'re in.',
             'Read each case together (in a Spanish story, watch it on the board: it stops at each question). If there\'s something to tap on the board, do that with the class, then press **Open the vote**. Students tap an answer on their own device, and the board counts how many have answered. Press **Show answers** once 5 have.',
             'To see who has answered, sign in on your phone or in a second window and open **Class** → **Live now**. It shows who has answered and who the class is waiting on, never what anyone picked. Keep it off the board.',
@@ -179,7 +179,7 @@ export const ARTICLES = [
         ],
         tip: 'the board only ever shows counts, never a name, and nobody but the student sees what they picked. If your computer reloads or sleeps, open the lesson again and press Back to your live class.',
         words: 'live math with jodi la habana la selva el mundial el viaje spanish story historia español ser estar singular plural past tense preterite imperfect teach together whole class board projector vote poll answers join code hands clicker kahoot talk discuss the dig privacy security lab passwords scams data privacy week real world ready reading the room conflict has a winner money as a skill no devices raise hands who answered waiting names private phone second screen mission control',
-        dynamic: ['Launch', 'Live now', 'Mission complete', 'The Dig', 'Privacy & Security', 'Reading the Room', 'Conflict Has a Winner', 'Money as a Skill', 'Open the vote', 'Talk it over, 1 minute', 'Check the rock', 'Show the answer', 'Show the best answer', 'Hear what they say back'],
+        dynamic: ['Teach Week 1 live', 'Launch', 'Live now', 'Mission complete', 'The Dig', 'Privacy & Security', 'Reading the Room', 'Conflict Has a Winner', 'Money as a Skill', 'Open the vote', 'Talk it over, 1 minute', 'Check the rock', 'Show the answer', 'Show the best answer', 'Hear what they say back'],
     },
     {
         id: 'present-mode', who: 'teacher', group: 'Your class', read: '20-second read',
@@ -273,11 +273,11 @@ export const ARTICLES = [
     {
         id: 'espanol-n1-u1', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Use Español, Level 1',
-        dynamic: ['Para imprimir'],
+        dynamic: ['Para imprimir', 'Teach Week 1 live'],
         steps: [
             'Open **Español**. **Español, Level 1** is first, under **Cursos**. Press **See the course** for the skills, the four weeks and the standards. It\'s a first Spanish course: four weeks, about an hour a week (our estimate). You don\'t have to speak Spanish. Students hear every line.',
             'Press **Assign…**. Students follow the path down the page, one week at a time.',
-            'To teach Week 1 with the whole class, open the course and press **Teach it live**. It takes about 35 minutes (our estimate). The class votes four times, trades names with a partner, then practices alone. The page says all the Spanish. The free two-page guide is on **For teachers**.',
+            'To teach Week 1 with the whole class, open the course and press **Teach Week 1 live**, in the yellow Week 1 band. It takes about 35 minutes (our estimate). The class votes four times, trades names with a partner, then practices alone. The page says all the Spanish. The free two-page guide is on **For teachers**.',
             'Print the week\'s worksheets: in **See the course**, or on the path, under **Para imprimir**, open the week\'s workbook. Speaking and writing happen off the screen, with you or a partner.',
             'Practice is four short days a week, about 5 minutes each. Students can do one new day per calendar day. One finished day opens the next week.',
             'To see results, open **Class**, then **Reports**, then **Español**. You see the stops each student finished, their practice days, and what they got right on the first try in the checkpoint at the end.',

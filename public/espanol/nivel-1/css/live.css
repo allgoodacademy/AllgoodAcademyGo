@@ -4,8 +4,16 @@
 :root{--cream:var(--color-cream);--teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--border:var(--color-cream-border);--display:var(--font-display);--ok:#2A6A3C;--ok-bg:#E3F1E6;--ok-border:#7CB893}
 /* the kit's own parts are laid out border-box, with ordinary paragraph gaps; the course's aren't */
 :where(.ll-board,.lk-seat),:where(.ll-board,.lk-seat) *:not(.n1h,.n1h *){box-sizing:border-box}:where(.ll-body,#lk-scr) p{margin:1em 0}:where(.n1h) p{margin:0}
-.n1-spot{flex:none;background:#fff;padding:6px 20px;text-align:center}.n1-spot:empty,body:has(#nav:not([hidden])) .n1-spot{display:none}
-html.lk-seated :is(#m,#nav,#pb,#rate,.lr-row,.n1-spot){display:none!important}
+/* the teacher's button: in the Week 1 band beside the count (--bh is the band's height, app.js), and on the landing page under
+   the first button. It sits over the page, never in it, so nothing moves when it appears. Where it needs a line of its own (a
+   phone, a tall tablet), a signed-in teacher's page (.ab-teacher, set before anything is drawn) keeps that line from the start. */
+.tw{position:relative}.ts{position:absolute;z-index:1;white-space:nowrap}.ts .b{padding-block:0;min-height:44px;font-size:max(15px,calc(20*var(--s)))}
+.tw>.ts{top:calc(var(--bh)/2);transform:translateY(-50%);right:calc(44*var(--s) + 8.5*max(13px,18*var(--s)))}
+.ht .bt{position:relative}.ht .ts{left:0;top:calc(100% + 12px)}
+@media(max-width:1100px) and (orientation:portrait),(max-width:1100px) and (max-height:520px){:is(.ab-teacher .tw,.tw:has([data-teach-live])) :is(.wh,.wdn>summary){padding-bottom:62px}.tw>.ts{top:calc(var(--bh) - 54px);transform:none;right:auto;left:calc(44*var(--s))}}
+@media(max-width:700px) and (orientation:portrait){.tw>.ts{left:calc(26*var(--s))}}
+@media(max-width:1100px) and (orientation:portrait),(max-height:520px){:is(.ab-teacher .ht,.ht:has([data-teach-live])) .bt{margin-bottom:56px}}
+html.lk-seated :is(#m,#nav,#pb,#rate,.lr-row){display:none!important}
 html.lk-live .ll-board,.lk-seat{color:var(--color-ink);color-scheme:light;font-family:var(--font-ui)}
 html.lk-live body>.gc.gc{display:block!important;z-index:120}
 

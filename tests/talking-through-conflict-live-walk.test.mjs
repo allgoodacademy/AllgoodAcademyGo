@@ -107,3 +107,17 @@ test('every level by raised hands alone, the report\'s split, and who sees the b
     await start(t); await lobby(t, 2); await sit(w, CODE); await boardSays(t, '#lk-here', '1 student aboard'); await t.click('#lk-go'); await t.click('#ll-film-go'); await w.page.waitForSelector('.lk-opts'); await t.click('[data-lk="end"]'); await seatSays(w, /That's a wrap/); assert.match(await w.page.textContent('#lk-scr'), /is here if you want to play it on your own/); assert.doesNotMatch(await w.page.textContent('#lk-scr'), /place is saved/);
     const all = [T, N, V, w]; assert.deepEqual(all.flatMap((x) => x.errors), []); await Promise.all(all.map((x) => x.ctx.close()));
 });
+
+// After Back the classes are read again. A press before they arrive used to find none and do nothing.
+test('Back, then the button again before the classes are read: it still opens', { skip, timeout: 120000 }, async () => {
+    const T = await teacher('talk_quick', [`TQ${RUN}`], LAPTOP, ASSIGNED), t = T.page;
+    await start(t); await t.click('#tbar [data-teach-live]'); await t.waitForSelector('#lk-open');
+    // Hold only the read of her classes, the part that used to leave her with none.
+    const held = []; let hold = true;
+    await t.route(/\/google\.firestore\.v1\.Firestore\//, (r) => { if (hold && /classrooms/.test(decodeURIComponent(r.request().postData() || ''))) held.push(r); else r.continue(); });
+    await t.click('#lk-back'); await until(async () => held.length > 0, 'the classes are being read again');
+    await t.click('#tbar [data-teach-live]'); await t.waitForSelector('#lk-open', { timeout: 5000 });
+    hold = false; await Promise.all(held.map((r) => r.continue().catch(() => {}))); await t.waitForTimeout(1500);
+    assert.equal(await t.locator('#lk-open').count(), 1, 'the picker stays when they arrive');
+    assert.deepEqual(T.errors, []); await T.ctx.close();
+});

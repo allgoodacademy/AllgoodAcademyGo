@@ -41,11 +41,12 @@ for (const [size, viewport] of Object.entries(SIZES).filter(([k]) => !only || on
 // tests/math-with-jodi-live-walk.test.mjs.
 const SDK = ['getDoc', ...(await readFile(join(ROOT, 'js/live-board.js'), 'utf8')).match(/import \{([^}]*)\} from 'https/)[1].split(',').map((x) => x.trim()).filter(Boolean)].filter((x, i, a) => a.indexOf(x) === i);
 const BOARDS = { laptop: { width: 1366, height: 650 }, small: { width: 1024, height: 768 }, phone: SIZES.phone };
+const noClass = (page) => page.route('**/*', (r) => { const u = r.request().url(); return /firebase-firestore/.test(u) ? r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: `const no = () => { throw new Error('nothing is read or written with no class'); }; export { ${SDK.map((n) => `no as ${n}`).join(', ')} };` }) : /auth-core/.test(u) ? r.fulfill({ contentType: 'text/javascript', body: 'window.AuthCore = { auth: {} };' }) : u.startsWith(base.slice(0, 20)) && !/telemetry/.test(u) ? r.continue() : r.abort(); });
 for (const [size, viewport] of Object.entries(BOARDS).filter(([k]) => !only || only === k)) test(`every lesson on the board with raised hands (${viewport.width} x ${viewport.height}, part ${part} of ${of})`, { skip, timeout: 1500000 }, async () => {
     await up(); const mine = MODS.filter((m, i) => i % of === part - 1).map((m) => m.id), bad = [];
     const walk = async () => {
         const page = await browser.newPage({ viewport, reducedMotion: 'reduce' }), P = player(page); page.setDefaultTimeout(10000); page.on('pageerror', (e) => bad.push(`page error: ${e.message}`));
-        await page.route('**/*', (r) => { const u = r.request().url(); return /firebase-firestore/.test(u) ? r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: `const no = () => { throw new Error('nothing is read or written with no class'); }; export { ${SDK.map((n) => `no as ${n}`).join(', ')} };` }) : /auth-core/.test(u) ? r.fulfill({ contentType: 'text/javascript', body: 'window.AuthCore = { auth: {} };' }) : u.startsWith(base.slice(0, 20)) && !/telemetry/.test(u) ? r.continue() : r.abort(); });
+        await noClass(page);
         for (let m; (m = mine.shift());) try {
             const look = async (n) => { await page.waitForTimeout(30); for (const x of await liveProblems(page, { tall: size === 'phone' })) bad.push(`${m} ${n}: ${x}`); };
             await page.goto('about:blank'); await page.goto(`${base}#${m}-teach`);
@@ -62,4 +63,12 @@ for (const [size, viewport] of Object.entries(BOARDS).filter(([k]) => !only || o
         await page.close();
     };
     await Promise.all(Array.from({ length: of > 1 ? 1 : 4 }, walk)); assert.deepEqual([...new Set(bad)], []);
+});
+
+// On slow Wi-Fi the board picks the size of its words before the fonts are in. When they arrive it measures again (AA-268).
+test('slow fonts: a question on the board is not cut off once they arrive', { skip: skip || (part !== 1 || (only && only !== 'laptop') ? 'runs once, with the laptop' : false), timeout: 60000 }, async () => {
+    await up(); const page = await browser.newPage({ viewport: BOARDS.laptop, reducedMotion: 'reduce' }); let late = 0;
+    await noClass(page); await page.route('**/*.woff2', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); late++; await r.fallback(); });
+    await page.goto(`${base}#multfrac-teach`); await page.waitForSelector('#lk-show'); await page.waitForTimeout(2500); assert.ok(late, 'the fonts came late');
+    assert.deepEqual(await liveProblems(page, { tall: false }), []); await page.unrouteAll({ behavior: 'wait' }); await page.close();
 });
