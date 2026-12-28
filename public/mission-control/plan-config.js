@@ -123,6 +123,9 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf' },
     { id: 'talking-through-conflict', kind: 'Simulation', title: 'Talking Through Conflict', sub: 'A free lesson plan with partner cards, a worksheet and a paper version.',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf' },
+    // Español, Level 1: one guide a week it can be taught live (AA-268). Source: scripts/guides/.
+    { id: 'espanol-n1-u1', kind: 'Course', title: 'Español, Level 1', sub: 'Week 1, taught live',
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/espanol-level-1-week-1-teacher-guide-v1.0.pdf' },
     // The four historias with a guide: each has its own free PDF here (AA-286, AA-287, AA-288, AA-290).
     { id: 'el-viaje', kind: 'Historia', title: 'El Viaje', sub: 'In the middle of it, or finished: two past tenses',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/el-viaje-teacher-guide-v2.0.pdf' },

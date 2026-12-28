@@ -115,7 +115,7 @@ Nothing here grows with the size of the database: every read is one document in 
 
 ### One week of a course (Español, Level 1, AA-268)
 
-`public/espanol/nivel-1/js/live.js` runs Week 1 on the same `lab-live.js`. Its switch in `PRODUCTION_TEACH_LIVE` starts off (`LIVE_PENDING` in `check-modules.js` says so until it goes on). What is its own:
+`public/espanol/nivel-1/js/live.js` runs Week 1 on the same `lab-live.js`. What is its own:
 
 - **By week.** `WEEKS` holds one entry a week: its votes, what they stand for, and the piece each student does alone. Only `w1` is built, so `groups` is empty and there is nothing to pick. Weeks 2 to 4 go in as `w2` to `w4`, and `groups` then lists them.
 - **The film is the course's own.** Each stop's `before` step plays the week's video or story up to the question (`CURSO.video(id, { from, to })`, `CURSO.lines`), with **Skip to the vote**. The video's own questions are left out. After the answer the scene plays on. The board's traveler is always José, whose lines are recorded.
