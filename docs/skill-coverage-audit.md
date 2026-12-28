@@ -60,7 +60,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 26 | Ser o Estar | game · Español | ✅ per round | Proves | ✅ `es.grammar.ser-estar` (all 24 items) | C ✅ AA-144 |
 | 27 | Why Your Brain Does That, ep. 1 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.first-ten-minutes` (stops s2, s3) | C ✅ AA-144 |
 | 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.quiz-yourself` (stops s2, s3) | C ✅ AA-144 |
-| 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event`, ✅ `es.register.tu-usted`, ✅ `es.verb.conditional`, ✅ `es.verb.subjunctive.unknown` (all 5 Puertas) | D ✅ AA-145 |
+| 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event` (all 4 stops, `puerta:6` to `9`, since AA-288; the first version also proved `es.register.tu-usted`, `es.verb.conditional` and `es.verb.subjunctive.unknown`) | D ✅ AA-145 |
 | 30 | El Mundial | story · Español | ✅ | Proves | ✅ `es.verb.past.meaning-change` (all 4 stops, `puerta:6` to `9`, since AA-287; the first version also proved `es.culture.ar.vos` and `es.grammar.past.background-event`) | D ✅ AA-145 |
 | 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article` (all 4 stops, `puerta:5` to `8`, since AA-286; the first version also proved `es.adj.color` and `es.number.1-10`) | D ✅ AA-145 |
 | 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 stops; V2 since AA-267) | D ✅ AA-145 |
@@ -337,6 +337,7 @@ The seats' calls, one line each:
 - **La selva's first version reused the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
 - **El Mundial V2 is one ability at all four stops:** what conocer, tener and saber mean in each past tense. Its vos (Facu, Lucía) is heard, never scored, so it is not tagged. Since then no story proves vos, and only El Viaje proves scene-or-event.
 - **El Mundial's first version, Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
+- **El Viaje V2 is one ability at all four stops** (AA-288): what was going on, or what finished. Since then no story proves tú or usted, the conditional or the subjunctive. Valeria's usted, and her háblame de tú, are heard, never scored.
 - **El Viaje Puerta 1** (facturaba: what was going on when the gate changed) is the same ability as El Mundial's Puerta 3, so one skill, two stories.
 - **Vos** is its own skill, like `es.culture.cr.regional-words`: understanding a regional form, not register. Tú vs. usted (El Viaje 2 and 4) is register.
 - **El amanecer c2** ("¿Qué animal es?") is `es.listen.question-words`: a qué-question answered from what's on screen. **c7's "¿Cuándo es el amanecer?"** gets `es.time.day-parts` rather than stretching `question-words` (its Can-Do names quién, dónde, qué and is shown on the Estampas pages).

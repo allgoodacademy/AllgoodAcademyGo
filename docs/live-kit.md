@@ -92,14 +92,14 @@ Nothing here grows with the size of the database: every read is one document in 
 | `take(stop, hit)` | What a student sees at the reveal, under the answer. |
 | `savePlace({ group, done })`, `solo({ group, done })`, `pause()` | The student's place, their own pace from the next stop, and back to the class. |
 
-### A story (La Habana, AA-267; La selva, AA-286; El Mundial, AA-287)
+### A story (La Habana, AA-267; La selva, AA-286; El Mundial, AA-287; El Viaje, AA-288)
 
 `public/espanol/la-habana/live.js` is a story's whole live setup, on the same `lab-live.js`. What is its own:
 
 - **The film is the `before` step.** `before(stop, scene, ready)` moves the story's own picture onto the board and plays it from the last stop to this one; the page calls `ready()` when the film reaches the question. **Skip to the vote** ends it early.
 - **Embarque is the lobby.** Each student answers four picture questions alone while the class joins. A student who has already started the story gets no lobby.
 - **What stays alone:** Embarque, Aduana, Caridad's house, and any stop the class didn't reach. A vote is kept only as "the class did this one" (`state.live`), so a student who voted at a stop has no first try there, and no `firstTryPuertas` for the mastery rule.
-- **La selva's `live.js` is the same setup** with its own stops, words and pictures. What stays alone there: Embarque, Aduana and any stop the class didn't reach. **El Mundial's** is the same again; its stops show the VAR's replay.
+- **La selva's `live.js` is the same setup** with its own stops, words and pictures. What stays alone there: Embarque, Aduana and any stop the class didn't reach. **El Mundial's** is the same again; its stops show the VAR's replay. **El Viaje's** too; its stops show the listener's thought.
 
 ### A series of short lessons (Math with Jodi, AA-282)
 

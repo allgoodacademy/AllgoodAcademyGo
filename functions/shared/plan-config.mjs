@@ -124,9 +124,11 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf' },
     { id: 'talking-through-conflict', kind: 'Simulation', title: 'Talking Through Conflict', sub: 'A free lesson plan with partner cards, a worksheet and a paper version.',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/talking-through-conflict-lesson-plan-v1.0.pdf' },
-    // The three historias with a guide. La Habana: a Class Playbook, free on TPT for every plan (AA-58).
-    // El Mundial and La selva: their own PDFs here, because the TPT playbooks describe their first versions (AA-286, AA-287). El Viaje
-    // has no guide yet: it is left out, not shown as "coming soon".
+    // The four historias with a guide. La Habana: a Class Playbook, free on TPT for every plan (AA-58).
+    // El Viaje, El Mundial and La selva: their own PDFs here (the TPT playbooks for the last two describe their first versions;
+    // AA-286, AA-287, AA-288).
+    { id: 'el-viaje', kind: 'Historia', title: 'El Viaje', sub: 'In the middle of it, or finished: two past tenses',
+      tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/el-viaje-teacher-guide-v2.0.pdf' },
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Verbs that change meaning in the past',
       tpt: 'FREE', tptUrl: null, storagePath: null, pdfUrl: '/for-teachers/guides/el-mundial-teacher-guide-v2.0.pdf' },
     { id: 'la-selva', kind: 'Historia', title: 'La selva', sub: 'One and more than one',

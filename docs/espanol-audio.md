@@ -1,7 +1,7 @@
 # Español audio (recorded voices)
 
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
-instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva-v2`, 2026-12-27),
+instead of the browser's speech voice: El Viaje (`el-viaje-v2`, 2026-12-27), La selva (`la-selva-v2`, 2026-12-27),
 El Mundial (`el-mundial-v2`, 2026-12-27), La Habana (`la-habana`, 2026-11-28) and El amanecer
 (`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
 (`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles).
@@ -32,8 +32,7 @@ or key unlocks that element with a muted play of a silent clip (the pattern ¿Se
 so a clip that starts after an `await` still plays on iPhone Safari.
 
 **No browser voice (AA-60, 2026-12-09).** No story calls `speechSynthesis`. If a line is not in
-the manifest, or its clip fails or `play()` is refused, the line's text is shown instead (El Viaje
-turns on `body.showtext`, the "Always show the Spanish text" setting; the film stories keep the
+the manifest, or its clip fails or `play()` is refused, the line's text is shown instead (the film stories keep the
 words up long enough to read) and `say()` resolves after the line's estimated time
 (900 ms + 75 ms a character), so timed scenes carry on. `tests/espanol-audio.test.mjs` fails if
 any story page or ¿Ser o estar? mentions `speechSynthesis`; `npm run test:audio-play` plays the
@@ -104,6 +103,17 @@ The passport has no clip on purpose, and the test fails if one is ever recorded.
 - Five word cards (`hinchas`, `literas`, `intérprete`, `Penal`, `gané`) have no tag: `[clearly]` garbled them.
 
 The first version's clips and lines.json are in `archive/espanol/el-mundial/`. Nothing plays them.
+
+### El Viaje
+
+**El Viaje V2** (`el-viaje-v2`, AA-288): 92 lines (first render 2026-12-27, `eleven_v4`, files start `ev2-`). The words are in
+`public/espanol/el-viaje/story.js`, in the same places as El Mundial V2's. Six voices: `voz` (the traveler and the word
+cards; not William's voice), `memo`, `ruben`, `lupita`, `valeria`, `diego` and `altavoz` (the airport announcement).
+The passport has no clip on purpose, and the test fails if one is ever recorded.
+- **The two past tenses must be easy to tell apart by ear:** facturé and facturaba, compré and compraba, comí and comía, leí and
+  leía. Listen to all eight after any re-render.
+
+The first version's clips and lines.json are in `archive/espanol/el-viaje/`. Nothing plays them.
 
 ### La Habana, first version (no page says it now)
 

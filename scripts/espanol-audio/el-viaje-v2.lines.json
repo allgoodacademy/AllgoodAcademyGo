@@ -1,0 +1,476 @@
+{
+ "story": "el-viaje-v2",
+ "prefix": "ev2",
+ "model_id": "eleven_v4",
+ "cast": {
+  "ruben": "2Vpgw9VLLMQfZcOYVGxD",
+  "valeria": "sORJQTBm9rUDnyKe7RpG",
+  "diego": "2dFMhTdnH47dvoQwHIvH",
+  "memo": "PHNjiQZ95SnMQ7rDQsXz",
+  "lupita": "akOBlaKhFd59YlK6xz9u",
+  "altavoz": "KUvfKweuqSul0lbDIZUB",
+  "voz": "Rt1JHkPO27QCUX6Nd5bV"
+ },
+ "lines": [
+  {
+   "text": "En abril, viajé a Monterrey, México.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Tenía una entrevista para un trabajo de verano.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Eran las seis de la mañana.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La fila era muy larga.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Mi maleta era grande.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Puse la maleta en la báscula.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Pero la impresora no hizo la etiqueta. ¡Se rompió!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Atención! El vuelo a México ahora sale de la puerta nueve.",
+   "speaker": "altavoz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "¿La puerta nueve? ¡Ay, no! ¡Corrí!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Y la maleta se quedó en la báscula.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Primero, llegué a la Ciudad de México.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Pero la fila de seguridad no avanzaba. ¡Perdí el otro vuelo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "El próximo vuelo salía por la mañana.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Entonces, salí a caminar por la Zona Rosa.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Había muchas luces.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La gente bailaba en la calle.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Elotes! ¡Ricos elotes! ¿Con queso y chile?",
+   "speaker": "memo",
+   "tag": "[cheerful]"
+  },
+  {
+   "text": "¡Con todo, por favor!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Mmm… ¡Qué rico!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Ay, la lluvia!",
+   "speaker": "memo",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡Nooo! ¡Medio elote se cayó al suelo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Por la mañana, por fin llegué a Monterrey.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Esperé y esperé. Mi maleta no estaba en la banda.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Buenos días. Soy Rubén. ¿Qué pasó con la maleta en Atlanta?",
+   "speaker": "ruben",
+   "tag": "[friendly]"
+  },
+  {
+   "text": "Facturé la maleta y cambiaron la puerta.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Facturaba la maleta y cambiaron la puerta.",
+   "speaker": "voz",
+   "tag": "[calm]"
+  },
+  {
+   "text": "Ah, no terminó. ¡Entonces la maleta está en la báscula!",
+   "speaker": "ruben",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿La facturó? Entonces está aquí… No. ¡No está! ¡Qué raro!",
+   "speaker": "ruben",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡Perdón! Facturaba la maleta. ¡No terminé!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Su maleta llega mañana al hotel.",
+   "speaker": "ruben",
+   "tag": "[friendly]"
+  },
+  {
+   "text": "¿Mañana? ¡Pero mi ropa está en la maleta!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Esa noche, corrí a una tienda.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Buenas noches! ¿Qué busca?",
+   "speaker": "lupita",
+   "tag": "[cheerful]"
+  },
+  {
+   "text": "Una camisa para mi entrevista, por favor.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Esta azul es perfecta. Aquí tiene su recibo.",
+   "speaker": "lupita",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "Buenos días. Soy Valeria. ¡Qué bonita camisa! ¿Es nueva?",
+   "speaker": "valeria",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Sí, anoche compré esta camisa.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Sí, anoche compraba esta camisa.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Muy buena compra! Pase, por favor.",
+   "speaker": "valeria",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿Compraba? ¿Y no pagó? ¿La tienda lo sabe?",
+   "speaker": "valeria",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡No, no! ¡Compré la camisa! ¡Aquí está el recibo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Hablamos por una hora. Valeria sonreía mucho.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Muy bien! Esta noche cenamos con el equipo.",
+   "speaker": "valeria",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Cenamos en un patio. Se veía el Cerro de la Silla.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Aquí somos amigos. ¡Háblame de tú!",
+   "speaker": "valeria",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Comimos cabrito. ¡Delicioso!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Hola, soy Diego. ¿Es verdad que perdiste medio elote?",
+   "speaker": "diego",
+   "tag": "[cheerful]"
+  },
+  {
+   "text": "¡Sí! ¡Qué triste!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Pero qué pasó?",
+   "speaker": "diego",
+   "tag": "[cheerful]"
+  },
+  {
+   "text": "Cuando empezó la lluvia, comí un elote.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Cuando empezó la lluvia, comía un elote.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Ay, no! ¡Pobre elote!",
+   "speaker": "diego",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¿Primero la lluvia y después el elote? ¿Sopa de elote?",
+   "speaker": "diego",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¡No! Yo comía mi elote y… ¡la lluvia!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Come más cabrito, amigo! ¡Aquí no llueve!",
+   "speaker": "diego",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "Por la mañana, mi maleta llegó al hotel. ¡Por fin!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Y había un correo de Valeria: «El trabajo es tuyo».",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "En ese momento, Valeria me llamó.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Hola! ¿Y mi correo?",
+   "speaker": "valeria",
+   "tag": "[warmly]"
+  },
+  {
+   "text": "Leí tu correo esta mañana.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Leía tu correo esta mañana.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¿Y qué dices?",
+   "speaker": "valeria",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "¿Leías? ¿Y no terminaste? ¡Son cuatro palabras!",
+   "speaker": "valeria",
+   "tag": "[surprised, playful]"
+  },
+  {
+   "text": "¡Perdón! ¡Leí todo el correo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Sí! ¡Quiero el trabajo!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "¡Qué alegría! ¡Nos vemos en junio!",
+   "speaker": "valeria",
+   "tag": "[laughing]"
+  },
+  {
+   "text": "El elote lleva queso, chile y limón.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "La palabra viene del náhuatl.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "El cabrito es el plato más famoso de Monterrey.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Se cocina lentamente, con leña.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Primero, Valeria dice “usted”.",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "Después dice: ¡Háblame de tú!",
+   "speaker": "voz",
+   "tag": ""
+  },
+  {
+   "text": "entrevista",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "maleta",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "báscula",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "impresora",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "etiqueta",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "seguridad",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "vuelo",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "Elotes",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "lluvia",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "suelo",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "banda",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "ropa",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "camisa",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "recibo",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "equipo",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "patio",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "cabrito",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "triste",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "correo",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  },
+  {
+   "text": "llamó",
+   "speaker": "voz",
+   "tag": "[clearly]"
+  }
+ ]
+}

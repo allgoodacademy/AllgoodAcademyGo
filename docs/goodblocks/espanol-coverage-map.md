@@ -17,14 +17,14 @@
 | Skill | Can-Do (short) | Fed by | How the student meets it | Code in `skills.json` |
 | --- | --- | --- | --- | --- |
 | `es.culture.ar.vos` | understand vos, the tú of Argentina | El Mundial Puerta 1 (first version; retired AA-287, nothing proves it now) | Facu's line is voiced; the student picks what he asked | ACTFL Interpretive Listening |
-| `es.register.tu-usted` | hear usted or tú and answer the same way | El Viaje Puertas 2, 4 | Valeria speaks; the student answers in her register | ACTFL Interpretive Listening |
-| `es.verb.conditional` | understand a "what would you do" question | El Viaje Puerta 3 | Valeria's question is voiced | ACTFL Interpretive Listening |
+| `es.register.tu-usted` | hear usted or tú and answer the same way | El Viaje Puertas 2, 4 (first version; retired AA-288, nothing proves it now) | Valeria speaks; the student answers in her register | ACTFL Interpretive Listening |
+| `es.verb.conditional` | understand a "what would you do" question | El Viaje Puerta 3 (first version; retired AA-288, nothing proves it now) | Valeria's question is voiced | ACTFL Interpretive Listening |
 | `es.grammar.tener-que` | understand tenemos que + a verb | El amanecer c3, c6, c7 | the film's narration and stop questions are spoken | ACTFL Interpretive Listening |
 | `es.grammar.hay` | understand hay, no hay | El amanecer c7 | spoken Repaso questions | ACTFL Interpretive Listening |
 | `es.time.day-parts` | understand por la mañana, tarde, noche | El amanecer c7 | spoken Repaso question | ACTFL Interpretive Listening |
-| `es.grammar.past.background-event` | tell what was going on from what happened once | El Viaje Puerta 1 (and El Mundial's first version, retired AA-287) | the student reads each sentence and its blank | ACTFL Interpretive Reading |
+| `es.grammar.past.background-event` | tell what was going on from what happened once | El Viaje `puerta:6` to `9` (and the first versions of El Viaje and El Mundial, retired AA-288, AA-287) | the student reads each sentence and its blank | ACTFL Interpretive Reading |
 | `es.verb.past.meaning-change` | what tener, conocer, saber mean in each past tense | El Mundial `puerta:6` to `9` (and its first version, retired AA-287) | the student reads each sentence and its blank | ACTFL Interpretive Reading |
-| `es.verb.subjunctive.unknown` | something that exists vs. something still looked for | El Viaje Puerta 5 | the student reads "Busco un departamento que ___" | ACTFL Interpretive Reading |
+| `es.verb.subjunctive.unknown` | something that exists vs. something still looked for | El Viaje Puerta 5 (first version; retired AA-288, nothing proves it now) | the student reads "Busco un departamento que ___" | ACTFL Interpretive Reading |
 
 **Why one code each.** The Puertas are voiced and also printed, so most items are both heard and read. The seats coded each skill by what the item can't be answered without: a heard line (vos, register, the conditional, everything in El amanecer, where the question is spoken) or a written sentence with a blank (the past-tense and subjunctive items). Several of the read items ask the student to pick the Spanish to say next; the skill is understanding which form means what, which is why they are coded Interpretive and not Presentational.
 

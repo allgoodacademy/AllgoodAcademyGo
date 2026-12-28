@@ -1,6 +1,6 @@
 // Español recorded voices, for EVERY story that has scripts/espanol-audio/<story>.lines.json:
 // every source line has an MP3 + manifest entry, the clip folder holds nothing else, and every
-// string the story page can pass to say() is covered (El Viaje: except free-typed Puerta 5 text).
+// string the story page can pass to say() is covered.
 // A new story's lines.json fails here until the story gets a page extractor below.
 //   node --test tests/espanol-audio.test.mjs
 import { test } from 'node:test';
@@ -19,7 +19,7 @@ const STORIES = fs.readdirSync(path.join(ROOT, 'scripts/espanol-audio'))
 const SERIES = { 'estampas-heredia': { series: 'estampas', place: 'heredia' } };
 
 // A story whose page is at another story's address, and one whose page has been replaced by it.
-const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial' };
+const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial', 'el-viaje-v2': 'el-viaje' };
 const REPLACED = new Set(['la-habana']);
 
 function load(story) {
@@ -56,7 +56,7 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje-v2', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
 // Lines with no page that says them: recorded ahead of their page, or left from a version the page has replaced. Each one is exempt only from the
@@ -185,51 +185,6 @@ const EXTRACT = {
     }
     return out;
   },
-  'el-viaje': ({ html, js }) => {
-    const out = new Set();
-    const add = t => out.add(norm(t));
-    // literal data-say attributes (not ${templates})
-    for (const m of html.matchAll(/data-say="([^"$]+)"/g)) add(m[1]);
-    // literal say('…') calls
-    for (const m of js.matchAll(/\bsay\('([^']+)'\)/g)) add(m[1]);
-    // story glossary words (say(g.textContent))
-    for (const m of html.matchAll(/class="gl"[^>]*>([^<]+)</g)) add(m[1]);
-    // data tables: evaluate the literals straight out of the page
-    const grab = re => { const m = js.match(re); assert.ok(m, `pattern not found: ${re}`); return Function(`return (${m[1]})`)(); };
-    for (const [es] of grab(/const WORDS=(\[.*?\]\]);/)) add(es);
-    const SHIRTS = grab(/const SHIRTS=(\[.*?\]);/);
-    for (const s of SHIRTS) add(s.name + ', talla ' + s.talla);
-    for (const x of ['lo', 'la']) add('Buena elección. ¿Se ' + x + ' quiere probar?');
-    const MENU = grab(/const MENU=(\[[\s\S]*?\]);/);
-    for (const m of MENU) add(m.name);
-    for (const v of Object.values(grab(/const F2A=(\{.*?\});/))) add(v);
-    const R = grab(/const R=(\{[\s\S]*?\})\[k\];/);
-    for (const r of Object.values(R)) add(r[1]);
-    for (const v of Object.values(grab(/const F=(\{.*?\});/))) add(v);
-    // reception + Puerta 4 turn-1 ternaries: both arms
-    for (const re of [/const t=o\.dataset\.k==='plancha'\?'([^']+)':'([^']+)'/, /const t=k==='u'\?'([^']+)':'([^']+)'/]) {
-      const m = js.match(re); assert.ok(m, `pattern not found: ${re}`); add(m[1]); add(m[2]);
-    }
-    // dinner sequence: fixed lines + every 1–3 dish order Memo can repeat
-    for (const m of js.match(/const seq=\[(.*?),\['Don Memo',line\]\]/)[1].matchAll(/'(“[^']+”)'/g)) add(m[1]);
-    const listES = a => a.length === 1 ? a[0] : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
-    for (let mask = 1; mask < 1 << MENU.length; mask++) {
-      const items = MENU.filter((_, i) => mask >> i & 1);
-      if (items.length <= 3) add(`Muy bien. Y para usted: ${listES(items.map(i => i.the))}. Ahorita se los traigo.`);
-    }
-    // facturé/facturaba chip and the two accepted Puerta 5 answers
-    add('facturé'); add('facturaba');
-    // Puerta 5's sentence, read from the page so a wording change there is caught here too
-    const p5 = js.match(/say\('(Busco un [^']+ que )'\+v\+'( cerca del estudio\.)'\)/);
-    assert.ok(p5, 'Puerta 5 say() not found');
-    for (const v of ['esté', 'está']) add(p5[1] + v + p5[2]);
-    return out;
-  },
-
-  // La selva: dialogue lines L(who, es, en), English narration N(text) (looked up without its
-  // HTML tags), field cards and Embarque / Aduana items ({es:'…'}), the counting arrays, and the
-  // Puerta replies. Every say() / sayQ() call site must pass one of the expressions below, so a
-  // new kind of spoken line fails here until it is covered.
   // El amanecer (EA-B): an interactive film. The page's own script.js (CH: every caption, card
   // and stop) and scenes.js (the scene things a student can tap at an explore stop) are run here
   // in a sandbox, so the test reads the same data the page plays. What the page says:
@@ -344,6 +299,27 @@ const EXTRACT = {
     assert.deepEqual(src.lines.map(l => norm(l.text)).filter(t => read.includes(t)), [], 'a passport sentence is read, not heard: no clip');
     return out;
   },
+  // El Viaje V2 (AA-288): the same player, with the listener's thought. The same rules as El Mundial's: *era* is marked, never said, and the
+  // passport has no clip.
+  'el-viaje-v2': ({ js, src }) => {
+    const box = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/espanol/el-viaje/story.js'), 'utf8'), box);
+    const S = box.window.STORY;
+    const sites = [...js.matchAll(/(?<![\w.$])(?:say|play)\((\{[^}]*\}|[^()]*)\)/g)].map(m => m[1]);
+    assert.deepEqual([...new Set(sites)].sort(), ['b', 'b.es', 's.es', 't,AUD.word', 't,el', 'w,AUD.word', "{w:'voz',es:o.es,en:''}"],
+      'the player speaks something this test does not know how to read');
+    const plain = t => norm(String(t).replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/\*/g, ''));
+    const out = new Set();
+    const add = t => { out.add(plain(t)); for (const m of t.matchAll(/\{([^|}]+)\|/g)) out.add(norm(m[1])); };
+    const beats = bs => { for (const b of bs) { if (b.w) add(b.es); if (b.explore) b.explore.spots.forEach(s => add(s.es)); } };
+    for (const c of S.chapters) beats(c.beats);
+    for (const p of Object.values(S.puertas)) { p.opts.forEach(o => add(o.es)); beats(p.yes); beats(p.no); }
+    for (const b of Object.values(S.bulbs)) b.es.forEach(add);
+    const read = [...S.checks.A.items, ...S.checks.B.items].map(i => norm(i.q));
+    assert.equal(read.length, 8);
+    assert.deepEqual(src.lines.map(l => norm(l.text)).filter(t => read.includes(t)), [], 'a passport sentence is read, not heard: no clip');
+    return out;
+  },
 };
 
 // AA-60 (VS-1): no story ever uses the browser voice. A line with no clip, or a clip that won't
@@ -364,7 +340,7 @@ test('estampas-heredia (the shared Estampas player): never the browser voice; ma
   assert.match(js, /a\.duration/, 'the highlight and actions follow the clip\'s real length');
 });
 
-for (const story of ['el-viaje', 'el-amanecer']) {
+for (const story of ['el-amanecer']) {
   test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
     const { html, js } = load(story);
     assert.ok(!NO_VOICE.test(html), 'the page must never call speechSynthesis (no robot voice)');
@@ -379,18 +355,14 @@ for (const story of ['el-viaje', 'el-amanecer']) {
   });
 }
 
-// The film player (La Habana V2, La selva V2 since AA-286, El Mundial V2 since AA-287) is its own file, so its own wording: the same four promises.
-for (const story of ['la-habana-v2', 'la-selva-v2', 'el-mundial-v2']) test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
+// The film player (La Habana V2, La selva V2 since AA-286, El Mundial V2 since AA-287, El Viaje V2 since AA-288) is its own file, so its own wording: the same four promises.
+for (const story of ['la-habana-v2', 'la-selva-v2', 'el-mundial-v2', 'el-viaje-v2']) test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
   const { html, js } = load(story);
   assert.ok(!NO_VOICE.test(html.replace(/\/\*[\s\S]*?\*\//g, '')), 'never the browser voice');
   assert.match(js, /\nconst manifest=fetch\(AUDIO\+'manifest\.json'\)/, 'the manifest is fetched as the page loads');
   assert.match(js, /AUD\.el=new Audio\(\);AUD\.word=new Audio\(\)/, 'one Audio element for the story, one for a tapped word');
   assert.match(js, /addEventListener\('pointerdown',unlock,\{capture:true,once:true\}\);addEventListener\('keydown',unlock,\{capture:true,once:true\}\);/, 'unlocked on the first tap or key');
   assert.match(js, /if\(!heard\)return wait\(read\)/, 'a line that is not heard shows its words long enough to read');
-});
-
-test('El Viaje: say() keeps the ev_audio_play telemetry call', () => {
-  assert.match(load('el-viaje').js, /function say\(t\)\{T\('ev_audio_play',\{t\}\);/);
 });
 
 test('¿Ser o estar? (La Habana práctica): looks clips up in La Habana\'s manifest, never the browser voice', () => {

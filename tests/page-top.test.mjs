@@ -46,7 +46,6 @@ const OWN_ROW = [
     '/educational-games/takethebait/',
     '/educational-games/the-rumor-mill/',
     '/espanol/el-amanecer/',
-    '/espanol/el-viaje/',
     '/espanol/estampas/heredia/n1/',
     '/espanol/estampas/heredia/n2/',
     '/espanol/estampas/heredia/n3/',
@@ -82,7 +81,7 @@ const OWN_ROW = [
     '/jsh/math-with-jodi/',
     '/simulations/the-figure-it-out-fair/',
 ];
-const CEILING = 47;
+const CEILING = 46;
 
 const pages = PAGES.filter((p) => !p.sourceOnly);
 

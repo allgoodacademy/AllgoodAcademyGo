@@ -33,8 +33,10 @@ on:
       - 'public/espanol/la-habana/**'
       - 'tests/la-selva-walk.test.mjs'
       - 'tests/el-mundial-walk.test.mjs'
+      - 'tests/el-viaje-walk.test.mjs'
       - 'public/espanol/la-selva/**'
       - 'public/espanol/el-mundial/**'
+      - 'public/espanol/el-viaje/**'
       - 'tests/helpers/la-habana-play.mjs'
       - 'public/js/story-tracking.js'
       - 'public/mission-control/espanol-report.js'
@@ -52,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk, la-habana-walk, la-selva-walk, el-mundial-walk]
+        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk, la-habana-walk, la-selva-walk, el-mundial-walk, el-viaje-walk]
         include:
           - { lesson: rwr-live, lab: reading-the-room }
           - { lesson: rwr-live, lab: conflict-has-a-winner }

@@ -51,7 +51,7 @@ async function seed() {
     // badge threshold (68: mastered) and one a point under it (finished, not mastered).
     for (let i = 0; i < 6; i++) {
         w.set(root.collection('users').doc(`s${i}`).collection('game_scores').doc(`si${i}`), { gameName: 'Social Intelligence', completed: i < 3, lastUpdated: ts(NOW - 2 * DAY) });
-        w.set(root.collection('users').doc(`s${i}`).collection('module_progress').doc('el-viaje'), { checks: { v: 1, emb: [1, 0, 0, 1, 0], adu: [1, 1, 0, 1, 1], embDone: true, aduDone: true }, lastUpdated: ts(NOW - DAY) });
+        w.set(root.collection('users').doc(`s${i}`).collection('module_progress').doc('el-viaje'), { checks: { v: 2, emb: [1, 0, 0, 1], adu: [1, 1, 1, 1], embDone: true, aduDone: true }, lastUpdated: ts(NOW - DAY) });
     }
     w.set(root.collection('users').doc('s0').collection('game_scores').doc('d0'), { gameName: 'Digital Decisions Challenge', completed: true, finalScore: 68, percentage: 81, lastUpdated: ts(NOW - DAY) });
     w.set(root.collection('users').doc('s1').collection('game_scores').doc('d1'), { gameName: 'Digital Decisions Challenge', completed: true, finalScore: 67, percentage: 80, lastUpdated: ts(NOW - DAY) });
@@ -228,7 +228,7 @@ test('learning: Embarque -> Aduana growth is aggregate, and a class under 5 stud
     // The same data with only four students in the class: the class row disappears.
     const cat = await (async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json')))();
     const blank = { users: [], sessions: [], scores: [], launches: [], feedback: [], classrooms: [], assignments: [], plans: [], presented: [], rubrics: [], events: [] };
-    const small = compute({ ...blank, members: [0, 1, 2, 3].map((i) => ({ classroomCode: 'TINY', uid: `k${i}` })), progress: [0, 1, 2, 3].map((i) => ({ uid: `k${i}`, slug: 'el-viaje', checks: { emb: [1, 0], adu: [1, 1], aduDone: true } })) }, cat, NOW);
+    const small = compute({ ...blank, members: [0, 1, 2, 3].map((i) => ({ classroomCode: 'TINY', uid: `k${i}` })), progress: [0, 1, 2, 3].map((i) => ({ uid: `k${i}`, slug: 'el-viaje', checks: { v: 2, emb: [1, 0], adu: [1, 1], aduDone: true } })) }, cat, NOW);
     assert.equal(small.learning.stories['el-viaje'].students, 4);
     assert.deepEqual(small.learning.stories['el-viaje'].classes, []);
     assert.equal(small.learning.stories['el-viaje'].hiddenClasses, 1);
