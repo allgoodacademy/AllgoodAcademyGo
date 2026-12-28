@@ -27,9 +27,11 @@
          first  { c1: [1 | 0, when] }    the checkpoint's one graded try of each question, once and for good
          cp     { can: 1 | 2 }           the passport page: right with no help, or on another try
          cans, par                       what the passport ticks, and a grown-up's "did it alone / with help"
+         live [vote, …]                  the votes the class did together (Teach it live): a place, never an answer of theirs
          tr, hi, auto                    the traveler, the welcome seen, the story moving on by itself */
-    const blank = () => ({ done: {}, miss: {}, cans: {}, par: {}, days: [], w: {}, days2: [], w2: {}, days3: [], w3: {}, days4: [], w4: {}, cp: {}, first: {} });
+    const blank = () => ({ done: {}, miss: {}, cans: {}, par: {}, days: [], w: {}, days2: [], w2: {}, days3: [], w3: {}, days4: [], w4: {}, cp: {}, first: {}, live: [] });
     const P = blank();
+    const VOTES = ['cassandra', 'victoria', 'daniela', 'ana'];
     const short = (s) => typeof s === 'string' && /^[\wáéíóúñü]{1,16}$/i.test(s);
     // Only these fields, and only in these shapes, are ever saved or read back.
     function tidy(d) {
@@ -40,6 +42,7 @@
         for (const k of WORDS) for (const i of Object.keys(obj(d[k]))) if (short(i)) { const s = obj(d[k][i]); o[k][i] = {}; for (const f of ['l', 'due', 'gap', 'seen', 'n', 'ok', 'u', 'miss']) if (f in s) o[k][i][f] = num(s[f]); }
         for (const i of Object.keys(obj(d.first))) { const f = d.first[i]; if (short(i) && Array.isArray(f)) o.first[i] = [f[0] ? 1 : 0, num(f[1])]; }
         for (const i of Object.keys(obj(d.cp))) if (short(i)) o.cp[i] = d.cp[i] === 1 ? 1 : 2;
+        o.live = VOTES.filter((v) => Array.isArray(d.live) && d.live.includes(v));
         if (short(d.tr)) o.tr = d.tr;
         if (d.hi) o.hi = 1;
         if (d.auto === false) o.auto = false;
@@ -54,6 +57,7 @@
         for (const k of WORDS) for (const i in d[k]) if (!P[k][i] || num(d[k][i].n) > num(P[k][i].n)) P[k][i] = d[k][i];
         for (const i in d.first) if (!P.first[i] || d.first[i][1] < P.first[i][1]) P.first[i] = d.first[i];
         for (const i in d.cp) if (!P.cp[i]) P.cp[i] = d.cp[i];
+        for (const v of d.live) if (!P.live.includes(v)) P.live.push(v);
         for (const k of ['tr', 'hi', 'auto']) if (P[k] === undefined && d[k] !== undefined) P[k] = d[k];
     }
     const count = () => Math.min(STOPS, Object.keys(P.done).length);

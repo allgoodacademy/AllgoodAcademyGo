@@ -221,7 +221,7 @@ Sent by `public/espanol/nivel-1/js/app.js` through `js/site.js`, which drops any
 | `curso_turn` | A say-it-out-loud turn was finished (`item`). That it was done, never what was said. | Whether students reach the speaking parts. | Admin · Teacher | 2 years |
 | `curso_traveler` | A traveler was picked (`item`: one of the seven). A made-up character, not the student. | Which travelers are used. | Admin · Teacher | 2 years |
 
-The saved place is the student's own `module_progress/espanol-n1-u1`: `v`, `step`, `stepsTotal`, `finished`, and `state` (JSON: stops done, practice days as dates, how strong each practice word is, the checkpoint's first tries, the traveler, and a grown-up's "did it alone / with help" ticks).
+The saved place is the student's own `module_progress/espanol-n1-u1`: `v`, `step`, `stepsTotal`, `finished`, and `state` (JSON: stops done, practice days as dates, how strong each practice word is, the checkpoint's first tries, the traveler, a grown-up's "did it alone / with help" ticks, and `live`: which of Week 1's four votes the student's class did together, by fixed id). `live` is a place, never an answer: no event is sent for it, and what the student picked is not in it. In a live class the votes themselves are the kit's (`live_ballots`, deleted when the class ends; `live_results`, counts only).
 
 ### Estampas (AA-115, ES1, 2026-12-18)
 

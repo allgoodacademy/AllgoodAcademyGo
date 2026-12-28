@@ -1,0 +1,37 @@
+/* TEACH IT LIVE in Español, Level 1 (AA-268): the course's own film, story and traveler page, inside the live kit's board and
+   seat (/assets/css/live-kit.css, /jsh/shared/lab-live.css). js/live.js puts them there. The course sizes everything by --s,
+   the screen's height or width over its own; here that is the size of the picture side instead. */
+:root{--cream:var(--color-cream);--teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--border:var(--color-cream-border);--display:var(--font-display);--ok:#2A6A3C;--ok-bg:#E3F1E6;--ok-border:#7CB893}
+/* the kit's own parts are laid out border-box, with ordinary paragraph gaps; the course's aren't */
+:where(.ll-board,.lk-seat),:where(.ll-board,.lk-seat) *:not(.n1h,.n1h *){box-sizing:border-box}:where(.ll-body,#lk-scr) p{margin:1em 0}:where(.n1h) p{margin:0}
+.n1-spot{flex:none;background:#fff;padding:6px 20px;text-align:center}.n1-spot:empty,body:has(#nav:not([hidden])) .n1-spot{display:none}
+html.lk-seated :is(#m,#nav,#pb,#rate,.lr-row,.n1-spot){display:none!important}
+html.lk-live .ll-board,.lk-seat{color:var(--color-ink);color-scheme:light;font-family:var(--font-ui)}
+html.lk-live body>.gc.gc{display:block!important;z-index:120}
+
+.ll-scene:has(.n1h){padding:0;overflow:hidden;position:relative;container-type:size;background:var(--N)}
+.n1h{--s:min(calc(100cqw/1366),calc(100cqh/768));height:100%;display:flex;position:relative;overflow:hidden;color:#fff;font-family:var(--F)}
+.ll-board:has(.n1-skip) .ll-main{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.n1h .ctl,.n1h .vf{display:none}
+.n1-go{margin:auto}
+.n1-ask{height:100%;display:flex;flex-direction:column}.n1-ask .n1h{flex:1;min-height:0;height:auto}.n1-ask:not(.n1-film) .fx{display:none}
+.n1-bar{flex:none;background:var(--N);padding:10px;text-align:center}.n1-hear{gap:8px;font-size:1.05rem;padding:.5rem 1.3rem}
+.n1-hear svg,.n1-ear svg,.n1-line svg{width:1.5em;height:1.5em;flex:none}
+.n1-asked{display:block;font:700 1.45rem/1.2 var(--font-display);color:var(--color-teal-deep);margin-bottom:.3rem}
+/* two people side by side in a narrower, taller box than the course's own page: bigger faces and words */
+.n1h .co .pp{height:min(50cqh,44cqw)}.n1h .co.on .pp{height:min(62cqh,72cqw)}.n1h .co h1{font-size:calc(66*var(--s))}
+.n1-ear{position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--color-cream-border);background:#fff;color:var(--color-teal-deep);display:grid;place-items:center}
+.n1-ear:hover,.n1-line:hover{border-color:var(--color-teal)}
+
+.n1-say{list-style:none;margin:0;padding:0;min-height:100%;display:grid;align-content:center;gap:12px}
+.n1-line{width:100%;display:flex;align-items:center;gap:18px;text-align:left;border:2px solid var(--color-cream-border);border-radius:16px;background:#fff;color:var(--color-teal-deep);padding:12px 20px;min-height:64px;font-size:1.3rem}
+.n1-line b{display:block;font:700 clamp(1.6rem,3vw,2.4rem)/1.15 var(--font-display);color:var(--color-ink)}.n1-line small{display:block;font-size:1.05rem;color:var(--color-ink-soft)}
+.n1-do{margin:.6rem 0;padding-left:1.4em;font-size:1.25rem;line-height:1.7}
+
+/* the traveler page on a student's phone, in the lobby */
+#lk-scr:has(.n1-lobby){max-width:none;padding:0}
+.n1-lobby{flex:1;height:auto;min-height:100%;container-type:normal}
+
+@media(max-width:820px){.ll-scene:has(.n1h){flex:none;height:62vw;container-type:size}}
+@media(max-height:620px){.ll-board .ll-body:has(.lk-hands) .lk-tag{display:none}.ll-board .ll-body:has(.lk-hands) h2{font-size:1.2rem;margin:0}.ll-board .lk-big{gap:5px;margin:.4rem 0}.ll-board .lk-big li{padding-top:4px;padding-bottom:4px}.ll-board .lk-hands{margin:.3rem 0 0;padding:4px 10px}.n1-asked{margin-bottom:0}.ll-board .ll-body{padding:10px 18px}.ll-board .lk-q{margin:.35rem 0}.ll-board .ll-foot{padding-top:7px;padding-bottom:7px}:where(.ll-body) p{margin:.5em 0}.n1-line{padding:6px 18px;min-height:56px}.n1-say{gap:8px}.n1-bar{padding:6px}}
+@media(max-width:700px) and (orientation:portrait){.n1h .vid{min-height:0}.n1h .vs{flex:1;height:auto}.n1-lobby{--s:calc(100vw/600)}}

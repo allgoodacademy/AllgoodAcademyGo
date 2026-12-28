@@ -224,3 +224,35 @@ test('nobody can pay to render the approved clips again', async () => {
     const r = spawnSync(process.execPath, ['scripts/render-espanol-audio.mjs', 'nivel-1-hola', '--dry-run'], { cwd: ROOT, env, encoding: 'utf8' });
     assert.equal(r.status, 1); assert.match(r.stderr, /delivered approved/);
 });
+
+test('taught live, Week 1: the registry and live.js hold the same four votes, the right one first, and only Week 1 is offered', () => {
+    const src = read('js/live.js');
+    assert.deepEqual(ROW.liveStops.map((s) => [s.id, s.answer, s.skill]), [['cassandra', 'llamo', 'es.greet.names'], ['victoria', 'nice', 'es.greet.names'], ['daniela', 'gusto', 'es.greet.names'], ['ana', 'llamo', 'es.greet.names']]);
+    for (const s of ROW.liveStops) {
+        const at_ = src.indexOf(`{id:'${s.id}',title:'${s.title}'`); assert.ok(at_ > 0, `${s.id} has the registry's title`);
+        const opts = /opts:\[(.*?)\]\],?\s*voices|opts:\[(.*?)\],voices/s.exec(src.slice(at_)), ids = [...(opts[1] || opts[2]).matchAll(/\['(\w+)',/g)].map((m) => m[1]);
+        assert.deepEqual(ids, s.choices, `${s.id}: the same choices`); assert.equal(ids[0], s.answer);
+        assert.ok(s.say && !src.includes(s.say), 'what the teacher could say is only in her private view');
+    }
+    assert.match(src, /const WEEKS=\{w1:/); assert.doesNotMatch(src, /\bw2:/); assert.match(src, /groups:\[\]/, 'no week to pick yet');
+});
+
+test('taught live: a vote is a place, never an answer, and nothing is typed, recorded or sent', async () => {
+    const src = read('js/live.js');
+    assert.doesNotMatch(src, /P\.(done|first|cans|cp|days)\s*[[=.]\s*[^\]]*=[^=]|SITE\.|track\(|fetch\(|getUserMedia|MediaRecorder|<input|<textarea|contenteditable/);
+    const s = await site({ saved: { live: ['cassandra', 'nope', 'ana'] } });
+    assert.deepEqual(plain(s.N1.P.live), ['cassandra', 'ana'], 'only votes the course has'); assert.deepEqual(plain([s.N1.P.done, s.N1.P.first, s.N1.P.cp]), [{}, {}, {}]);
+});
+
+test('the Week 1 teacher guide has every Spanish line the board plays, and the choices', () => {
+    const page = at('scripts/guides/espanol-level-1-week-1.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const video = [...read('js/video.js').split('const V1')[1].split('Weeks 2, 3 and 4')[0].matchAll(/'(?:cassandra|mateo|diego|luis|victoria|host)','([^']+)'/g)].map((m) => m[1]).filter((x) => /llam|gusto/i.test(x) && !/[A-Za-z]+ (all|just|nice)/i.test(x) && !/Nice to|two words/.test(x));
+    const story = U.estampas.e1.scenes.slice(0, 3).flatMap((x) => x.lines.map((l) => l.es.replace(/\{([^|}]+)\|[^}]*\}/g, '$1').replace(/William/g, 'José')));
+    const parts = [...video, ...story].flatMap((l) => l.match(/[¡¿]?[^.!?]+[.!?]/g)).map((x) => x.trim());
+    assert.ok(parts.length > 20, `${parts.length} sentences`);
+    const flat = (x) => x.replace(/[¡!.]/g, '').toLowerCase();
+    for (const x of parts) assert.ok(flat(page).includes(flat(x)), `the guide has: ${x}`);
+    assert.equal(fs.readFileSync(path.join(ROOT, 'public/for-teachers/guides/espanol-level-1-week-1-teacher-guide-v1.0.pdf')).subarray(0, 5).toString(), '%PDF-');
+    assert.match(page, /Times are our estimates/); assert.doesNotMatch(page, /tested|proven|classes have/i, 'no real class has run it');
+});
+

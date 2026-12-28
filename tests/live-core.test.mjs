@@ -188,7 +188,7 @@ test('the private view reads a pick once, as yes or no, writes nothing, and puts
     assert.doesNotMatch(read('public/js/live-board.js'), /nickname|displayName|classroom_members/, 'the board never reads a student\'s name');
 });
 test('every live lesson has its takeaway, and the board\'s end has no report', () => {
-    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'la-selva': 'public/espanol/la-selva/live.js', 'el-mundial': 'public/espanol/el-mundial/live.js', 'el-viaje': 'public/espanol/el-viaje/live.js', 'math-with-jodi': 'public/jsh/math-with-jodi/js/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
+    const at = { 'talking-through-conflict': 'public/simulations/talking-through-conflict/play.js', 'the-dig': 'public/simulations/the-dig/index.html', 'la-habana': 'public/espanol/la-habana/live.js', 'espanol-n1-u1': 'public/espanol/nivel-1/js/live.js', 'la-selva': 'public/espanol/la-selva/live.js', 'el-mundial': 'public/espanol/el-mundial/live.js', 'el-viaje': 'public/espanol/el-viaje/live.js', 'math-with-jodi': 'public/jsh/math-with-jodi/js/live.js', 'what-did-you-just-tell-it': 'public/simulations/what-did-you-just-tell-it/index.html', 'privacy-security': 'public/jsh/digital-decisions-lab/privacy-security/index.html', ...Object.fromEntries(['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill'].map((x) => [x, `public/jsh/real-world-ready-lab/${x}/index.html`])) };
     assert.deepEqual(Object.keys(at).sort(), Object.keys(L.LIVE_LESSONS).sort()); for (const [id, p] of Object.entries(at)) assert.match(read(p), /takeaway:\s*\{\s*head:/, id);
 });
 test('Mission Control\'s switch: off on the live site, on for staging and a tester who asked', () => {
@@ -196,4 +196,9 @@ test('Mission Control\'s switch: off on the live site, on for staging and a test
     const on = /PRODUCTION_MISSION_CONTROL = (true|false);/.exec(read('public/js/site-config.js'))[1] === 'true', some = { uid: 'x', email: 'teacher@school.org' }, uat = { uid: 'y', email: 'uat-test-2026@example.com' };
     assert.equal(!!cfg('allgoodacademy.com').missionControlFor(some), on); assert.equal(!!cfg('allgoodacademy.com', '?live=preview').missionControlFor(some), on, 'asking is not enough');
     assert.equal(!!cfg('allgoodacademy.com').missionControlFor(uat), on); assert.equal(!!cfg('allgoodacademy.com', '?live=preview').missionControlFor(uat), true); assert.equal(!!cfg('127.0.0.1').missionControlFor(some), true);
+});
+test('off the screen together (AA-268): after the last vote, no ballot, and everyone goes on from there', () => {
+    const rec = { ...L.moves.together({ stop: 3, stops: ['cassandra', 'victoria', 'daniela', 'ana'], order: { ana: [] }, stopId: 'ana', phase: 'rock', round: 1 }) }; assert.deepEqual([rec.phase, rec.round], ['film', L.TOGETHER]);
+    assert.ok(L.isTogether(rec)); assert.ok(!L.isTogether({ phase: 'film', round: 0 })); assert.ok(!L.isTogether({ phase: 'film', round: 3 })); assert.ok(!L.isTogether({ phase: 'vote', round: 1, stopId: 'ana' }));
+    assert.match(read('firestore.rules'), /phase == 'vote'/, 'a ballot needs an open vote');
 });

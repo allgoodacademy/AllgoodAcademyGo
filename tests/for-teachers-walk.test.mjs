@@ -145,7 +145,9 @@ for (const t of [FREE, PRO]) {
         const [plan] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="talking-through-conflict"] button').click()]);
         await plan.close();
         await page.locator('.ft-filters button', { hasText: 'Spanish' }).click();
-        assert.deepEqual(await page.locator('.ft-kit:visible h2').allInnerTexts(), ['El Viaje', 'El Mundial', 'La selva', 'La Habana']);
+        assert.deepEqual(await page.locator('.ft-kit:visible h2').allInnerTexts(), ['Español, Level 1 · Unidad 1: ¡Hola!', 'El Viaje', 'El Mundial', 'La selva', 'La Habana']);
+        const [week1] = await Promise.all([ctx.waitForEvent('page'), page.locator('[data-row="espanol-n1-u1"] button').click()]);
+        await week1.close();
         await page.locator('.ft-filters button', { hasText: 'All' }).click();
         await axe(page, 'the hub'); await shot(page, `hub-${t.uid}`, true);
         await page.locator('.ft-sub a', { hasText: "What's new" }).click();
