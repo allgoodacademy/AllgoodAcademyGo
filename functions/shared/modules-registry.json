@@ -2380,11 +2380,32 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:238d93986fae"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:30d674ae5939"},
       "course": {
         "level": 1,
         "unit": 1,
-        "weeks": 4
+        "weeks": 4,
+        "weekNames": ["Los nombres", "¿Cómo está?", "Las letras", "Todo junto"]
+      },
+      "teacher": {
+        "objective": "Students greet people, trade names, say how they feel, and hear the difference between tú and usted.",
+        "grades": "3–8",
+        "card": "Students take a trip to Costa Rica. They meet people, hear real Spanish and answer back.",
+        "checked": [
+          { "code": "ACTFL Interpretive Communication", "how": "Understanding Spanish they hear" }
+        ],
+        "practiced": [
+          { "code": "ACTFL Interpersonal Communication", "how": "Trading greetings and names with a partner" },
+          { "code": "ACTFL Relating Cultural Practices to Perspectives", "how": "When people in Costa Rica say tú, usted or vos" },
+          { "code": "ACTFL Language Comparisons", "how": "One English “you,” three in Spanish" }
+        ],
+        "source": "ACTFL World-Readiness Standards for Learning Languages. Aimed at Novice Low. This is our own match; ACTFL hasn't reviewed it.",
+        "workbooks": [
+          "/espanol/nivel-1/print/spanish1-unit1-week1-workbook.pdf",
+          "/espanol/nivel-1/print/spanish1-unit1-week2-workbook.pdf",
+          "/espanol/nivel-1/print/spanish1-unit1-week3-workbook.pdf",
+          "/espanol/nivel-1/print/spanish1-unit1-week4-workbook.pdf"
+        ]
       },
       "gates": 0,
       "stepLabel": "sections reached",

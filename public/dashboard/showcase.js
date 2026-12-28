@@ -203,7 +203,7 @@ function buildItems() {
     const stories = d.stories.map((s) => ({
         id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', thumb: regStory(s).thumb || '', place: s.place || '',
         level: s.level || '', focus: s.focus || '', minutes: s.minutes || '', added: s.added || '', src: s,
-        course: !!regStory(s).course, kindLabel: regStory(s).course ? 'Curso' : '', hidden: !!s.hidden && !d.preview,   // AA-268: not out yet, as a simulation above
+        course: regStory(s).course || null, teacher: (regStory(s).course && regStory(s).teacher) || null, row: regStory(s), kindLabel: regStory(s).course ? 'Curso' : '', hidden: !!s.hidden && !d.preview,   // AA-268: not out yet, as a simulation above
     }));
     // ESTAMPAS (AA-118): one item per series place, over its niveles (registry `series`, in
     // order). The niveles leave the catalog: no nivel is a card of its own anywhere.
@@ -437,6 +437,37 @@ function schoolhouseRow({ all = '', where = 'labs' } = {}) {
         <div class="sc-cores">${items.map((i) => coreCard(i, where)).join('')}</div>
     </section>`;
 }
+// A COURSE (AA-268): an Español unit that runs for weeks (registry `course`). One full-width card, first on the Español tab, and
+// its own pop-up. Everything unit-specific is on its registry row, so the next unit is a second card with no new code.
+const isCourse = (i) => i.type === 'story' && !!i.course;
+const coursesFirst = (list) => [...list.filter(isCourse), ...list.filter((i) => !isCourse(i))];
+// "Español, Level 1 · Unidad 1: ¡Hola!": the course, and the unit in it.
+const courseName = (i) => { const [name, unit = ''] = i.name.split(' · '); return { name: `<span lang="es">${esc(name.split(',')[0])}</span>${esc(name.slice(name.split(',')[0].length))}`, unit }; };
+// The hub's card picture: drawn to be cropped, with nothing under the badge.
+const courseArt = (i) => `<img src="${esc(i.src.art)}" alt="" decoding="async" width="400" height="250">`;
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const countWord = (n) => COUNT[n] || String(n);
+function courseCard(i) {
+    const t = isT();
+    const p = t ? null : progressOf(i);
+    const o = t && TCH ? TCH.cardOpts(i) : {};
+    const id = `sc-curso-${i.id}`;
+    const { name, unit } = courseName(i);
+    const badge = o.assigned ? `<span class="sc-badge due">${esc(o.assigned)}</span>` : p && p.state === 'done' ? '<span class="sc-badge done">✓ Done</span>' : !t && !p && isNew(i) ? '<span class="sc-badge new">New</span>' : '';
+    const see = `<button class="sc-btn ghost" type="button" id="${id}-see" data-open="${esc(i.id)}">See the course<span class="sr">: ${esc(i.name)}</span></button>`;
+    return `<article class="sc-curso" aria-labelledby="${id}-t">
+        <div class="sc-art" aria-hidden="true">${courseArt(i)}${badge}</div>
+        <div class="sc-curso-tx">
+            <p class="k"><span lang="es">Curso · ${esc(i.level)}</span>${t && i.teacher ? ` · Grades ${esc(i.teacher.grades)}` : ''}</p>
+            <h3 id="${id}-t">${name}</h3>
+            <p class="u" lang="es">${esc(unit)}</p>
+            <p class="b">${esc(t && i.teacher ? i.teacher.card : i.blurb)}</p>
+            <ol class="sc-wks" role="list" lang="es" aria-label="Semanas">${i.course.weekNames.map((w, k) => `<li><small>Semana ${k + 1}<span class="sr">: </span></small>${esc(w)}</li>`).join('')}</ol>
+            ${p ? `<p class="p">${p.state === 'go' && p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(p.line)}</span></p>` : ''}
+            <div class="sc-btns">${t && TCH ? TCH.assignButton(i, `${id}-assign`) : startLink(i, ctaFor(i))}${see}<span class="m">${esc(i.minutes)}</span></div>
+        </div>
+    </article>`;
+}
 let rowN = 0;
 function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '', lead = '' } = {}) {
     if (!items.length) return '';
@@ -529,8 +560,9 @@ function frame() {
             <figure class="sc-say"><img alt="" src="${JODI}" width="56" height="56"><blockquote><p>${SIMS_QUOTE}</p><p>That's what these are for. Guess out loud, test it, and figure it out together.</p></blockquote><figcaption>Jodi</figcaption></figure>
         </section>
         <section class="sc-view" data-v="espanol" aria-labelledby="sc-es-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p><span lang="es">Juega, escucha y decide.</span> Quick games, short scenes and stories from real trips, all in Spanish. Times are our estimates. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
+            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p>A full course, quick games, short scenes and stories from real trips. Times are our estimates. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
             <div class="sc-chips" id="sc-es-chips" role="group" aria-label="Filter by level"></div>
+            <div id="sc-es-cursos"></div>
             <div id="sc-es-games"></div>
             <div id="sc-es-estampas"></div>
             <div id="sc-es-grid"></div>
@@ -810,7 +842,7 @@ function renderHome() {
     out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
     out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
-    out += row('Historias en español', of('story'), { all: 'espanol', wide: true });
+    out += row('Historias en español', coursesFirst(of('story')), { all: 'espanol', wide: true });
     out += row('Videos', videoList(), { note: 'A few minutes each', all: 'videos', wide: true });
     $('sc-home-rows').innerHTML = out;
 }
@@ -947,8 +979,8 @@ function renderSims() {
     $('sc-sim-chips').innerHTML = ['', ...subjects].map((s) => `<button class="sc-chip" type="button" data-simf="${esc(s)}" aria-pressed="${s === SIM_F}">${esc(s || 'All')}</button>`).join('');
     $('sc-sims-grid').innerHTML = grid(of('sim').filter((i) => !SIM_F || i.subject === SIM_F), true);
 }
-// The Español tab (AA-118): Juegos, Estampas, Historias, in that order, each under a Spanish
-// heading with a short English note; the level chips filter all three. row() draws nothing for an
+// The Español tab (AA-118): Cursos (AA-268), Juegos, Estampas, Historias, in that order, each under a
+// Spanish heading with a short English note; the level chips filter all four. A course is not a historia. row() draws nothing for an
 // empty list, so a level with no games or no Estampas just shows fewer rows.
 const ES_LEVELS = ['Novato', 'Intermedio', 'Avanzado'];
 const levelOf = (i) => (i.type === 'game' ? (i.src && i.src.level) || '' : i.level);
@@ -959,9 +991,11 @@ function renderEs() {
     if (ES_F && !levels.includes(ES_F)) ES_F = '';
     $('sc-es-chips').innerHTML = ['', ...levels].map((s) => `<button class="sc-chip" type="button" data-esf="${esc(s)}" aria-pressed="${s === ES_F}" lang="es">${esc(s || 'Todas')}</button>`).join('');
     const pick = (list) => list.filter((i) => !ES_F || levelOf(i) === ES_F);
+    const cursos = pick(of('story').filter(isCourse));
+    $('sc-es-cursos').innerHTML = cursos.length ? `<section class="sc-shelf" aria-labelledby="sc-es-cursos-h"><div class="sc-shelf-h"><h2 id="sc-es-cursos-h" lang="es">Cursos</h2><span class="note">Start from zero, one week at a time</span></div><div class="sc-cursos">${cursos.map(courseCard).join('')}</div></section>` : '';
     $('sc-es-games').innerHTML = row('Juegos', pick(games), { note: 'Quick practice, 5 to 10 minutes', lang: 'es', hid: 'sc-es-games-h' });
     $('sc-es-estampas').innerHTML = row('Estampas', pick(of('estampa')), { note: 'One scene, three levels. Keep going until all three are done.', lang: 'es', wide: true, hid: 'sc-es-estampas-h' });
-    const st = pick(of('story'));
+    const st = pick(of('story').filter((i) => !isCourse(i)));
     $('sc-es-grid').innerHTML = st.length ? `<section class="sc-shelf" aria-labelledby="sc-es-historias-h"><div class="sc-shelf-h"><h2 id="sc-es-historias-h" lang="es">Historias</h2><span class="note">Stories from real trips, where your Spanish decides what happens</span></div>${grid(st)}</section>` : '';
 }
 // THE VIDEOS TAB (AA-129): one row per series (registry `series.id`), its episodes in order.
@@ -993,13 +1027,14 @@ function openDetail(id, opener, keepFocus = false) {
     if (!i) return;
     const dlg = $('sc-detail');
     if (!dlg.open) detailOpener = opener || document.activeElement;
-    if (i.type === 'estampa') { openEstampa(i, dlg, keepFocus); return; }
+    if (i.type === 'estampa') { openWithSkills(i, dlg, keepFocus, drawEstampa); return; }
+    if (isCourse(i)) { openWithSkills(i, dlg, keepFocus, drawCourse); return; }
     const p = progressOf(i);
     const es = i.type === 'story';
     const inPack = (i.type === 'lab' || i.type === 'challenge') && i.pack && packName(i.pack);
     const vid = i.type === 'video';
     const ym = i.type === 'your-move';
-    const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
+    const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id && !isCourse(x));
     const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : ym ? (i.level ? 'More levels' : 'The five levels') : i.type === 'core' ? "More in Jodi's Schoolhouse" : `More ${kindOf(i).toLowerCase()}s`;
     const facts = [['Type', kindOf(i)], ['Time', i.type === 'video' ? i.minutes : estimate(i.minutes)]];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
@@ -1066,15 +1101,59 @@ function loadSkills() {
     if (!skillsLoading) skillsLoading = fetch('/data/skills-es.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => j.skills || {}).catch(() => ({})).then((sk) => { SKILLS = sk; return sk; });
     return skillsLoading;
 }
-function openEstampa(i, dlg, keepFocus) {
+function openWithSkills(i, dlg, keepFocus, drawIt) {
     const draw = (sk) => {
-        drawEstampa(i, dlg, sk);
+        drawIt(i, dlg, sk);
         dlg.dataset.id = i.id;
         if (!dlg.open) dlg.showModal();
         if (!keepFocus) { dlg.scrollTop = 0; const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
     };
     // Synchronous once the skills are in, so a redraw (the class changed) keeps focus in place.
     if (SKILLS) draw(SKILLS); else loadSkills().then(draw);
+}
+// THE COURSE'S PAGE (AA-268): what it practices (each skill's own Can-Do line), its weeks, and for a teacher its standards.
+// CHECKED AND PRACTICED STAY APART: `teacher.checked` is what the checkpoint scores, `teacher.practiced` is said here and on
+// /for-teachers/standards/ and goes nowhere else (no skill, report or evidence). Standards by name only, never ACTFL's own
+// Can-Do statements, whose terms bar commercial use.
+function drawCourse(i, dlg, sk) {
+    const t = isT();
+    const tt = (t && i.teacher) || null;
+    const p = t ? null : progressOf(i);
+    const { name, unit } = courseName(i);
+    const items = Object.values(i.row.items || {});
+    const skills = [...new Set(items.flatMap((x) => x.skills || []))].map((id) => (sk[id] || {}).canDo).filter(Boolean);
+    const weeks = i.course.weekNames;
+    const std = (x, tag, cls) => `<li><span class="tag${cls}">${tag}</span><b>${esc(x.code.replace(/^ACTFL /, ''))}</b><span>${esc(x.how)}</span></li>`;
+    const books = tt ? tt.workbooks.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">Week ${k + 1}<span class="sr"> workbook (PDF, opens in a new tab)</span></a>`).join(' ') : '';
+    const inside = [...(tt ? [['Print', `A workbook for each week<span class="wb">${books}</span>`]] : []), ['Videos', 'One a week, about 2 minutes'], ['Practice', 'Four short days a week']];
+    dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
+        <div class="sc-d-head sc-c-head">
+            <div class="sc-d-txt">
+                <p class="sc-eyebrow" lang="es"><i aria-hidden="true"></i>Curso</p>
+                <h2 id="sc-d-title">${name}</h2>
+                <p class="u" lang="es">${esc(unit)}</p>
+                <p>${esc(tt ? tt.objective : i.blurb)}</p>
+                <p class="sc-tmeta">${esc([tt ? `Grades ${tt.grades}` : '', estimate(i.minutes)].filter(Boolean).join(' · '))}</p>
+                ${t ? '' : `<p class="sc-eprog">${p && p.state === 'go' && p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(p ? p.line : 'Not started')}</span></p>`}
+                <div class="sc-btns">${TCH && t ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
+                ${TCH && t ? TCH.detailAfter(i) : ''}
+            </div>
+            <div class="sc-art" aria-hidden="true">${courseArt(i)}</div>
+        </div>
+        <div class="sc-c-info">
+            <div>
+                ${skills.length ? `<h3>${t ? 'What students practice' : "You'll practice"}</h3><ul class="sc-c-sk" role="list">${skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+                <h3>The ${countWord(weeks.length)} weeks</h3>
+                <dl class="sc-c-dl">${weeks.map((w, k) => `<dt lang="es">Semana ${k + 1}</dt><dd><span lang="es">${esc(w)}</span>${k === weeks.length - 1 ? `, and a ${countWord(items.length)}-question check` : ''}</dd>`).join('')}</dl>
+            </div>
+            <div>
+                ${tt ? `<h3>Standards</h3><ul class="sc-c-std" role="list">${tt.checked.map((x) => std(x, `Checked in Week ${weeks.length}`, '')).join('')}${tt.practiced.map((x) => std(x, 'Practiced, not scored', ' pr')).join('')}</ul><p class="src">${esc(tt.source)}</p>` : ''}
+                <h3>Also inside</h3>
+                <dl class="sc-c-dl">${inside.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+            </div>
+        </div>
+        <div class="sc-d-more">${row('Más cursos', of('story').filter((x) => isCourse(x) && x.id !== i.id), { lang: 'es' })}</div>`;
+    wireRows(dlg);
 }
 function drawEstampa(i, dlg, sk) {
     const t = isT();
@@ -1671,7 +1750,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
+            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, coursesFirst, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

@@ -22,6 +22,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -168,7 +169,7 @@ test('a practiceFor game shows in Juegos, Games and Quick games, and links to it
 
 // ---------------------------------------------------------------- Estampas (AA-118) ----------
 const NIV = ['estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3'];
-test('ES1b: the Español tab is Juegos, Estampas, Historias; one tile per Estampa; no nivel card anywhere', { skip }, async () => {
+test('ES1b: the Español tab is Cursos, Juegos, Estampas, Historias; one tile per Estampa; no nivel card anywhere', { skip }, async () => {
     const srv = await serve();
     const base = `http://127.0.0.1:${srv.address().port}`;
     const browser = await chromium.launch();
@@ -177,9 +178,9 @@ test('ES1b: the Español tab is Juegos, Estampas, Historias; one tile per Estamp
         await page.click('a[data-sc-view="espanol"]');
         assert.equal(await page.$eval('#sc-es-t', (h) => h.textContent), 'Español');
         const heads = await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent));
-        assert.deepEqual(heads, ['Juegos', 'Estampas', 'Historias'], 'three rows, in order');
+        assert.deepEqual(heads, ['Cursos', 'Juegos', 'Estampas', 'Historias'], 'four rows, in order');
         const notes = await page.$$eval('[data-v="espanol"] .sc-shelf-h .note', (ns) => ns.map((n) => n.textContent));
-        assert.equal(notes.length, 3, 'each row has a short English note');
+        assert.equal(notes.length, 4, 'each row has a short English note');
         // No nivel is a card of its own, anywhere a student browses.
         assert.equal(await page.$$eval(NIV.map((id) => `.sc-card[data-id="${id}"]`).join(','), (x) => x.length), 0, 'no nivel card');
         const tiles = await page.$$eval('#sc-es-estampas .sc-card', (cs) => cs.map((c) => ({ id: c.dataset.id, kind: c.querySelector('.sc-kind').textContent, badge: c.querySelector('.sc-badge').textContent, bars: c.querySelectorAll('.sc-esbar i').length, img: c.querySelector('.sc-art > img').getAttribute('src'), list: [...c.querySelectorAll('.sc-nlist .nv')].map((n) => n.className.replace('nv ', '') + ':' + n.textContent.trim()) })));
@@ -194,12 +195,12 @@ test('ES1b: the Español tab is Juegos, Estampas, Historias; one tile per Estamp
         // Historia cards show their focus line; the game shows what it practises.
         assert.equal(await page.$eval('#sc-es-grid [data-id="la-habana"] .f', (f) => f.textContent), 'Ser vs. estar');
         assert.equal(await page.$eval('#sc-es-games [data-id="ser-o-estar"] .f', (f) => f.textContent), 'Practica: ser vs. estar');
-        // The level chips filter all three rows.
+        // The level chips filter every row.
         await page.click('#sc-es-chips [data-esf="Intermedio"]');
         assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Historias']);
         assert.ok(!(await page.$$eval('#sc-es-grid .sc-card', (cs) => cs.map((c) => c.dataset.id))).includes('la-habana'));
         await page.click('#sc-es-chips [data-esf="Novato"]');
-        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Juegos', 'Estampas', 'Historias']);
+        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Cursos', 'Juegos', 'Estampas', 'Historias']);
         // The Estampa's page: Empezar · Nivel 1, the three niveles side by side with "You'll practice".
         await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
         await page.waitForSelector('#sc-detail[open] .sc-nvs');
@@ -249,3 +250,44 @@ test('ES1b: with Nivel 1 finished on the account the tile reads Nivel 2 de 3 and
         await guest.ctx.close();
     } finally { await browser.close(); srv.close(); }
 });
+
+// ---------------------------------------------------------------- Cursos (AA-268) ------------
+const CURSO = 'espanol-n1-u1';
+const CATALOG = JSON.parse(readFileSync(new URL('../public/data/skills.json', import.meta.url), 'utf8')).skills;
+const CURSO_ROW = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules.find((m) => m.id === CURSO);
+for (const teacher of [false, true]) {
+    test(`Cursos: the course leads the Español tab, and its pop-up says what it holds (${teacher ? 'teacher' : 'student'})`, { skip: skip || CURSO_ROW.hidden === true }, async () => {
+        const srv = await serve();
+        const browser = await chromium.launch();
+        try {
+            const { ctx, page, errors } = await open(browser, `http://127.0.0.1:${srv.address().port}`, false, { teacher });
+            // Home: the course goes first among the Spanish pieces.
+            assert.equal(await page.$$eval('#sc-home-rows .sc-shelf', (ss) => ss.find((s) => /Historias en español/.test(s.querySelector('h2').textContent)).querySelector('.sc-card').dataset.id), CURSO);
+            await page.click('a[data-sc-view="espanol"]');
+            const card = await page.$eval('#sc-es-cursos .sc-curso', (c) => c.innerText.replace(/\s+/g, ' '));
+            for (const w of ['Español, Level 1', 'Unidad 1: ¡Hola!', ...CURSO_ROW.course.weekNames, 'See the course', '1 hour a week, 4 weeks']) assert.ok(card.includes(w), `${w} in ${card}`);
+            assert.equal(/grades 3–8/i.test(card), teacher); assert.equal(/Assign/.test(card), teacher); assert.equal(/Empezar/.test(card), !teacher);
+            assert.equal(await page.locator(`#sc-es-grid [data-id="${CURSO}"]`).count(), 0, 'it is not a historia');
+            await page.click('#sc-es-chips [data-esf="Intermedio"]'); assert.equal(await page.locator('.sc-curso').count(), 0);
+            await page.click('#sc-es-chips [data-esf="Novato"]'); assert.equal(await page.locator('.sc-curso').count(), 1);
+            // The pop-up: each skill's own Can-Do line, word for word.
+            await page.click(`#sc-curso-${CURSO}-see`); await page.waitForSelector('#sc-detail[open] .sc-c-info');
+            const lines = await page.$$eval('.sc-c-sk li', (ls) => ls.map((l) => l.textContent));
+            assert.deepEqual(lines, [...new Set(Object.values(CURSO_ROW.items).flatMap((i) => i.skills))].map((k) => CATALOG[k].canDo));
+            const pop = await page.$eval('#sc-detail', (d) => d.innerText.replace(/\s+/g, ' '));
+            assert.match(pop, /The four weeks/); assert.match(pop, /Todo junto, and a ten-question check/);
+            assert.equal(/Standards|Grades|ACTFL|workbook/i.test(pop), teacher, 'standards, grades and print are for teachers');
+            assert.equal(/What students practice/.test(pop), teacher); assert.equal(/You'll practice/.test(pop), !teacher);
+            if (teacher) {
+                const std = await page.$$eval('.sc-c-std li', (ls) => ls.map((l) => [l.querySelector('.tag').textContent, `ACTFL ${l.querySelector('b').textContent}`]));
+                assert.deepEqual(std, [...CURSO_ROW.teacher.checked.map((x) => ['Checked in Week 4', x.code]), ...CURSO_ROW.teacher.practiced.map((x) => ['Practiced, not scored', x.code])]);
+                assert.equal(await page.locator('.wb a').count(), 4);
+            }
+            // Escape closes it and gives the button back its focus.
+            await page.keyboard.press('Escape'); await page.waitForSelector('#sc-detail:not([open])', { state: 'attached' });
+            assert.equal(await page.evaluate(() => document.activeElement.id), `sc-curso-${CURSO}-see`);
+            assert.deepEqual(errors, []);
+            await ctx.close();
+        } finally { await browser.close(); srv.close(); }
+    });
+}

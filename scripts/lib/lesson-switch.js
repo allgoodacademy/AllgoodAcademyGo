@@ -6,7 +6,8 @@
 //   the page   <meta name="robots" content="noindex">
 //   help       `waits: '<id>'` on its Help article: written, and shown to nobody until then
 //   the site   the date it was added (public/data/simulations.json, or espanol.json for an Español piece), which marks it New
-//   the hub    an Español course's own section on /espanol/, made here from its card in espanol.json (AA-268)
+//   the hub    on /espanol/, the Cursos section and the top of the page (its line and its buttons), made here from the course's
+//              registry row and its card in espanol.json (AA-268)
 // scripts/lesson-switch.mjs also rebuilds what is made from the registry: the search index, the functions' copy, the sitemap
 // and the standards page. scripts/check-modules.js fails when the parts disagree.
 const fs = require('fs');
@@ -33,25 +34,52 @@ function disagreements(root, registry) {
     return out;
 }
 
-/* An Español course's section on the hub, above the stories (a course is not "a single class period"). */
-const HUB_AT = '<section class="band" id="historias">';
+/* An Español course on the hub: its own section, first under the top of the page (a course is not a historia), and the top's
+   words and buttons, which name the course only while one is open. Both live between their own comments. */
+const HUB_PARTS = ['CURSO TOP', 'CURSOS'];
+const between = (name) => new RegExp(`(<!-- BEGIN ${name}[^>]*-->\\n)[\\s\\S]*?([ ]*<!-- END ${name} -->)`);
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const UNITS = 10;   // a level is ten units
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* `c`: the open course, { card (its espanol.json row), row (its registry row) }, or null when none is open. */
+function hubTop(c) {
+    return c ? `      <p lang="en">Start with a full course, or jump into a story from a real trip.</p>
+      <div class="ctas"><a class="cta" href="#cursos">Empieza el curso ↓</a><a class="cta ghost" href="#historias">Elige tu historia</a><a class="cta ghost" href="#maestros" lang="en">For teachers</a></div>
+` : `      <p lang="en">Mini interactive stories inspired by real travel. Get lost, order dinner, survive an interview, all in Spanish. In every story, the Spanish you choose changes what happens next.</p>
+      <div class="ctas"><a class="cta" href="#historias">Elige tu historia ↓</a><a class="cta ghost" href="#maestros" lang="en">For teachers</a></div>
+`;
+}
 function hubCourse(c) {
-    return `<section class="band" id="curso-${c.id}">
+    if (!c) return '';
+    const { card, row } = c, [name, unit] = card.name.split(' · '), n = row.course.unit;
+    const squares = Array.from({ length: UNITS }, (_, k) => `<i${k + 1 === n ? ' class="on"' : ''}>${k + 1}</i>`).join('');
+    return `<section class="band" id="cursos">
   <div class="wrap">
-    <div class="sh"><div><h2>El curso</h2><p lang="en">Start here if Spanish is new to you. An hour a week, for four weeks.</p></div></div>
-    <div class="cards">
-      <a class="post" href="${c.url}" data-level="${esc(c.level)}">
-        <div class="pic"><img src="${c.art}" alt="" width="400" height="250"><div class="stampc" aria-hidden="true">${esc(c.code)}<small>UNIDAD 1</small></div></div>
-        <div class="body"><span class="meta">Curso · ${esc(c.place)}</span><div class="trow"><h3>${esc(c.name)}</h3><span class="lv nov" title="ACTFL Novice Low">${esc(c.level)}<span class="sr"> (ACTFL Novice Low)</span></span></div><p lang="en">${esc(c.blurb)}</p>
-          <div class="chips"><span class="chip">${esc(c.focus)}</span></div>
-          <span class="foot"><span class="min" lang="en">${esc(c.minutes)}</span><span class="go">Empezar →</span></span></div>
-      </a>
-    </div>
+    <div class="sh"><div><h2>Cursos</h2><p lang="en">New to Spanish? Start here.</p></div></div>
+    <article class="curso" aria-labelledby="curso-t">
+      <div class="art"><img src="${card.art}" alt="" width="400" height="250"></div>
+      <div class="tx">
+        <p class="k">Curso · ${esc(card.place)}</p>
+        <h3 id="curso-t">${esc(name)}</h3>
+        <p class="l" lang="en">Your first Spanish course. One trip, ten stops. Meet people, hear real Spanish, and answer back.</p>
+        <div class="units" role="img" lang="en" aria-label="Unit ${n} of ${UNITS} is open">${squares}</div>
+        <p lang="en">Unit ${n}, <span lang="es">${esc(unit.replace(/^Unidad \d+: /, ''))}</span>, is open now. An hour a week, for ${COUNT[row.course.weeks]} weeks.</p>
+        <div class="ctas"><a class="cta sol" href="${card.url}">Empezar →<span class="sr">: ${esc(name)}</span></a><a class="cta line" href="/for-teachers/standards/#${card.id}" lang="en">For teachers<span class="sr">: what ${esc(name)} covers</span></a></div>
+      </div>
+    </article>
   </div>
 </section>
-
 `;
+}
+/* The hub with its two course parts written for what is open. */
+function hubWith(hub, registry, stories) {
+    const open = registry.filter((m) => m.type === 'story' && m.course && !m.hidden && !m.retired);
+    if (open.length > 1) throw new Error('public/espanol/index.html draws one open unit: decide how /espanol/ shows the second, then teach hubCourse() in scripts/lib/lesson-switch.js');
+    const c = open.length ? { row: open[0], card: stories.find((x) => x.id === open[0].id) } : null;
+    return HUB_PARTS.reduce((h, name) => {
+        if (!between(name).test(h)) throw new Error(`public/espanol/index.html has no <!-- BEGIN ${name} --> … <!-- END ${name} -->`);
+        return h.replace(between(name), (_, x, y) => x + (name === 'CURSOS' ? hubCourse(c) : hubTop(c)) + y);
+    }, hub);
 }
 
 /* The row's own text, so the file keeps its layout. */
@@ -82,11 +110,7 @@ function turn(root, id, on, { today, reason = '' } = {}) {
     sims = sims.slice(0, e) + sims.slice(e).replace(/"added": "[^"]*"/, `"added": "${on ? today : ''}"`);
     const cards = JSON.parse(sims), out = [];
     if (course) {
-        const block = hubCourse(cards.stories.find((x) => x.id === id));
-        let hub = rd(HUB(root)).replace(block, '');
-        if (hub.split(HUB_AT).length !== 2) throw new Error(`public/espanol/index.html should have exactly one ${HUB_AT}`);
-        if (hub.includes(`href="${m.url}"`)) throw new Error(`public/espanol/index.html links ${m.url} in a section this script did not write`);
-        if (on) hub = hub.replace(HUB_AT, block + HUB_AT);
+        const hub = hubWith(rd(HUB(root)), JSON.parse(src).modules, cards.stories);
         out.push([HUB(root), hub]);
     }
     let help = rd(HELP(root)).replace(waitsLine(id), '');
@@ -94,4 +118,4 @@ function turn(root, id, on, { today, reason = '' } = {}) {
     for (const [f, t] of [[HELP(root), help], [REG(root), src], [page(root, m), html], [CARDS, sims], ...out]) fs.writeFileSync(f, t);
 }
 
-module.exports = { disagreements, turn, hubCourse, NOINDEX };
+module.exports = { disagreements, turn, hubWith, NOINDEX };

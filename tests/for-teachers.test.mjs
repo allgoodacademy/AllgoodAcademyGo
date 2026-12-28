@@ -91,10 +91,13 @@ test('the standards page is the data: each lesson once, with its codes, or in a 
         assert.ok(B.standardsOf(m).length && row, `${m.id} has no standards: tag its items, or add it to noneYet in content/standards.json`);
         // Every code an item's skill carries is in the row, read here straight from skills.json.
         // A retired item (a story's first version) is not taught any more, so it claims nothing.
-        // A lesson content/standards.json tags by hand shows those codes instead.
-        const codes = STD.casel[m.id] || Object.values(m.items || {}).filter((i) => !i.retired).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
+        // A lesson content/standards.json tags by hand shows those codes instead, and an Español course the ones it checks.
+        const codes = STD.casel[m.id] || (m.course && m.teacher.checked.map((x) => x.code)) || Object.values(m.items || {}).filter((i) => !i.retired).flatMap((i) => i.skills || []).flatMap((k) => SKILLS[k].standards || []);
         for (const c of new Set(codes)) assert.ok(row.includes(c.replace(/^\S+ /, '')), `${m.id}: ${c}`);
     }
+    // A course: checked and practiced said apart, each standard once (AA-268).
+    const es = REG.find((m) => m.id === 'espanol-n1-u1');
+    assert.equal(trs.get(plain(es.name)), 'Checked in Week 4: ACTFL Interpretive Communication Practiced, not scored: ACTFL Interpersonal Communication, Relating Cultural Practices to Perspectives, Language Comparisons');
     for (const id of STD.noneYet) assert.equal(B.standardsOf(REG.find((m) => m.id === id)).length, 0, `${id} has standards now: take it off noneYet`);
     for (const id of HELD) assert.ok(B.disagreement(REG.find((m) => m.id === id)), `${id}: the two files agree now, so take it off held`);
     assert.match(plain(html), /built around CASEL competencies/);

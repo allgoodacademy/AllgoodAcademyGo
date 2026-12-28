@@ -71,6 +71,7 @@ function disagreement(m) {
     return extra.length ? `skillTags name ${extra.join(', ')}, the items don't` : '';
 }
 function standardsOf(m) {
+    if (m.course) return m.teacher.checked.map((x) => x.code);   // an Español course says which it checks (AA-268)
     if (DATA.casel[m.id]) return DATA.casel[m.id].slice();
     const items = itemStandards(m);
     return items.length ? items : parseStandard((simOf(m) || {}).standard);
@@ -83,8 +84,12 @@ function practiceOf(m) {
 // [{ id, name, url, lang, group, practice: [], standards: [] }], in the registry's order. A hidden lesson isn't out: it has no row.
 function rows() {
     return REG.filter((m) => !m.hidden && !DATA.noneYet.includes(m.id) && !(m.id in DATA.held))
-        .map((m) => ({ id: m.id, name: m.name, url: m.url, lang: m.type === 'story' || m.id === 'ser-o-estar' ? 'es' : '', group: groupOf(m), practice: practiceOf(m), standards: standardsOf(m) }));
+        .map((m) => ({ id: m.id, name: m.name, url: m.url, lang: m.type === 'story' || m.id === 'ser-o-estar' ? 'es' : '', group: groupOf(m), practice: practiceOf(m), standards: standardsOf(m), practiced: m.course ? m.teacher.practiced.map((x) => x.code) : [], weeks: m.course ? m.course.weeks : 0 }));
 }
+// A course keeps what its checkpoint checks apart from what it only practices (AA-268).
+const standardCell = (r) => (r.practiced.length
+    ? `<b>Checked in Week ${r.weeks}:</b> ${standardLines(r.standards).map(esc).join('<br>')}<br><b>Practiced, not scored:</b> ${standardLines(r.practiced).map(esc).join('<br>')}`
+    : standardLines(r.standards).map(esc).join('<br>'));
 // One line per framework: "ISTE 1.2.c, 1.2.d"; CASEL's competencies by name.
 function standardLines(list) {
     const out = [];
@@ -135,7 +140,7 @@ function standardsPage() {
 <table aria-labelledby="g${i}">
 <thead><tr><th scope="col">Lesson</th><th scope="col">What students practice</th><th scope="col">Standards</th></tr></thead>
 <tbody>
-${all.filter((r) => r.group === i).map((r) => `<tr id="${esc(r.id)}"><th scope="row"><a href="${esc(r.url)}"${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.name)}</a></th><td data-l="What students practice">${r.practice.map(esc).join('<br>')}</td><td data-l="Standards">${standardLines(r.standards).map(esc).join('<br>')}</td></tr>`).join('\n')}
+${all.filter((r) => r.group === i).map((r) => `<tr id="${esc(r.id)}"><th scope="row"><a href="${esc(r.url)}"${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.name)}</a></th><td data-l="What students practice">${r.practice.map(esc).join('<br>')}</td><td data-l="Standards">${standardCell(r)}</td></tr>`).join('\n')}
 </tbody>
 </table>
 </section>`;
