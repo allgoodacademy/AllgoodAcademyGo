@@ -120,7 +120,7 @@ test('Estampas: the first-try answer from the student\'s own choice events', () 
 
 test('every badgeable skill has an area; text uses the shade; no area is green', () => {
     for (const id of Object.keys(catalog)) if (!NO_BADGE.has(id)) assert.ok(areaOf(id), `${id} has an area`);
-    assert.equal(AREAS.length, 9);
+    assert.equal(AREAS.length, 10);
     for (const a of AREAS) assert.doesNotMatch(a.color, /^#[0-9A-F]{2}[89A-F][0-9A-F][0-5][0-9A-F]$/i, `${a.name} is not green`);
     // 4.5:1 on white for every shade.
     const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };

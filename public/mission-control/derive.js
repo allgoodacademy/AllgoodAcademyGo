@@ -761,6 +761,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
         stream: m.stream || null,
         eventPrefix: m.eventPrefix || null,
+        ...(m.simulationId ? { simulationId: m.simulationId } : {}),   // its row in simulations.json, where the names of its parts are
         stepsTotal: Number(m.stepsTotal) || 0,
     }));
     const sims = allSims.filter((m) => !m.kind);
@@ -1468,8 +1469,9 @@ export const SKILL_RETEACH_BELOW = 0.7;
      mon-<rule>       one of Monday's three results in What Did You Just Tell It? (AA-216), also sim_check's.
      <level>:<skill>  one skill in a level's own job, or in the big job, of The Whole Computer (AA-220), also sim_check's.
                       Its quick check sends check:<level>, which is not an item here: it never counts toward a skill.
-     grow-curve, early-or-more-30, debt-payment  The Snowball's three (AA-291): two guesses, sent as sim_predict, and a sim_check. */
-export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu|cp):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+|grow-curve|early-or-more-30|debt-payment)$/i;
+     grow-curve, early-or-more-30, debt-payment  The Snowball's three (AA-291): two guesses, sent as sim_predict, and a sim_check.
+     closest, singapore, buenos-aires  Reasons for the Seasons' three (AA-292): a guess, sent as sim_predict, and two sim_checks. */
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu|cp):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+|grow-curve|early-or-more-30|debt-payment|closest|singapore|buenos-aires)$/i;
 export const STORY_KEY = /^(puerta|part|emb|adu|cp):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
@@ -1496,7 +1498,7 @@ function roundOf(e) {
     if (e.event === 'sim_check' && m.item != null && m.firstTry !== false && (m.match === 1 || m.match === 0)) {
         return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };
     }
-    // AA-291: The Snowball's guess at 60 and its first try from 30. A guess counts only where the page itself says it is the
+    // AA-291: The Snowball's guess at 60 and its first try from 30; AA-292: Reasons for the Seasons' guess about distance. A guess counts only where the page itself says it is the
     // first try ever: no other simulation's sim_predict does.
     if (e.event === 'sim_predict' && m.item != null && m.firstTry === true && (m.match === 1 || m.match === 0)) {
         return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };
@@ -2195,6 +2197,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         ...((entry.type === 'challenge' || entry.course) && entry.minutes ? { minutesText: entry.minutes } : {}),
         ...(entry.course ? { course: true } : {}),   // an Español course: its own report (AA-268)
         stream: story || video ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
+        ...(entry.simulationId ? { simulationId: entry.simulationId } : {}),
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
         // The registry's mastery rule (metrics.js), or null: "not measured yet".
         mastery: masteryRule(entry),

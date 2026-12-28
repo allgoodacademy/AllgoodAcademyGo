@@ -8,6 +8,7 @@
 <meta name="standards" content="2021 National Standards for Personal Financial Education: Saving 8-5; Investing 8-7; Managing Credit 8-3">
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/sim-kit.css">
 <link rel="stylesheet" href="/simulations/snowball/lesson.css">
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/site-config.js"></script>
@@ -236,7 +237,7 @@ html.lk-seated .lr-row.lr-row{display:none}
 <!-- END GENERATED LESSON ROW -->
 <!-- THE SNOWBALL v2.1 (AA-291, SB2): the build William approved on 2026-12-27, on the site. One snowball to drag, one dial,
      one job on each screen. model.js has every number; field.js paints the snow and the trail; play.js plays it; shell.js is
-     what is saved and sent; lesson.css is its look. There is no typing and no sound. -->
+     its settings for /js/sim-kit.js, which saves, sends and runs the controls; lesson.css is its look. There is no typing and no sound. -->
 <main><div id="stage">
 <canvas id="field" aria-hidden="true"></canvas>
 <section id="cover"><h1>The Snowball</h1><p class="topic">Save a little early, or a lot later?</p><p class="how">This snowball is money you saved. Drag it through the years and watch it grow. <b>The wider the trail, the more money you have.</b></p><p class="how">First you’ll grow one. Then you’ll race a friend named Sam. Then you’ll get rid of a debt.</p><button type="button" class="go" id="start">Start</button></section>
@@ -255,6 +256,7 @@ html.lk-seated .lr-row.lr-row{display:none}
 <script src="/simulations/snowball/model.js"></script>
 <script src="/simulations/snowball/field.js"></script>
 <script src="/simulations/snowball/shell.js"></script>
+<script src="/js/sim-kit.js"></script>
 <script src="/simulations/snowball/play.js"></script>
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module" src="/js/telemetry.js"></script>

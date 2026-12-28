@@ -2181,7 +2181,7 @@ function liveClassHtml(it) {
 // The words over a live class: a vote with no right answer (AA-255) is a split, never a share who were right.
 const liveSub = (rows) => (rows.some((r) => r.lines) ? 'How many picked each line. No line is right or wrong, no names, and nothing is graded.' : 'Votes that matched the answer, counted for the whole class. No names, and nothing is graded.');
 // What a simulation's counted answers are, where the usual line (a new app, after practice with help) isn't true of it.
-const OWN_TRY = { snowball: 'The guess at 60, the race from 30 and the first payment on the debt.' };
+const OWN_TRY = { snowball: 'The guess at 60, the race from 30 and the first payment on the debt.', 'reasons-for-the-seasons': 'The guess about when Earth is closest to the Sun, and the two new cities.' };
 function drillSimHtml(it, who) {
     const d = drillSim(it, who), asked = levelAsked(it.id);
     // How far each student got, by the step's name (AA-58): who stopped there, and a way to
