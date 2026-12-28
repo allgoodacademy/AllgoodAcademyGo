@@ -1482,6 +1482,54 @@
         "module": "el-amanecer",
         "step": "part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer"
       }
+    },
+    "es.greet.names": {
+      "name": "Names",
+      "studentName": "Names",
+      "canDo": "I can understand when someone asks my name, and pick the right answer.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u1",
+        "step": "cp:c1"
+      }
+    },
+    "es.greet.day": {
+      "name": "Greetings by time of day",
+      "studentName": "Greetings",
+      "canDo": "I can tell morning, afternoon and night greetings apart when I hear them.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u1",
+        "step": "cp:c3"
+      }
+    },
+    "es.feeling.estar": {
+      "name": "How someone feels",
+      "studentName": "¿Cómo está?",
+      "canDo": "I can understand how someone feels when I hear it.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u1",
+        "step": "cp:c5"
+      }
+    },
+    "es.sound.vowels": {
+      "name": "Spanish vowel sounds",
+      "studentName": "A, E, I, O, U",
+      "canDo": "I can match the five Spanish vowel sounds to their letters.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u1",
+        "step": "cp:c10"
+      }
     }
   }
 }

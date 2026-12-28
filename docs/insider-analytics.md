@@ -191,6 +191,11 @@ which is what every figure on Insider is computed from. A module that passes `st
 | `your-move` | Your Move (`/your-move/`; AA-262) | **no**: listed on the **Simulations** page, from its own stream-filtered queries; no name or free text. Shared `sim_*` events with `meta.sim: "your-move"`, plus `sim_round` (docs/data-dictionary.md). 5 steps, one a level finished, in any order; the fifth completes the session |
 | `espanol` | El Viaje (`/espanol/el-viaje/`), El Mundial (`/espanol/el-mundial/`), La selva (`/espanol/la-selva/`) and La Habana (`/espanol/la-habana/`), all on one stream | **no** — its own **Español** page (`#/espanol`), from its own stream-filtered queries; their `game_scores` rows are split out by gameName. The student's existing session (a class member keeps their uid, so the class's teacher can read it under rules 6, 10b and 11b). Never the start-screen name, anything typed or the class-vote hand counts. Sessions tagged `?src=test` are left out of the Español page |
 
+**Español, Level 1** (`/espanol/nivel-1/`, AA-268) rides the same stream. It is a course, not a story: a `step` is a stop of
+its path finished (25, counted, in whatever order), so `step` can be the same number on two students for different stops.
+`module_complete` is the stamp after the checkpoint. It has no Puertas and no mastery rule yet. While its registry row is
+`hidden`, only admins and test accounts reach it.
+
 **Español stories** (`/espanol/*`, 2026-11-27) report on one stream, `espanol`, loaded by
 `/js/story-tracking.js` (which loads AuthCore and Telemetry and queues the story's calls until
 they are ready). What each records:
@@ -321,6 +326,7 @@ the moments that matter. Steps per module:
 | La selva | sections reached | 6 |
 | La Habana | sections reached | 6 |
 | El amanecer | sections reached | 7 |
+| Español, Level 1 · Unidad 1: ¡Hola! | sections reached | 25 |
 | Estampas · Heredia, Nivel 1 | sections reached | 7 |
 | Estampas · Heredia, Nivel 2 | sections reached | 8 |
 | Estampas · Heredia, Nivel 3 | sections reached | 7 |

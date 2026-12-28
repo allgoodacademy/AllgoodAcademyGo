@@ -432,8 +432,8 @@ function renderSitemap() {
     const { PAGES } = require('../nav/nav.js');
     // The Watch + Answer videos are drafts: they carry the nav (NV1), but whether search engines list them is a separate call.
     const skip = new Set(['mission-control', 'pattern-lab', 'video']);
-    // A simulation hidden in the registry is not out yet (AA-255).
-    const hidden = new Set(require('../public/data/modules-registry.json').modules.filter((m) => m.type === 'sim' && m.hidden).map((m) => `public${m.url}index.html`));
+    // A simulation or an Español piece hidden in the registry is not out yet (AA-255).
+    const hidden = new Set(require('../public/data/modules-registry.json').modules.filter((m) => (m.type === 'sim' || m.type === 'story') && m.hidden).map((m) => `public${m.url}index.html`));
     const urls = [];
     for (const p of PAGES) {
         if (skip.has(p.slug) || hidden.has(p.file)) continue;

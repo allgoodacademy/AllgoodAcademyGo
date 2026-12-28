@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { course, spoken } from './helpers/nivel-1.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const norm = t => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim();
@@ -19,8 +20,11 @@ const STORIES = fs.readdirSync(path.join(ROOT, 'scripts/espanol-audio'))
 const SERIES = { 'estampas-heredia': { series: 'estampas', place: 'heredia' } };
 
 // A story whose page is at another story's address, and one whose page has been replaced by it.
-const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial', 'el-viaje-v2': 'el-viaje' };
+const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial', 'el-viaje-v2': 'el-viaje', 'nivel-1-hola': 'nivel-1' };
 const REPLACED = new Set(['la-habana']);
+
+// Where a line is in the manifest: by its words, or, when many people say the same words (Español, Level 1), "speaker|words".
+const keyOf = (src, l) => (src.bySpeaker ? `${l.speaker}|` : '') + norm(l.text);
 
 function load(story) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/espanol-audio', `${story}.lines.json`), 'utf8'));
@@ -44,6 +48,12 @@ function load(story) {
   // A story page in parts (La Habana V2, AA-267): the words in story.js, the player in player.js.
   const slug = FOLDER[story] || story;
   const page = path.join(ROOT, 'public/espanol', slug, 'index.html');
+  // Español, Level 1 (AA-268) keeps its scripts in js/: app.js speaks, site.js reads the manifest.
+  const course1 = path.join(ROOT, 'public/espanol', slug, 'js/app.js');
+  if (fs.existsSync(course1)) {
+    const js = ['app.js', 'site.js', 'u1.js', 'video.js'].map(f => fs.readFileSync(path.join(path.dirname(course1), f), 'utf8')).join('\n');
+    return { src, dir, manifest, html: fs.readFileSync(page, 'utf8') + js, js, prefix: src.prefix };
+  }
   const parts = path.join(ROOT, 'public/espanol', slug, 'player.js');
   let html = fs.existsSync(page) && !REPLACED.has(story) ? fs.readFileSync(page, 'utf8') : null;
   const split = html && fs.existsSync(parts);
@@ -56,7 +66,7 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje-v2', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje-v2', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia', 'nivel-1-hola'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
 // Lines with no page that says them: recorded ahead of their page, or left from a version the page has replaced. Each one is exempt only from the
@@ -105,7 +115,7 @@ for (const story of STORIES) {
     assert.ok(S.manifest, `no manifest: run npm run audio:${story}`);
     const re = new RegExp(`^/assets/audio/espanol/${esc(story)}/${esc(S.prefix)}-[a-z]+-[0-9a-f]{8}\\.mp3$`);
     for (const l of S.src.lines) {
-      const u = S.manifest[norm(l.text)];
+      const u = S.manifest[keyOf(S.src, l)];
       assert.ok(u, `no manifest entry for: ${l.text}`);
       assert.match(u, re);
       assert.ok(u.includes(`/${S.prefix}-${l.speaker}-`), `${l.text} is filed under the wrong speaker`);
@@ -122,11 +132,13 @@ for (const story of STORIES) {
   });
 
   test(`${story}: every speaker has a voice`, () => {
-    for (const l of S.src.lines) assert.ok(S.src.cast[l.speaker], `no voice for ${l.speaker}`);
+    // Clips that came finished with an approved course (files: 'approved') are never rendered, so a voice id we were not
+    // given is a null, said out loud in the file. Every speaker is still listed.
+    for (const l of S.src.lines) assert.ok(S.src.files === 'approved' ? l.speaker in S.src.cast : S.src.cast[l.speaker], `no voice for ${l.speaker}`);
   });
 
   test(`${story}: every held line is still in the source and not yet on the page`, () => {
-    const src = new Set(S.src.lines.map(l => norm(l.text)));
+    const src = new Set(S.src.lines.map(l => keyOf(S.src, l)));
     const lines = S.html && EXTRACT[story] ? EXTRACT[story](S) : new Set();
     if (PRACTICE[story]) for (const t of PRACTICE[story]()) lines.add(t);
     assert.deepEqual([...held].filter(t => !src.has(t)), [], 'held lines missing from the source');
@@ -153,7 +165,7 @@ for (const story of STORIES) {
     const game = PRACTICE[story] ? PRACTICE[story]() : new Set();
     assert.deepEqual([...game].filter(t => !(S.manifest || {})[t]), [], 'the practice game says these with no recorded clip');
     for (const t of game) lines.add(t);
-    const stale = S.src.lines.map(l => norm(l.text)).filter(t => !lines.has(t) && !held.has(t));
+    const stale = S.src.lines.map(l => keyOf(S.src, l)).filter(t => !lines.has(t) && !held.has(t));
     assert.deepEqual(stale, [], 'source lines the page no longer says');
   });
 
@@ -165,7 +177,54 @@ for (const story of STORIES) {
 
 /* ---------------------------------------------------------------- page extractors
    Everything a story page can hand to say(), gathered from the page itself. */
+// Everything Level 1's app.js hands to its voice.
+const NIVEL1_SITES = [
+  "'ana','Gracias. ¡Hasta mañana!'",
+  "'ana','Mucho gusto, William.'",
+  "'ana','Mucho gusto.'",
+  "'ana','¡Muy bien!'",
+  "'ana',q",
+  "'carlos','¡Pura vida!'",
+  "'daniela','con acento'",
+  "'daniela',U.letters[VAC[c]||c]",
+  "'daniela',U.letters[b.dataset.c]",
+  "'daniela',b.dataset.a||w",
+  "'daniela',r.say",
+  "'daniela',r.v?VOC[r.v][0]:r.say",
+  "'marisol','¡Muy bien!'",
+  "'marisol',t",
+  "'voz',F.ask",
+  "'voz',sent(h,a)",
+  "'voz',t",
+  "'yo',O[k][2]",
+  "'yo',Q.o[0]",
+  "'yo',r.o[0]",
+  "...au",
+  "Q.w,Q.q",
+  "Q.w,q",
+  "Q.w||'voz',q",
+  "c[1],c[2]",
+  "g.w,g.es",
+  "id,`¡Hola! Me llamo ${v.n}.`",
+  "r.p,r.a",
+  "r.p,r.back",
+  "s.dataset.sw,s.dataset.st",
+  "v.id,`¡Hola! Me llamo ${v.n}.`",
+  "v.id,v.sp",
+  "vo,l.es",
+  "w,c.es",
+  "w,q",
+];
 const EXTRACT = {
+  // Español, Level 1, Unit 1 (AA-268): every line for every traveler, from the course's own data (tests/helpers/nivel-1.mjs,
+  // the approved course's need.js). Keyed "speaker|words". A new way of speaking in app.js fails here until it is read too.
+  'nivel-1-hola': ({ js }) => {
+    const c = course();
+    const sites = [...new Set([...c.app.matchAll(/\b(?:talk|play|hear|blip)\(((?:[^()]|\([^()]*\))+)\)/g)].map(m => m[1]))].filter(a => a !== 'w,t').sort();
+    assert.deepEqual(sites, NIVEL1_SITES, 'app.js speaks something this test does not know how to read: add it to tests/helpers/nivel-1.mjs');
+    assert.match(js, /const MANIFEST = '\/assets\/audio\/espanol\/nivel-1-hola\/manifest\.json'/);
+    return new Set([...spoken(c)].map(norm));
+  },
   // Estampas (AA-115): everything the shared player hands to play(), read from each nivel's
   // level.json the way the player reads it (plain(): no [noun] / {verb} marks, no :#color).
   'estampas-heredia': ({ js, levels }) => {

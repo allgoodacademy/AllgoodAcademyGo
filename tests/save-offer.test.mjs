@@ -47,13 +47,14 @@ for (const type of ['lab', 'challenge', 'story', 'sim']) {
     });
 }
 
-test('every Español story and every simulation in the registry qualifies', async () => {
+test('every Español story and every simulation in the registry qualifies, but for a row that says no', async () => {
     for (const m of REGISTRY.modules.filter((x) => x.type === 'story' || x.type === 'sim')) {
         const { shown } = browser();
         const { maybeOffer } = await load();
         await maybeOffer({ module: m.id });
-        assert.equal(shown.length, 1, m.id);
+        assert.equal(shown.length, m.saveOffer === false ? 0 : 1, m.id);   // the Español course never asks a student to sign in (AA-268)
     }
+    assert.deepEqual(REGISTRY.modules.filter((m) => m.saveOffer === false).map((m) => m.id), ['espanol-n1-u1']);
 });
 
 test('never after a game, Pattern Lab included', async () => {

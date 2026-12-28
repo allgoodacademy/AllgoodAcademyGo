@@ -110,6 +110,7 @@ function presentHref(i) {
     if (i.type === 'video') return i.src && i.src.present ? `${i.url}?clase=1` : '';
     if (i.type !== 'story') return '';
     const t = T();
+    if (i.course) return '';   // an Español course is done on one's own (AA-268)
     const u = t && t.presentUrl(i.id);
     return u || `${i.url}?mode=presentar`;
 }

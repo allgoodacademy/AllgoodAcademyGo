@@ -206,6 +206,23 @@ Every story event carries `v` (the story's version). No story event carries type
 | `historia_chapter_done` | La Habana V2, La selva V2, El Mundial V2 and El Viaje V2 (AA-267, AA-286, AA-287, AA-288: `part` is `c1`…`c6`, `item` a fixed id) and El amanecer: a chapter played to its end (`part`, `step`: chapter number). | Drop-off between chapters. | Admin · Teacher | 2 years |
 | `historia_done` | El amanecer: the story ended (`score`: right first answers in the Repaso, `maxScore`, `percentage`). Sent beside `module_complete`. | Finishes, and how the Repaso went. | Admin · Teacher | 2 years |
 
+### Español, Level 1 (`/espanol/nivel-1/`, AA-268)
+
+Sent by `public/espanol/nivel-1/js/app.js` through `js/site.js`, which drops any field not named here. `item` is always a fixed id from the course's own data. **Never sent and never saved: the letters a student taps to spell their own name, and how they say they feel.** Nothing is typed or recorded. Tests: `tests/espanol-nivel-1.test.mjs`, `tests/nivel-1-walk.test.mjs`.
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `curso_open` | A stop or a page of the course was opened (`item`: `e1`, `h2`, `cp`, `pas`…). | Where students go, and go back to. | Admin · Teacher | 2 years |
+| `curso_answer` | A question in a story, game, film, review or the culture piece was answered (`item`, `match` 1 / 0, `firstTry`). Practice: never evidence. | Which questions are hard. | Admin · Teacher | 2 years |
+| `curso_check` | A checkpoint question was answered (`item` `c1`…`c10`, `match` 1 / 0, `firstTry`). `firstTry` is true once per student and question, for good: the one graded try. **The only event of the course that counts toward a skill.** | What each student can do alone. | Admin · Teacher | 2 years |
+| `curso_practice` | A practice sentence was built (`item` `<who>.<action>`, `level` 0–3, `match`, `choice`: which word was missed, `none` / `who` / `act` / `both`; `category` `old` for a word from an earlier week). | Which words don't stick. | Admin · Teacher | 2 years |
+| `curso_gloss` | A dotted word was opened (`item`: the course's own word). | Which words need more help. | Admin · Teacher | 2 years |
+| `curso_fork` | The student picked a story's ending (`item`, `choice`). No right answer. | Which paths students pick. | Admin · Teacher | 2 years |
+| `curso_turn` | A say-it-out-loud turn was finished (`item`). That it was done, never what was said. | Whether students reach the speaking parts. | Admin · Teacher | 2 years |
+| `curso_traveler` | A traveler was picked (`item`: one of the seven). A made-up character, not the student. | Which travelers are used. | Admin · Teacher | 2 years |
+
+The saved place is the student's own `module_progress/espanol-n1-u1`: `v`, `step`, `stepsTotal`, `finished`, and `state` (JSON: stops done, practice days as dates, how strong each practice word is, the checkpoint's first tries, the traveler, and a grown-up's "did it alone / with help" ticks).
+
 ### Estampas (AA-115, ES1, 2026-12-18)
 
 Every nivel of an Estampas place (today Heredia, Niveles 1–3) is played by one shared player, `public/js/estampas-player.js`, which sends through `StoryTrack.TM`. Every event carries `v` (the player's version). The ids are fixed ones from the nivel's `level.json`: an item id (`heredia-n1-q2`), a line id (a scene id such as `gallo`, or `<scene>-l<n>` for one line), an option id (a picture key such as `vaca` or `pollitos:3`). **No event carries the skills**: what an item measures lives in the registry row's `items` and the skill catalog `public/data/skills.json` (§11), so a report joins them by `itemId`. Nothing is typed, and no event carries a name, audio or text. Nothing is shown to students. In class mode (Presentar) events carry `mode: "class"` and describe the class, not a student. `choice` sends no `scenarioIndex`, so an Estampas check does not count toward **Struggling** (the Struggling metric reads only choices that carry one); the Estampas report (ES2) will read these events.

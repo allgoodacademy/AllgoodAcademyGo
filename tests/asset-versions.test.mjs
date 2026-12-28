@@ -168,7 +168,8 @@ test('the real site with the persona demo built: one version per shared file acr
         assert.deepEqual(r.problems, [], r.problems.join('\n'));
         const seen = new Map();
         for (const { text } of r.out.values()) {
-            for (const m of text.matchAll(/(?:\/demo)?(\/(?:js|dashboard|mission-control)\/[\w.-]+\.js)\?v=([0-9a-f]{10})/g)) {
+            // A shared file's address starts right there: /jsh/math-with-jodi/js/site.js is a lesson's own file, not /js/site.js.
+            for (const m of text.matchAll(/(?<![\w.-])(?:\/demo)?(\/(?:js|dashboard|mission-control)\/[\w.-]+\.js)\?v=([0-9a-f]{10})/g)) {
                 if (!seen.has(m[1])) seen.set(m[1], new Set());
                 seen.get(m[1]).add(m[2]);
             }

@@ -706,7 +706,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
     // arriving from search, with no classroom use and no GoodBlock it routes into. See the
     // `hidden` contract in public/data/modules-registry.json.
     // `preview` (site-config.js previewFor, AA-255): a tester also gets a finished lesson that is not out yet, to assign it.
-    const live = registryModules.filter((m) => m && m.id && !m.retired && (!m.hidden || (preview && m.type === 'sim')));
+    const live = registryModules.filter((m) => m && m.id && !m.retired && (!m.hidden || (preview && (m.type === 'sim' || m.type === 'story'))));
     const packOrder = [];
     const byPack = new Map();
 
@@ -776,6 +776,7 @@ export function buildCatalog(registryModules = [], { preview = false } = {}) {
         name: m.name,
         type: 'sim',
         kind: 'story',
+        ...(m.course ? { course: true, minutesText: m.minutes } : {}),   // a course has its own report (AA-268)
         url: m.url || null,
         minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
         stream: null,
@@ -1459,13 +1460,16 @@ export const SKILL_RETEACH_BELOW = 0.7;
                       module_progress/{story}.checks, read as the Español report's growthReport reads
                       them. The two phases are two items of the same skill, so El Mundial's
                       Embarque → Aduana reads as growth per skill.
-   Estampas niveles are keyed by item id and keep their own report (skillItemsFor). */
+   Estampas niveles are keyed by item id and keep their own report (skillItemsFor).
+     cp:<id>          a checkpoint question of an Español course (AA-268): curso_check's `item`. It is asked once with no
+                      hints, and only that graded try (firstTry true) counts. The course's stories, talks, films, practice
+                      and reviews send other events, which are read here by nothing. */
 /*   l<level>-<move>  one on-your-own answer of a Skills Lab (AA-166): sim_check's item.
      mon-<rule>       one of Monday's three results in What Did You Just Tell It? (AA-216), also sim_check's.
      <level>:<skill>  one skill in a level's own job, or in the big job, of The Whole Computer (AA-220), also sim_check's.
                       Its quick check sends check:<level>, which is not an item here: it never counts toward a skill. */
-export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+)$/i;
-export const STORY_KEY = /^(puerta|part|emb|adu):/i;
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu|cp):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+)$/i;
+export const STORY_KEY = /^(puerta|part|emb|adu|cp):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
 export const questionSlug = (q) => String(q == null ? '' : q).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1490,6 +1494,10 @@ function roundOf(e) {
     // AA-166: a Skills Lab's on-your-own story. Only its first go is evidence.
     if (e.event === 'sim_check' && m.item != null && m.firstTry !== false && (m.match === 1 || m.match === 0)) {
         return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };
+    }
+    // AA-268: a course's checkpoint, its one graded try. A second go is sent with firstTry false and proves nothing.
+    if (e.event === 'curso_check' && m.item != null && m.firstTry === true && (m.match === 1 || m.match === 0)) {
+        return { id: `cp:${m.item}`, key: `cp:${m.item}`, cat: '', correct: m.match === 1 };
     }
     // AA-145: a historia's Puerta and an El amanecer pause question. Forks are never scored.
     if (e.event === 'choice' && m.category === 'gate' && m.scenarioId == null && Number.isInteger(Number(m.scenarioIndex)) && m.score != null) {
@@ -2178,7 +2186,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
         // The time as people read it: "About 10 min a topic" (registry `minutes`), else "15 min".
-        ...(entry.type === 'challenge' && entry.minutes ? { minutesText: entry.minutes } : {}),
+        ...((entry.type === 'challenge' || entry.course) && entry.minutes ? { minutesText: entry.minutes } : {}),
+        ...(entry.course ? { course: true } : {}),   // an Español course: its own report (AA-268)
         stream: story || video ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
         // The registry's mastery rule (metrics.js), or null: "not measured yet".

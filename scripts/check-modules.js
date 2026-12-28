@@ -287,7 +287,7 @@ const checkThumb = (m) => {
   // An SVG loaded through <img> renders only with its namespace.
   if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
 };
-for (const m of REGISTRY.filter((x) => x.url && !x.retired && (!x.hidden || x.type === 'sim'))) checkThumb(m);
+for (const m of REGISTRY.filter((x) => x.url && !x.retired && (!x.hidden || x.type === 'sim' || x.type === 'story'))) checkThumb(m);
 for (const m of REGISTRY) if (m.tilePicture !== undefined && (m.tilePicture !== true || !m.thumb || !['lab', 'challenge', 'game'].includes(m.type))) fail(`registry: "${m.id}" tilePicture must be true, on a lab, Challenge or game with a thumb, or absent`);
 // teacher (AID1, 2026-12-12): optional teacher facts { objective, grades, cases, note (string
 // or null), standards }. The dashboard product page shows them in teacher view only, in place
@@ -374,15 +374,18 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
     // AA-23: the card picture, shared by the hub and the dashboard (one file, cached a year).
     if (!/^\/assets\/espanol\/cards\/[a-z0-9-]+\.svg$/.test(String(st.art || ''))) fail(`${ES_FILE}: "${st.id}" needs art: "/assets/espanol/cards/<name>.svg"`);
     else if (!fs.existsSync(path.join(root, 'public', st.art))) fail(`${ES_FILE}: "${st.id}" art ${st.art} does not exist`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(st.added || ''))) fail(`${ES_FILE}: "${st.id}" needs added: "YYYY-MM-DD" (the dashboard's New pill)`);
+    // A piece that is not out yet (AA-268) has no date: the switch writes it the day it opens.
+    const waits = (REGISTRY.find((m) => m.id === st.id) || {}).hidden === true;
+    if (waits ? st.added !== '' : !/^\d{4}-\d{2}-\d{2}$/.test(String(st.added || ''))) fail(`${ES_FILE}: "${st.id}" needs added: "YYYY-MM-DD" (the dashboard's New pill)`);
   }
   {
     const hub = read('public/espanol/index.html');
     for (const st of stories) {
       // A series nivel (Estampas, AA-115) has no postcard of its own: the hub shows ONE postcard per
       // place, which opens the level map and uses one of that place's nivel pictures (checked below).
-      const ser = (REGISTRY.find((m) => m.id === st.id) || {}).series;
+      const mRow = REGISTRY.find((m) => m.id === st.id) || {}, ser = mRow.series;
       if (ser) continue;
+      if (mRow.hidden) { if (hub.includes(st.url) || hub.includes(st.art)) fail(`public/espanol/index.html: shows "${st.id}", which is hidden (scripts/lesson-switch.mjs puts it there when it opens)`); continue; }
       if (st.art && !hub.includes(`src="${st.art}"`)) fail(`public/espanol/index.html: the "${st.id}" postcard does not use ${st.art} (the hub and the dashboard share one card picture)`);
     }
     const places = new Map();
@@ -696,9 +699,9 @@ for (const h of HIDDEN) {
   }
   // A hidden module has no Insider course, so nothing above checks its Telemetry stream.
   // Say out loud that it writes to a separate reporting population, and that Insider knows.
-  const own = ['site.js', 'shell.js'].map((f) => path.join('public', h.url, f)).find((f) => fs.existsSync(path.join(root, f))) || '';   // a sim may hold the call in its own script (AA-255, AA-262)
+  const own = ['site.js', 'shell.js', 'js/site.js'].map((f) => path.join('public', h.url, f)).find((f) => fs.existsSync(path.join(root, f))) || '';   // a sim may hold the call in its own script (AA-255, AA-262)
   const page = read(path.join('public', h.url, 'index.html')) + (own ? read(own) : '');
-  const streamed = page.match(/Telemetry\.init\(\{[^)]*stream:\s*'([^']+)'/);
+  const streamed = page.match(/(?:Telemetry|\bTM)\.init\(\{[^)]*stream:\s*'([^']+)'/);
   if (!streamed) {
     fail(`public${h.url}index.html: hidden module "${h.id}" calls Telemetry.init without a \`stream\`, so its sessions land in the 'core' funnel population alongside the four games — the one thing hiding it is meant to prevent. Pass a stream (see the STREAMS note in public/js/telemetry.js).`);
   } else if (!new RegExp(`FUNNEL_STREAMS = \\[[^\\]]*\\]`).test(read('public/insider/index.html'))
@@ -832,11 +835,11 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
 // LIVE_PENDING: out for students already, with its Teach it live waiting for the live check (docs/live-kit.md, The switch). Take a
 // lesson out of here in the change that turns its switch on; this fails until you do.
 const LIVE_PENDING = [];
-for (const m of REGISTRY.filter((x) => x.type === 'sim' && !x.retired)) {
+for (const m of REGISTRY.filter((x) => (x.type === 'sim' || (x.type === 'story' && x.course)) && !x.retired)) {
   const off = m.hidden === true, noindex = /<meta name="robots" content="noindex/.test(read(`public${m.url}index.html`)), listed = read('public/sitemap.xml').includes(`${m.url}<`), linked = ['index.html', 'hub-data.js', 'standards/index.html'].some((f) => new RegExp(`["'/]${m.id}["'/]`).test(read(`public/for-teachers/${f}`)));
   if (off && (!noindex || listed || linked)) fail(`registry '${m.id}': hidden, so its page must be noindex and in neither sitemap.xml nor /for-teachers/`);
   if (!off && noindex) fail(`registry '${m.id}': not hidden, so its page must lose <meta name="robots" content="noindex">`);
-  if (!off && m.simulationId === 'talking-through-conflict' && (!listed || !linked)) fail(`registry '${m.id}': out, so run \`npm run build:how-i-build\` for the sitemap and \`npm run build:for-teachers\` for its row on /for-teachers/standards/`);
+  if (!off && (m.simulationId === 'talking-through-conflict' || m.course) && (!listed || !linked)) fail(`registry '${m.id}': out, so run \`npm run build:how-i-build\` for the sitemap and \`npm run build:for-teachers\` for its row on /for-teachers/standards/`);
   const liveOff = off || LIVE_PENDING.includes(m.id);
   if (m.classFormat === 'live' && new RegExp(`'${m.id}': ${liveOff}[,\\s}]`).test((/PRODUCTION_TEACH_LIVE = (\{[^}]*\})/.exec(read('public/js/site-config.js')) || [])[1] || '')) fail(`public/js/site-config.js: PRODUCTION_TEACH_LIVE['${m.id}'] must be ${!liveOff} while its registry row is ${off ? 'hidden' : 'not hidden'}${liveOff && !off ? ' and it is in LIVE_PENDING (take it out when the switch goes on)' : ''}`);
 }
@@ -1067,6 +1070,8 @@ try {
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
       // La Habana V2 (AA-267) is a film: its player is player.js, its steps are story.js's chapters and its scored stops
       // are the player's GATE table. Every other story has all three in the page.
+      // A course (AA-268) is many short pieces: its own check, below.
+      if (m.course) continue;
       const film = fs.existsSync(path.join(root, 'public', m.url, 'player.js')) ? read(path.join('public', m.url, 'player.js')) : '';
       const page = read(path.join('public', m.url, 'index.html')) + film;
       const init = (page.match(/TM\.init\(\{[^}]*\}\)/) || [''])[0];
@@ -1105,6 +1110,24 @@ try {
         if ((report.puertas || []).some((x) => x.blanks && x.blanks.length > 1) && !/picks:/.test(page)) fail(`public${m.url}index.html: a Puerta has several blanks but its choice event carries no \`picks\``);
       }
     }
+  }
+  // AN ESPAÑOL COURSE (AA-268): a story row with `course`. Its steps are the stops of its path, its telemetry call is in
+  // js/site.js, and report.json is made from the course's own words (scripts/build-espanol-course.mjs, held by its test).
+  for (const m of storyEntries.filter((x) => x.course)) {
+    const dir = path.join('public', m.url), page = read(path.join(dir, 'index.html')), site = read(path.join(dir, 'js/site.js'));
+    const stops = Number((site.match(/STOPS = (\d+)/) || [])[1]), id = (site.match(/\bID = '([^']+)'/) || [])[1], name = (site.match(/\bNAME = '([^']+)'/) || [])[1];
+    if (id !== m.id || name !== m.name) fail(`${dir}js/site.js: ID and NAME ("${id}", "${name}") must be registry course "${m.id}", "${m.name}"`);
+    if (!/TM\.init\(\{ module: ID, stream: 'espanol', stepsTotal: STOPS \}\)/.test(site)) fail(`${dir}js/site.js: must call TM.init with its ID, stream 'espanol' and STOPS`);
+    if (!/<script src="\/js\/story-tracking\.js"><\/script>/.test(page)) fail(`${dir}index.html: does not load /js/story-tracking.js, so nothing it does is recorded`);
+    const rep = JSON.parse(read(path.join(dir, 'report.json')));
+    const n = (rep.weeks || []).reduce((a, w) => a + w.stops.length, 0);
+    if (rep.story !== m.id) fail(`${dir}report.json: story "${rep.story}" != registry id "${m.id}"`);
+    if (n !== Number(m.stepsTotal) || stops !== Number(m.stepsTotal)) fail(`${dir}: ${n} stops in report.json, ${stops} in js/site.js, registry stepsTotal is ${m.stepsTotal}`);
+    if ((rep.weeks || []).length !== m.course.weeks) fail(`registry: course "${m.id}" says ${m.course.weeks} weeks, its report.json has ${(rep.weeks || []).length}`);
+    // Only the checkpoint is evidence: every question tagged with its own Can-Do's skill, and nothing else tagged.
+    const want = new Map((rep.checks || []).map((c) => [`cp:${c.id}`, c.skill]));
+    for (const [k, skill] of want) if (!m.items || !m.items[k] || m.items[k].skills.join() !== skill) fail(`registry: course "${m.id}" \`items\` "${k}" must name the skill of its Can-Do, ${skill}`);
+    for (const k of Object.keys(m.items || {})) if (!want.has(k)) fail(`registry: course "${m.id}" \`items\` names "${k}", which is not a checkpoint question (nothing else is evidence)`);
   }
   for (const row of esList) {
     if (!storyEntries.some((m) => m.id === row.id)) fail(`registry: story "${row.id}" is in public/data/espanol.json but has no type 'story' registry entry, so it is not tracked or assignable`);
@@ -1222,7 +1245,7 @@ const STANDARD_CODE = [
   // emb:<slot> / adu:<slot>, a slot of its checks.json (slot i is s<i+1>). Each must exist.
   const qSlug = (q) => String(q).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');   // derive.js questionSlug
   const STORY = /^(puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*$/;
-  for (const m of REGISTRY.filter((x) => x.items && x.type === 'story' && !x.series && !x.retired)) {
+  for (const m of REGISTRY.filter((x) => x.items && x.type === 'story' && !x.series && !x.course && !x.retired)) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
     const dir = path.join('public', m.url || '');
     const rep = fs.existsSync(path.join(root, dir, 'report.json')) ? JSON.parse(read(path.join(dir, 'report.json'))) : { puertas: [] };

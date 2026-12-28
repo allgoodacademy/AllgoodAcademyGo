@@ -91,6 +91,19 @@
       "added": "2026-12-11"
     },
     {
+      "id": "espanol-n1-u1",
+      "name": "Español, Level 1 · Unidad 1: ¡Hola!",
+      "url": "/espanol/nivel-1/",
+      "place": "Heredia, Costa Rica",
+      "level": "Novato",
+      "minutes": "1 hour a week, 4 weeks",
+      "blurb": "Your first Spanish course. Meet people, hear real Spanish, and answer back. Start with hello.",
+      "code": "SJO",
+      "focus": "Saludos y nombres",
+      "art": "/assets/espanol/cards/espanol-n1-u1.svg",
+      "added": ""
+    },
+    {
       "id": "estampas-heredia-n1",
       "name": "Estampas · Heredia, Nivel 1",
       "nivelName": "Las afueras",

@@ -45,6 +45,9 @@ if (!story) { console.error('usage: render-espanol-audio.mjs <story> [--dry-run]
 
 const srcFile = path.join(ROOT, 'scripts/espanol-audio', `${story}.lines.json`);
 const src = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
+// Clips delivered approved, with files named by their own bytes (Level 1, AA-268): this script has no voices for them and
+// would render every line again, for money. A changed line there is a decision for William first (docs/espanol-audio.md).
+if (src.files === 'approved') { console.error(`refusing: ${story}'s clips were delivered approved. Nothing was rendered or spent. See docs/espanol-audio.md.`); process.exit(1); }
 const outDir = path.join(ROOT, 'public/assets/audio/espanol', story);
 const urlBase = `/assets/audio/espanol/${story}/`;
 const prefix = src.prefix || 'ev';

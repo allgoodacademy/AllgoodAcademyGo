@@ -2144,7 +2144,7 @@
     {
       "id": "el-viaje",
       "name": "El Viaje",
-      "shareCopy": {"what": "you'll handle a lost bag and a job interview in Spanish.", "lookFor": "what was going on versus what happened once.", "shareQuestion": "What helped you understand when a word was new?", "skills": ["es.grammar.past.background-event"], "reviewedFor": "sha256:867d3d8a1cdb"},
+      "shareCopy": {"what": "you'll handle a lost bag and a job interview in Spanish.", "lookFor": "what was going on versus what happened once.", "shareQuestion": "What helped you understand when a word was new?", "skills": ["es.grammar.past.background-event"], "reviewedFor": "sha256:c3bcfbf22c12"},
       "gates": 4,
       "firstGates": 5,
       "stepLabel": "sections reached",
@@ -2192,7 +2192,7 @@
     {
       "id": "el-mundial",
       "name": "El Mundial",
-      "shareCopy": {"what": "you'll follow a World Cup trip told in the past.", "lookFor": "how the past tense changes what happened.", "shareQuestion": "Which past-tense verb changed what happened?", "reviewedFor": "sha256:5c948959ba92"},
+      "shareCopy": {"what": "you'll follow a World Cup trip told in the past.", "lookFor": "how the past tense changes what happened.", "shareQuestion": "Which past-tense verb changed what happened?", "reviewedFor": "sha256:1075ccaec9e3"},
       "gates": 4,
       "firstGates": 5,
       "stepLabel": "sections reached",
@@ -2250,7 +2250,7 @@
     {
       "id": "la-selva",
       "name": "La selva",
-      "shareCopy": {"what": "you'll explore a cloud forest in Spanish.", "lookFor": "how a word changes when there is more than one.", "shareQuestion": "How can you tell one from more than one in Spanish?", "reviewedFor": "sha256:644b9eae8729"},
+      "shareCopy": {"what": "you'll explore a cloud forest in Spanish.", "lookFor": "how a word changes when there is more than one.", "shareQuestion": "How can you tell one from more than one in Spanish?", "reviewedFor": "sha256:cefd4cc4e466"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
@@ -2296,7 +2296,7 @@
     {
       "id": "la-habana",
       "name": "La Habana",
-      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:caf0b72a641d"},
+      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:037b8cbada6c"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
@@ -2368,6 +2368,135 @@
         "part:c7.en-el-parque-no-hay-basureros-donde-ponemos-la-basura": {"skills": ["es.grammar.hay"]},
         "part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer": {"skills": ["es.time.day-parts"]}
       },
+      "status": "reviewed"
+    },
+    {
+      "id": "espanol-n1-u1",
+      "name": "Español, Level 1 · Unidad 1: ¡Hola!",
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:8bd3dd4604cb"},
+      "course": {
+        "level": 1,
+        "unit": 1,
+        "weeks": 4
+      },
+      "gates": 0,
+      "stepLabel": "sections reached",
+      "type": "story",
+      "classFormat": "solo",
+      "icon": "travel",
+      "thumb": "/assets/thumbs/espanol-n1-u1-v1.svg",
+      "pack": "espanol",
+      "url": "/espanol/nivel-1/",
+      "gameNames": [
+        "Español, Level 1 · Unidad 1: ¡Hola!"
+      ],
+      "stream": "espanol",
+      "stepsTotal": 25,
+      "durationMinutes": 240,
+      "minutes": "1 hour a week, 4 weeks",
+      "saveOffer": false,
+      "events": [
+        "curso_answer",
+        "curso_check",
+        "curso_fork",
+        "curso_gloss",
+        "curso_open",
+        "curso_practice",
+        "curso_traveler",
+        "curso_turn",
+        "module_complete",
+        "module_open",
+        "step"
+      ],
+      "mastery": null,
+      "evidence": [
+        {
+          "claim": "Hears someone ask for a name and picks the answer that fits (checkpoint questions 1 and 9)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Tells morning, afternoon and night greetings apart by ear (checkpoint questions 2, 7 and 8)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Understands how someone feels when they say it (checkpoint questions 3 and 10)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Matches a Spanish vowel sound to its letter (checkpoint questions 4 and 5)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Tells tú from usted when spoken to (checkpoint question 6)",
+          "event": "curso_check"
+        }
+      ],
+      "skillTags": [],
+      "items": {
+        "cp:c1": {
+          "skills": [
+            "es.greet.names"
+          ],
+          "teach": "Semana 1, ¿Cómo te llamas?"
+        },
+        "cp:c3": {
+          "skills": [
+            "es.greet.day"
+          ],
+          "teach": "Semana 2, ¿Cómo está?"
+        },
+        "cp:c5": {
+          "skills": [
+            "es.feeling.estar"
+          ],
+          "teach": "Semana 2, ¿Cómo está?"
+        },
+        "cp:c10": {
+          "skills": [
+            "es.sound.vowels"
+          ],
+          "teach": "Semana 3, Las letras"
+        },
+        "cp:c6": {
+          "skills": [
+            "es.sound.vowels"
+          ],
+          "teach": "Semana 3, Las letras"
+        },
+        "cp:c2": {
+          "skills": [
+            "es.register.tu-usted"
+          ],
+          "teach": "Semana 4, ¿Tú, usted o vos?"
+        },
+        "cp:c4": {
+          "skills": [
+            "es.greet.day"
+          ],
+          "teach": "Semana 2, ¿Cómo está?"
+        },
+        "cp:c7": {
+          "skills": [
+            "es.greet.day"
+          ],
+          "teach": "Semana 2, ¿Cómo está?"
+        },
+        "cp:c8": {
+          "skills": [
+            "es.greet.names"
+          ],
+          "teach": "Semana 1, ¿Cómo te llamas?"
+        },
+        "cp:c9": {
+          "skills": [
+            "es.feeling.estar"
+          ],
+          "teach": "Semana 2, ¿Cómo está?"
+        }
+      },
+      "hidden": true,
+      "hiddenSince": "2026-12-28",
+      "hiddenReason": "Built and approved, and waiting for William to turn it on from chat (AA-268). Until then an admin or a UAT-TEST teacher sees it with ?live=preview. To open it: node scripts/lesson-switch.mjs espanol-n1-u1 on.",
       "status": "reviewed"
     },
     {

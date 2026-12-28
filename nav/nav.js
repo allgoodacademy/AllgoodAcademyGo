@@ -105,6 +105,8 @@ const PAGES = [
     // row: the shared row 2 (nav/lesson-bar.js, AA-264). La Habana V2 is the first page on it (AA-267).
     { file: 'public/espanol/la-habana/index.html', slug: 'espanol-story', activity: true, row: { name: 'La Habana', step: 'Capítulo', present: true, jump: true, accent: '#24525E' } },
     { file: 'public/espanol/el-amanecer/index.html', slug: 'espanol-story', activity: true },
+    // Español, Level 1 (AA-268): a course page, on the shared row. Its bottom bar (Mi camino, Atrás, Seguir) is the lesson's own.
+    { file: 'public/espanol/nivel-1/index.html', slug: 'espanol-story', activity: true, row: { name: '¡Hola!', step: 'Semana', sound: true, accent: '#0F2C66' } },
     // Estampas: the level maps and niveles are written whole, nav included, by scripts/build-estampas.js.
     // A new nivel is listed here too (tests/nav-walk.test.mjs fails until it is).
     ...['', 'n1/', 'n2/', 'n3/'].map(n => ({ file: `public/espanol/estampas/heredia/${n}index.html`, slug: 'espanol-story', activity: true })),

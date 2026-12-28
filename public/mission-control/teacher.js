@@ -51,7 +51,7 @@ import { loadRegistry } from '/js/skill-routing.js';
 import { reportRows, splitTable } from '/js/live-core.js';
 import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, secondTriesFrom, skipsBadges, NEED } from '/js/skill-badges-core.js';
 import { createClass as createClassShared } from './classes.js';
-import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
+import { storyReport, studentStory, courseReport, studentCourse, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
 // The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
 // counts no page view; it only defines the API (see THE TEACHER CHANNEL in telemetry.js).
 import '/js/telemetry.js';
@@ -288,7 +288,7 @@ const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: '
 // labelled as what it is.
 const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab' || it.kind === 'your-move' || it.kind === 'core') ? it.kind : it.type);
 // A core subject (AA-237) says its subject: "Math".
-const typeLabel = (it) => (it && it.kind === 'core' && it.subject) || TYPE_LABEL[shownType(it)] || 'Lesson';
+const typeLabel = (it) => (it && it.kind === 'core' && it.subject) || (it && it.course && 'Español course') || TYPE_LABEL[shownType(it)] || 'Lesson';
 const AVATAR_COLORS = ['#357889', '#CF4616', '#2E7D52', '#5B4B8A', '#8F5E0E', '#204B55'];
 function colorForUid(uid) {
     let h = 0;
@@ -1727,7 +1727,7 @@ function workRow(id, justFor) {
     const who = justFor ? students.filter((s) => allAssignedIds(s.mine).includes(id)) : students;
     const done = who.filter((s) => statusFor(s, id).done).length;
     const np = it.kind === 'story' ? presentedFor(id).length : 0;
-    const hint = it.kind === 'story' ? `see where the class split${np ? ` · ${plural(np, 'presented session')}` : ''}` : (it.kind === 'video' ? 'see how the class answered' : 'see where they got stuck');
+    const hint = it.course ? 'see stops, practice days and the checkpoint' : it.kind === 'story' ? `see where the class split${np ? ` · ${plural(np, 'presented session')}` : ''}` : (it.kind === 'video' ? 'see how the class answered' : 'see where they got stuck');
     const pct = who.length ? Math.round(done / who.length * 100) : 0;
     const verb = it.type === 'game' ? 'played' : 'finished';
     const w = whoFor(id);
@@ -2260,7 +2260,10 @@ function studentRowsFor(it, who, cfg = null) {
         let result = st.label;
         let before = '';
         let after = '';
-        if (it.kind === 'story' && cfg) {
+        if (it.course && cfg) {
+            const r = studentCourse(it, cfg, s);
+            result = r.stops || r.practice || r.answered ? `${r.stops} of ${r.of} stops · ${r.practice} of ${r.practiceOf} practice days${r.answered ? ` · checkpoint ${r.right} of ${r.checks.length} on the first try` : ''}` : st.done ? 'Finished' : r.opened ? 'Opened' : 'Not started';
+        } else if (it.kind === 'story' && cfg) {
             const r = studentStory(it, cfg, s);
             const answered = r.puertas.filter((p) => p.answered).length;
             const together = r.puertas.filter((p) => p.together).length;   // voted on with the class (Teach it live)
@@ -2516,10 +2519,26 @@ function presentedHtml(it, whole) {
     return `<div class="box epu"><h3>${plural(list.length, 'presented session')}</h3>
         <p class="sub">Played together on the projector with Presentar en clase. These are class votes, kept apart from what students did on their own. No student is named or counted.</p>${sessions}</div>`;
 }
+/* AN ESPAÑOL COURSE (AA-268): the path week by week, the practice days, then the checkpoint's first tries. */
+function drillCourseHtml(it, who, cfg) {
+    const d = courseReport(it, cfg, who);
+    const head = `<div class="box"><h3><span lang="es">${esc(it.name)}</span> · ${d.finished} of ${d.n} finished</h3>
+        <p class="sub">${d.played} of ${d.n} opened it. Four weeks, about an hour a week, with four short practice days at home each week. Only the checkpoint at the end shows what a student can do: ${cfg.checks.length} questions, one try, no hints.</p>${eventsNote()}</div>`;
+    if (!d.played) return `${head}<div class="box"><p class="empty">Nobody in this class has opened it yet from a device that joined.</p></div>`;
+    const weeks = d.weeks.map((w) => `<div class="box epu"><div class="eyebrow"><span lang="es">${esc(w.es)} · ${esc(w.t)}</span></div>
+        <div class="fun">${w.stops.map((s) => funnelRow(`<span lang="es">${esc(s.k)}: ${esc(s.t)}</span>`, s.count, d.n)).join('')}</div>
+        <p class="sub" style="margin-top:8px">Practice at home: ${w.practiced} of ${d.n} did at least one day, ${w.allFour} did all four.</p></div>`).join('');
+    const checks = d.checks.map((c) => `<div class="box epu"><div class="eyebrow">Checkpoint · ${c.how === 'read' ? 'They read it' : 'They heard it'}</div>
+        <p class="eprompt" lang="es">${esc(c.q)}</p><p class="sub">${esc(c.canDo)}${c.answer ? ` The answer: <span lang="es">${esc(c.answer)}</span>` : ""}</p>
+        ${c.answered ? `<p class="sub">${c.right} of ${c.answered} got it on the first try${c.showPercent ? ` (${c.rate}%)` : ''}.</p>` : '<p class="empty">Nobody has reached this question yet.</p>'}</div>`).join('');
+    return head + reteachHtml(it, d.worth ? d.worth.text : '', d.worth ? { prompt: d.worth.q, lang: '' } : {})
+        + `<h3 class="rh">Stops finished</h3>${weeks}<h3 class="rh">The checkpoint, hardest first</h3>${checks}` + studentsHtml(it, who, cfg);
+}
 function drillStoryHtml(it, who) {
     const cfg = storyCfg(it);
     if (cfg === false) return '<div class="box"><p class="empty">Loading this story\'s report…</p></div>';
     if (!cfg) return '<div class="box"><p class="empty">This story\'s report could not load. Reload the page to try again.</p></div>';
+    if (it.course) return drillCourseHtml(it, who, cfg);
     const d = storyReport(it, cfg, who);
     const np = presentedFor(it.id).length;
     // AA-58 order: what to reteach (the real Puerta and the not-right option most picked),
@@ -2799,12 +2818,19 @@ function panelItemBody(s, id) {
         const st = statusFor(s, id);
         if (st.unknown) return `<div class="pick">${esc(ACTIVITY_OFF.label)}.</div>`;
         // A finish with no answers behind it: say that, not a list of steps that reads as skipped.
-        const answered = it.kind === 'story' ? studentStory(it, storyCfg(it) || { puertas: [], forks: [] }, s).puertas.some((p) => p.answered) : (s.games || []).some((g) => g.id === id);
+        const answered = it.course ? studentCourse(it, storyCfg(it) || null, s).stops > 0 : it.kind === 'story' ? studentStory(it, storyCfg(it) || { puertas: [], forks: [] }, s).puertas.some((p) => p.answered) : (s.games || []).some((g) => g.id === id);
         if ((it.kind === 'story' || it.type === 'game') && !answered) return `<div class="pick">${st.done ? 'Finished' : 'In progress'}. ${esc(ACTIVITY_OFF.label)}.</div>`;
     }
     if (it.kind === 'story') {
         const cfg = storyCfg(it);
         if (cfg === false) return '<div class="pick">Loading…</div>';
+        if (it.course) {
+            const c = studentCourse(it, cfg, s);
+            const top = `<div class="pick">${c.finished ? 'Finished' : c.opened ? 'Not finished yet' : 'Not started'}${c.lastActive ? ` · last active ${esc(relativeTime(c.lastActive))}` : ''}</div>`;
+            const wk = c.weeks.map((w, i) => { const n = w.stops.filter((x) => x.done).length; return `<div class="stepl"><span class="s${n === w.stops.length ? ' d' : ''}">${i + 1}</span>
+                <div><span lang="es">${esc(w.es)} · ${esc(w.t)}</span></div><span class="meta">${n} of ${w.stops.length} stops · ${w.days} of 4 practice days</span></div>`; }).join('');
+            return `${top}${wk}<div class="pick">${c.answered ? `Checkpoint: ${c.right} of ${c.checks.length} right on the first try.` : 'Checkpoint: not reached.'}</div>`;
+        }
         const d = studentStory(it, cfg || { puertas: [], forks: [] }, s);
         const top = `<div class="pick">${d.finished ? 'Finished' : (d.opened ? 'Not finished yet' : 'Not started')}${d.lastActive ? ` · last active ${esc(relativeTime(d.lastActive))}` : ''}</div>`;
         const rows = d.puertas.map((p, i) => `<div class="stepl"><span class="s${p.answered ? (p.right ? ' d' : ' h') : ''}">${i + 1}</span>
@@ -3473,6 +3499,7 @@ function reteachFor(id) {
         if (it.kind === 'story') {
             const cfg = storyCfg(it);
             if (!cfg) return null;
+            if (it.course) { const c = courseReport(it, cfg, who); return c.worth ? { id, name: it.name, text: `${c.worth.q} ${c.worth.text}` } : null; }
             const d = storyReport(it, cfg, who);
             return d.worth ? { id, name: it.name, text: d.worth.text, lang: 'es' } : null;
         }
@@ -3494,6 +3521,7 @@ function presentUrl(id) {
     const it = itemOf(id);
     if (!it || !it.url) return '';
     if (it.kind === 'video') return `${it.url}?clase=1`;
+    if (it.course) return '';   // a course is done on one's own
     if (it.kind === 'story') return state.code ? `${it.url}?mode=presentar&class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&checks=preview' : ''}` : '';
     if (it.type === 'sim') {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};

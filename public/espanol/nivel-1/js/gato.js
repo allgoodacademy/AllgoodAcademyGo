@@ -1,0 +1,15 @@
+/* The cat: an orange tabby, made up. */
+(function(g){
+const L=(d,w,c,o)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o||1}"/>`;
+const O='#E8923A',OD='#C46F1E',ST='#9E4F12',W='#FBF6EC',WS='#E2D6C0',K='#2A160D';
+g.GATO=(p,m)=>{const f=m==='feliz',t=m==='cansado'||m==='yawn',z=m==='duerme';
+ const HEAD='M-118 -10 C-128 -78 -84 -124 0 -124 C84 -124 128 -78 118 -10 C110 54 62 92 0 92 C-62 92 -110 54 -118 -10Z';
+ const eye=x=>f||z?L(f?`M${x-26} -14 Q${x} -46 ${x+26} -14`:`M${x-26} -22 Q${x} 2 ${x+26} -22`,8,K):
+  `<ellipse cx="${x}" cy="-20" rx="25" ry="27" fill="#A9C24B"/><ellipse cx="${x}" cy="-20" rx="${t?9:11}" ry="24" fill="#17100B"/><circle cx="${x-7}" cy="${t?-10:-30}" r="6" fill="#fff"/>`+(t?`<path d="M${x-31} -20 C${x-31} -58 ${x+31} -58 ${x+31} -20 Q${x} -10 ${x-31} -20Z" fill="${O}"/>`+L(`M${x-29} -19 Q${x} -9 ${x+29} -19`,7,K)+L(`M${x-18} 14 Q${x} 22 ${x+18} 14`,3.5,ST,.6):L(`M${x-26} -26 Q${x} -58 ${x+26} -26`,6,K));
+ return `<path d="M128 292 C214 280 216 170 164 158 C146 154 140 176 156 186 C176 206 160 246 120 250Z" fill="${OD}"/><path d="M-126 300 C-132 200 -96 118 0 118 C96 118 132 200 126 300Z" fill="${O}"/><path d="M30 122 C104 134 132 206 126 300 H60 C82 240 74 170 30 122Z" fill="${OD}"/>${L('M-116 220 q24 4 40 -4 M-122 256 q26 4 42 -4 M118 220 q-22 4 -38 -4 M122 256 q-24 4 -40 -4',10,ST)}
+<path d="M-54 300 C-70 220 -46 112 0 112 C46 112 70 220 54 300Z" fill="${W}"/><path d="M20 118 C52 140 68 230 54 300 H16 C34 240 34 170 20 118Z" fill="${WS}"/>
+<path d="M-112 -42 L-116 -166 L-34 -112Z" fill="${O}"/><path d="M-100 -76 L-101 -140 L-56 -108Z" fill="#E9A3A0"/><path d="M112 -42 L116 -166 L34 -112Z" fill="${OD}"/><path d="M100 -76 L101 -140 L56 -108Z" fill="#C97C78"/>
+<path d="${HEAD}" fill="${O}"/><clipPath id="${p}g"><path d="${HEAD}"/></clipPath><g clip-path="url(#${p}g)"><path d="M14 -130 H130 V100 H30 C92 40 96 -60 14 -130Z" fill="${OD}"/>${L('M0 -122 V-78 M-26 -120 L-20 -86 M26 -120 L20 -86 M-122 8 L-84 14 M-116 34 L-82 32 M122 8 L84 14 M116 34 L82 32',11,ST)}<path d="M-54 44 C-54 14 -24 10 0 16 C24 10 54 14 54 44 C54 82 24 96 0 96 C-24 96 -54 82 -54 44Z" fill="${W}"/><path d="M10 14 C34 10 54 18 54 44 C54 82 24 96 4 96 C30 72 30 40 10 14Z" fill="${WS}"/></g>
+${eye(-50)}${eye(50)}<path d="M-15 16 Q0 8 15 16 Q12 32 0 34 Q-12 32 -15 16Z" fill="#C9605C"/>${t?`<ellipse cy="62" rx="19" ry="21" fill="#5A1F18"/><path d="M-12 72 Q0 60 12 72 Q8 82 0 82 Q-8 82 -12 72Z" fill="#E58B94"/>`:`${f?'<path d="M-24 48 Q-10 58 0 46 Q10 58 24 48 Q20 76 0 76 Q-20 76 -24 48Z" fill="#5A1F18"/><path d="M-11 66 Q0 58 11 66 Q8 76 0 76 Q-8 76 -11 66Z" fill="#E58B94"/>':''}${L('M0 34 V46 Q-12 60 -28 50 M0 46 Q12 60 28 50',5,K)}`}
+${L('M-60 38 Q-100 28 -146 34 M-60 50 Q-100 52 -142 66 M60 38 Q100 28 146 34 M60 50 Q100 52 142 66',3.5,'#fff',.9)}<path d="M-66 88 Q0 134 66 88 L70 106 Q0 156 -70 106Z" fill="#163E8C"/><circle cy="132" r="13" fill="#F4B52E"/><circle cy="134" r="4" fill="#8A5E12"/>`};
+})(typeof window!=='undefined'?window:globalThis);
