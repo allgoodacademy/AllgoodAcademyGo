@@ -180,8 +180,8 @@
     }
     async function find(ask) {
         var me = await window.AgPresent.teacher(await core());
-        classes = [];
-        if (!me || !window.AG_CONFIG || !window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser, cfg.id)) return false;
+        // After Back or End class the ones she has stay until the new ones are in: a press meanwhile would find none and do nothing.
+        if (!me || !window.AG_CONFIG || !window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser, cfg.id)) { classes = []; return false; }
         uid = me.uid;
         classes = await (await import('/js/live-board.js')).myLiveClasses(uid, cfg.id);
         buttons();
