@@ -75,6 +75,15 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 - **check-modules** holds each key to something real (a scored Puerta in `report.json`, a graded stop in `script.js`, a slot of `checks.json`, whose slot i must be `S<i+1>`) and fails a Puerta or a graded stop with no skills.
 - **Standards:** every `es.*` skill carries `ACTFL Interpretive Communication` (plus `ACTFL Interpersonal Communication` where it also asks the student to speak with someone), checked against ACTFL's World-Readiness Standards (AA-159, C&LS, 2026-12-20). The coverage map ([`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md)) no longer limits them.
 
+## Courses (AA-268)
+
+An Español course (a story row with `course`) is weeks of short pieces. Only its **checkpoint** is evidence: one try, no hints, at the end. Its films, stories, games, talks, practice and reviews are never tagged and never count.
+
+- **Key:** `cp:<id>`, a question of the course's checkpoint (`U.checkpoint` in `public/espanol/nivel-1/js/u1.js`). Read from `curso_check` with `firstTry: true`, which the page sends once per student and question, for good. A second go is sent with `firstTry: false` and is read by nothing.
+- **Skills of Level 1, Unit 1:** `es.greet.names`, `es.greet.day`, `es.feeling.estar`, `es.sound.vowels` and `es.register.tu-usted` (which El Mundial's first version already used; its id and words are unchanged). Each question carries the skill of its own Can-Do line.
+- **On the card:** `teach` names the piece that teaches it ("Semana 2, ¿Cómo está?"), so a teacher is sent there and not to the checkpoint.
+- **Not yet:** badges count no course, as with the historias (`skipsBadges`).
+
 ## The id rule, and never renaming
 
 - Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`). Reuse a domain before adding one.
@@ -105,6 +114,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 - `skills-es.json` equals the `es.*` skills in `skills.json`.
 - A lab's `items`: every key is a step inside `0…stepsTotal-1`, every listed step names at least one skill, and every skill is in the catalog.
 - A game's or a video's `items` (AA-144): every key is `cat:` / `scn:` (a game) or `stop:` (a video) and names a real category, scenario or check stop; Pattern Lab has none.
+- A course's `items` (AA-268): `cp:<id>`, every checkpoint question tagged with its own Can-Do's skill, and nothing else tagged.
 - A historia's `items` (AA-145): `puerta:` / `part:` / `emb:` / `adu:`, each naming something real, and every Puerta and graded stop tagged.
 - An Estampas nivel's `items`: as before (AA-115), against the same catalog.
 - A lab's `skillRole` (AA-143): `practices` or `introduces`, only on a lab with no `items`, with `practicesSkills` from the catalog.

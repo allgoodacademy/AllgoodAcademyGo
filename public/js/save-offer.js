@@ -43,6 +43,7 @@ export async function maybeOffer({ module: moduleId, gameName } = {}) {
         // Decisions Challenge reports as 'digital-decisions'; its registry id is 'ddc').
         const m = (reg.modules || []).find((x) => x.id === moduleId)
             || (reg.modules || []).find((x) => gameName && (x.gameNames || []).includes(gameName));
+        if (m && m.saveOffer === false) return;   // a course that never asks anyone to sign in (AA-268)
         type = m ? m.type : null;
     } catch (e) { return; }
     if (!OFFER_TYPES.has(type)) return;

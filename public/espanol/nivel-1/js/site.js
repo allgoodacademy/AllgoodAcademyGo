@@ -1,0 +1,130 @@
+/* ESPAÑOL, LEVEL 1 (AA-268), the site around the course: what is saved, what is sent, and the list of voice clips.
+   Loaded before app.js, which reads window.N1. The course itself is app.js; every word in it is u1.js and video.js.
+
+   NEVER SAVED, NEVER SENT: the letters a student taps to spell their own name (miNombre) and how they say they feel
+   (yoEstoy). app.js never hands either to this file, and this file could not pass them on: only the fields in tidy() are
+   saved, and only the fields in SEND are sent. tests/espanol-nivel-1.test.mjs and the walk hold both. Nothing is recorded
+   and nothing on the page can be typed.
+
+   SAVED: the student's own module_progress/espanol-n1-u1, so they come back to the same place on any device. Nothing is
+   kept in the browser. There is no sign-in prompt: it uses the session every page has.
+
+   EVENTS (stream 'espanol', docs/data-dictionary.md): curso_open, curso_answer, curso_check, curso_practice, curso_gloss,
+   curso_fork, curso_turn, curso_traveler, with item ids only, never a skill. Only `curso_check` with firstTry true, the
+   checkpoint's one graded try, is evidence of a skill (Mission Control's derive.js). */
+(() => {
+    const ID = 'espanol-n1-u1', NAME = 'Español, Level 1 · Unidad 1: ¡Hola!', STOPS = 25, V = '1';
+    const MANIFEST = '/assets/audio/espanol/nivel-1-hola/manifest.json';
+    const ST = window.StoryTrack, TM = ST.TM;
+    const DAYS = ['days', 'days2', 'days3', 'days4'], WORDS = ['w', 'w2', 'w3', 'w4'];
+    const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    const num = (x) => (Number.isFinite(x) ? x : 0);
+
+    /* ---------- the student's place ----------
+         done   { stop: 1 }              the 25 stops of the path
+         days*  [date, …]                each week's practice days, on the student's own calendar
+         w*     { word: { l, … } }       each week's practice words: how strong, when it is due
+         first  { c1: [1 | 0, when] }    the checkpoint's one graded try of each question, once and for good
+         cp     { can: 1 | 2 }           the passport page: right with no help, or on another try
+         cans, par                       what the passport ticks, and a grown-up's "did it alone / with help"
+         tr, hi, auto                    the traveler, the welcome seen, the story moving on by itself */
+    const blank = () => ({ done: {}, miss: {}, cans: {}, par: {}, days: [], w: {}, days2: [], w2: {}, days3: [], w3: {}, days4: [], w4: {}, cp: {}, first: {} });
+    const P = blank();
+    const short = (s) => typeof s === 'string' && /^[\wáéíóúñü]{1,16}$/i.test(s);
+    // Only these fields, and only in these shapes, are ever saved or read back.
+    function tidy(d) {
+        const o = blank(); d = obj(d); delete o.miss;
+        for (const k of ['done', 'cans']) for (const i of Object.keys(obj(d[k]))) if (short(i) && d[k][i]) o[k][i] = 1;
+        for (const i of Object.keys(obj(d.par))) if (short(i) && ['help', 'alone'].includes(d.par[i])) o.par[i] = d.par[i];
+        for (const k of DAYS) o[k] = [...new Set((Array.isArray(d[k]) ? d[k] : []).filter((x) => typeof x === 'string' && Date.parse(x)))];
+        for (const k of WORDS) for (const i of Object.keys(obj(d[k]))) if (short(i)) { const s = obj(d[k][i]); o[k][i] = {}; for (const f of ['l', 'due', 'gap', 'seen', 'n', 'ok', 'u', 'miss']) if (f in s) o[k][i][f] = num(s[f]); }
+        for (const i of Object.keys(obj(d.first))) { const f = d.first[i]; if (short(i) && Array.isArray(f)) o.first[i] = [f[0] ? 1 : 0, num(f[1])]; }
+        for (const i of Object.keys(obj(d.cp))) if (short(i)) o.cp[i] = d.cp[i] === 1 ? 1 : 2;
+        if (short(d.tr)) o.tr = d.tr;
+        if (d.hi) o.hi = 1;
+        if (d.auto === false) o.auto = false;
+        return o;
+    }
+    // Another copy into P, in place (app.js holds its parts): a finished stop stays finished, a practice day stays done, the
+    // word practiced more often wins, and the earliest first try stands. What was just chosen here beats what was saved.
+    function join(d) {
+        for (const k of ['done', 'cans']) Object.assign(P[k], d[k]);
+        for (const k in d.par) if (!(k in P.par)) P.par[k] = d.par[k];
+        for (const k of DAYS) { const all = [...new Set([...P[k], ...d[k]])].sort((a, b) => Date.parse(a) - Date.parse(b)); P[k].splice(0, P[k].length, ...all); }
+        for (const k of WORDS) for (const i in d[k]) if (!P[k][i] || num(d[k][i].n) > num(P[k][i].n)) P[k][i] = d[k][i];
+        for (const i in d.first) if (!P.first[i] || d.first[i][1] < P.first[i][1]) P.first[i] = d.first[i];
+        for (const i in d.cp) if (!P.cp[i]) P.cp[i] = d.cp[i];
+        for (const k of ['tr', 'hi', 'auto']) if (P[k] === undefined && d[k] !== undefined) P[k] = d[k];
+    }
+    const count = () => Math.min(STOPS, Object.keys(P.done).length);
+
+    let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null;
+    /* Read here, not with loadModuleProgress: a failed read must not look like "nothing saved" and be written over. Until
+       one read works nothing is written, and every save tries the read again first. */
+    function fetchPlace() {
+        return busy || (busy = (async () => {
+            try {
+                const user = core && core.auth.currentUser;
+                if (!user) return false;
+                const fs = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+                const s = await fs.getDoc(fs.doc(core.db, 'artifacts', core.appId, 'users', user.uid, 'module_progress', ID));
+                if (s.exists()) { let d = null; try { d = JSON.parse(s.data().state); } catch (e) { /* unreadable: what is here stands */ } join(tidy(d)); }
+                uid = user.uid; read = true;
+                return true;
+            } catch (e) { console.warn('[nivel-1] saved place not read', e && e.code); return false; }
+            finally { busy = null; }
+        })());
+    }
+    async function write() {
+        clearTimeout(timer); timer = 0;
+        if (!core || !dirty) return;
+        if (!read && !(await fetchPlace())) return;
+        const user = core.auth.currentUser;
+        if (!user || user.uid !== uid) return;   // someone else signed in on this page: their place is not ours to write
+        dirty = false;
+        core.saveModuleProgress(ID, { v: V, step: count(), stepsTotal: STOPS, state: JSON.stringify(tidy(P)), ...(P.done.cp ? { finished: true } : {}) });
+    }
+    function save(now) { dirty = true; if (now) write(); else if (!timer) timer = setTimeout(write, 1500); }
+
+    /* ---------- sent ---------- */
+    // The only fields that are ever sent. Anything else handed to track() is dropped here.
+    const SEND = ['item', 'choice', 'match', 'firstTry', 'level', 'category'];
+    function track(event, m = {}) {
+        const meta = {};
+        for (const k of SEND) if (m[k] !== undefined) meta[k] = m[k];
+        TM.track(event, meta);
+    }
+
+    /* ---------- what app.js calls ---------- */
+    let open;
+    const N1 = window.N1 = {
+        P, save, track, moved() {},
+        /* A checkpoint answer. Only the first try ever is the graded one; a second go is sent as such and counts toward nothing. */
+        check(item, ok) {
+            const one = !P.first[item];
+            if (one) { P.first[item] = [ok ? 1 : 0, Date.now()]; save(true); }
+            track('curso_check', { item, match: ok ? 1 : 0, firstTry: one });
+        },
+        stop() { save(true); TM.step(count()); },
+        /* The stamp: said once, the first time. It opens the star rating under it (story-tracking.js). */
+        finished() { save(true); TM.complete({}); ST.logCompletion(NAME, { v: V }); },
+        ready: new Promise((r) => { open = r; }),
+    };
+
+    ST.holdSteps(true);   // `step` is saved here, with everything else
+    TM.init({ module: ID, stream: 'espanol', stepsTotal: STOPS });
+    const clips = fetch(MANIFEST).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));   // no list: every line still shows its words
+    const place = ST.ready.then((c) => { core = c; return c ? fetchPlace() : false; }).catch(() => false);
+    // On a slow or blocked connection the course opens anyway, and the saved place joins in when it comes.
+    let opened = false;
+    Promise.all([clips, Promise.race([place, new Promise((r) => setTimeout(r, 6000))])]).then(([m]) => { opened = true; open(m); });
+    place.then((ok) => { if (!ok) return; if (opened) N1.moved(); if (dirty) save(); });
+
+    /* Leaving the tab saves what is waiting. Coming back to one left open reads the place again first: a practice day done
+       on another device since then is not written over. */
+    let away = 0;
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { away = Date.now(); write(); } else if (away && Date.now() - away > 60000 && core) fetchPlace().then((ok) => { if (ok) N1.moved(); });
+    });
+    addEventListener('pagehide', () => { write(); });
+})();

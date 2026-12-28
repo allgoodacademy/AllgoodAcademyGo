@@ -27,6 +27,7 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const STORIES = ['el-amanecer'];   // La Habana V2, La selva V2, El Mundial V2 and El Viaje V2 have their own test below
+const VOICES = { 'nivel-1': 'nivel-1-hola' };
 const FILMS = { 'la-habana': ['la-habana-v2', 'lh2'], 'la-selva': ['la-selva-v2', 'ls2'], 'el-mundial': ['el-mundial-v2', 'em2'], 'el-viaje': ['el-viaje-v2', 'ev2'] };   // their voices' folder and file prefix
 const CHROMEBOOK = { width: 1366, height: 768 };
 
@@ -76,7 +77,7 @@ async function open(browser, base, slug, { refuse }) {
     await page.route('**/*', (route) => (new URL(route.request().url()).host === new URL(base).host ? route.continue() : route.abort()));
     await page.addInitScript(SPY, refuse);
     // Each story fetches its manifest as it opens (it must, before any tap).
-    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${FILMS[slug] ? FILMS[slug][0] : slug}/manifest.json`, { timeout: 10000 });
+    const manifest = page.waitForResponse((r) => new URL(r.url()).pathname === `/assets/audio/espanol/${FILMS[slug] ? FILMS[slug][0] : VOICES[slug] || slug}/manifest.json`, { timeout: 10000 });
     await page.goto(`${base}/espanol/${slug}/`);
     await manifest;
     await page.waitForTimeout(200);
@@ -161,6 +162,29 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 const plays = (await page.evaluate(() => window.__plays)).filter((s) => !s.startsWith('data:'));
                 assert.ok(plays.length >= 3, `three clips were asked for: ${JSON.stringify(plays)}`);
                 for (const u of plays) assert.match(u, new RegExp(`/assets/audio/espanol/${FILMS[slug][0]}/${FILMS[slug][1]}-[\\w-]+\\.mp3$`));
+                assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
+                assert.deepEqual(errors, []);
+                await ctx.close();
+            });
+        }
+
+        // Español, Level 1 (AA-268): its lines are looked up as "speaker|text". The first story, with no session to save to.
+        for (const refuse of [false, true]) {
+            await t.test(`nivel-1: ${refuse ? 'play() refused: the words stay and Seguir is never locked' : 'the first three lines play their own MP3s'}, never the browser voice`, async () => {
+                const { ctx, page, errors } = await open(browser, base, 'nivel-1', { refuse });
+                await page.waitForSelector('#m [data-start]', { timeout: 15000 });
+                assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
+                await page.mouse.click(5, 300);
+                await page.evaluate(() => { P.tr = 'jose'; P.hi = 1; P.auto = false; useT(); go('e1'); });
+                const lines = [];
+                for (let i = 0; i < 3; i++) {
+                    lines.push((await page.innerText('.sy h1')).trim());
+                    await page.waitForFunction(() => !document.querySelector('#nxt').disabled, null, { timeout: refuse ? 1500 : 15000 });
+                    await page.click('#nxt'); await page.waitForTimeout(100);
+                }
+                assert.equal(new Set(lines).size, 3, JSON.stringify(lines)); assert.ok(lines.every(Boolean));
+                const plays = await page.evaluate(() => window.__plays);
+                assert.ok(plays.length >= 3); for (const u of plays) assert.match(u, /\/assets\/audio\/espanol\/nivel-1-hola\/n1-[\w-]+\.mp3$/);
                 assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
                 assert.deepEqual(errors, []);
                 await ctx.close();

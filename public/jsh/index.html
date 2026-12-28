@@ -688,7 +688,8 @@ const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...
 // on the tile, from the student's own module_progress (step of stepsTotal), so loadStatus reads them.
 const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired);   // a hidden one too: a tester's class may have it
 const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
-const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
+// A hidden one (AA-268) is marked, as a simulation is: on no page, and still there for a class it was assigned to.
+const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', hidden: (STORY_REG.get(s.id) || {}).hidden === true, gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
 // AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
 // Estampa tile over its niveles (which stay in STORIES, so their progress is read like any story's).
 const SERIES = (espanolData.series || []).filter((s) => s.url && s.series);
@@ -780,7 +781,7 @@ function badgeList() {
     }
     // BD1: Español and the videos.
     const serOf = (s) => (STORY_REG.get(s.id) || {}).series || null;   // a nivel's place: the registry's `series`
-    const historias = STORIES.filter((s) => !serOf(s));
+    const historias = STORIES.filter((s) => !serOf(s) && !(STORY_REG.get(s.id) || {}).course && !s.hidden);   // a course (AA-268) is not a historia
     if (historias.length) {
         const n = Math.min(5, historias.length);
         list.push(mk(n === 5 ? 'Five Historias' : 'Every Historia', 'book-open', 'gold', `Finish ${n} historias`, Math.min(n, historias.filter(isDone).length), n));

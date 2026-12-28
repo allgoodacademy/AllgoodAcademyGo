@@ -203,6 +203,7 @@ function buildItems() {
     const stories = d.stories.map((s) => ({
         id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', thumb: regStory(s).thumb || '', place: s.place || '',
         level: s.level || '', focus: s.focus || '', minutes: s.minutes || '', added: s.added || '', src: s,
+        course: !!regStory(s).course, kindLabel: regStory(s).course ? 'Curso' : '', hidden: !!s.hidden && !d.preview,   // AA-268: not out yet, as a simulation above
     }));
     // ESTAMPAS (AA-118): one item per series place, over its niveles (registry `series`, in
     // order). The niveles leave the catalog: no nivel is a card of its own anywhere.
@@ -223,8 +224,8 @@ function buildItems() {
         Object.assign(e, estState(e));
         return e;
     }).filter(Boolean);
-    ITEMS = [...mods, ...sims.filter((i) => !i.hidden), ...levelItems.filter((i) => !i.hidden), ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
-    BY = new Map([...ITEMS, ...[...sims, ...levelItems].filter((i) => i.hidden)].map((i) => [i.id, i]));
+    ITEMS = [...mods, ...sims.filter((i) => !i.hidden), ...levelItems.filter((i) => !i.hidden), ...stories.filter((i) => !nivelOf.has(i.id) && !i.hidden), ...estampas];
+    BY = new Map([...ITEMS, ...[...sims, ...levelItems, ...stories].filter((i) => i.hidden)].map((i) => [i.id, i]));
     for (const [id, e] of nivelOf) BY.set(id, e);
     if (whole) BY.set(whole.id, whole);
 }
@@ -312,7 +313,7 @@ function progressOf(i) {
     }
     let pct = null;
     let line = 'In progress';
-    if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
+    if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `${i.course ? 'Stop' : 'Scene'} ${s.steps.n} of ${s.steps.of}`; }
     else if ((i.type === 'skill-lab' || i.type === 'sim') && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `${s.steps.n} of ${s.steps.of} steps done`; }
     else if (s.frac != null) { pct = Math.round(s.frac * 100); line = i.type === 'video' ? `${pct}% watched` : `${pct}% done`; }
     else if (s.best != null && i.maxScore) { pct = Math.round((s.best / i.maxScore) * 100); line = `Best so far: ${s.best} of ${i.maxScore}`; }

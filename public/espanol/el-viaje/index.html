@@ -439,7 +439,7 @@ html.lk-seated .lr-row.lr-row{display:none}
     list.addEventListener('focusout',function(e){if(e.relatedTarget&&!list.contains(e.relatedTarget)&&e.relatedTarget!==btn)open(false);});
   }
   window.LessonBar={
-    progress:function(n,of){var s=q('.lr-step');if(!s)return;s.hidden=false;s.querySelector('b').textContent=n+' / '+of;q('.lr-line i').style.width=(of?Math.min(100,n/of*100):0)+'%';},
+    progress:function(n,of,word,line){var s=q('.lr-step');if(!s)return;s.hidden=false;if(word)s.firstChild.data=word+' ';s.querySelector('b').textContent=of&&!line?n+' / '+of:'';q('.lr-line i').style.width=(of?Math.min(100,n/of*100):0)+'%';},
     sound:toggle('.lr-sound'),present:toggle('.lr-present'),
     jump:function(steps,go){if(!btn)return;btn.hidden=!steps.length;list.textContent='';
       steps.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=s.name;b.disabled=s.open===false;

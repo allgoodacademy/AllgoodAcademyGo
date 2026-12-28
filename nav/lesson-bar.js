@@ -19,6 +19,8 @@
 //
 // THE LESSON'S SIDE, after the row is on the page:
 //   LessonBar.progress(2, 7)                      "Case 2 / 7" and the line along the bottom
+//   LessonBar.progress(2, 7, 'Semana 1 · Juego')   the same with other words before it. No numbers when `of` is 0;
+//                                                  a fourth `true` moves the line only (a film has no "beat 3 / 40")
 //   LessonBar.sound(on, (on) => …)                shows the button, set to on or off; called when pressed
 //   LessonBar.present(on, (on) => …)              the same for Present. Call it only once AgPresent says this is a teacher
 //   LessonBar.jump([{ name, open, here }], (i) => …)   fills "Jump to"; `open: false` shows a step as not reached yet
@@ -86,7 +88,7 @@ const SCRIPT = `<script>
     list.addEventListener('focusout',function(e){if(e.relatedTarget&&!list.contains(e.relatedTarget)&&e.relatedTarget!==btn)open(false);});
   }
   window.LessonBar={
-    progress:function(n,of){var s=q('.lr-step');if(!s)return;s.hidden=false;s.querySelector('b').textContent=n+' / '+of;q('.lr-line i').style.width=(of?Math.min(100,n/of*100):0)+'%';},
+    progress:function(n,of,word,line){var s=q('.lr-step');if(!s)return;s.hidden=false;if(word)s.firstChild.data=word+' ';s.querySelector('b').textContent=of&&!line?n+' / '+of:'';q('.lr-line i').style.width=(of?Math.min(100,n/of*100):0)+'%';},
     sound:toggle('.lr-sound'),present:toggle('.lr-present'),
     jump:function(steps,go){if(!btn)return;btn.hidden=!steps.length;list.textContent='';
       steps.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=s.name;b.disabled=s.open===false;

@@ -4,7 +4,8 @@ Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre
 instead of the browser's speech voice: El Viaje (`el-viaje-v2`, 2026-12-27), La selva (`la-selva-v2`, 2026-12-27),
 El Mundial (`el-mundial-v2`, 2026-12-27), La Habana (`la-habana`, 2026-11-28) and El amanecer
 (`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
-(`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles).
+(`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles). Español, Level 1
+(`nivel-1-hola`, 2026-12-28, AA-268) came with its clips already approved; see "Level 1" below.
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
 Students' browsers never talk to ElevenLabs. `<story>` below is the story's folder name.
 
@@ -138,6 +139,16 @@ clips). One player (one shared `Audio`, stop-before-play, manifest fetched on lo
 there is no queued line, so no `sayQ()`.
 
 **La Habana V2** (`la-habana-v2`, AA-269): 132 lines, 3,647 characters (first render 2026-12-27, `eleven_v4`, files start `lh2-`), rendered before its page. **It is what `/espanol/la-habana/` plays (AA-267).** The words are in `public/espanol/la-habana/story.js`: `es` lines, the `opts` of each stop, the `spots`, the light bulbs, and every `{palabra|English}`, which is a word card with its own clip. Two Audio elements: one for the story, one for a tapped word. A clip that won't play leaves its words up long enough to read. Eight clips are held: the passport's sentences, which the page asks the student to read.
+
+### Español, Level 1, Unit 1 (`nivel-1-hola`, AA-268)
+
+541 clips (540 files), delivered approved with the course and **never rendered here**. Three things differ from a story:
+
+- **Keys are `speaker|text`** (`bySpeaker: true` in the lines file), because the same words are said by several people, and every line in the student's voice exists once for each of the seven travelers.
+- **Files are named by their own bytes** (`n1-<speaker>-<first 8 of sha256 of the file>.mp3`), since the model and settings they were made with did not come with them. The one-year cache is still safe: new bytes, new name.
+- **`files: "approved"` makes `scripts/render-espanol-audio.mjs` refuse**, so nobody pays to render them again by accident. Some speakers have no known voice id (`null` in `cast`). To change a line, ask William for a new clip, add it under its own name, and update the lines file and the manifest together.
+
+Coverage: `tests/helpers/nivel-1.mjs` `spoken()` lists every line the course can say (every question, practice sentence, film line and traveler), and `tests/espanol-audio.test.mjs` holds the lines file and the manifest to exactly that list.
 
 ### El amanecer
 

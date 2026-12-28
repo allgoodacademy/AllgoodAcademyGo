@@ -289,3 +289,51 @@ export function presentedVote(r) {
     if (vals.length) return { mode: 'quick', quick: vals.sort((a, b) => b[1] - a[1])[0][0] };
     return { mode: 'quick', quick: r.pick || 'split' };
 }
+
+/* AN ESPAÑOL COURSE (Español, Level 1, AA-268): not a story, so it has its own report. Three things, all from the
+   student's own saved place (module_progress/{course}.state) and the checkpoint's events:
+     stops      which of the path's stops they finished
+     practice   how many of the practice days they did, four a week
+     checks     the checkpoint, their one graded try of each question. The saved first try is the answer; where the saved
+                place can't be read, the earliest curso_check with firstTry true is.
+   Practice, films, stories and reviews are never scored here or anywhere. */
+export function studentCourse(it, cfg, student) {
+    const raw = (student && student.raw) || {}, p = progressOf(student, it.id);
+    const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    const state = obj(savedState(student, it.id)), done = obj(state.done), first = obj(state.first);
+    const sessions = (raw.sessions || []).filter((x) => x && x.module === it.id);
+    const scores = (raw.scores || []).filter((x) => x && (it.gameNames || []).includes(x.gameName));
+    const events = ((student && student.events) || []).filter((e) => e && e.module === it.id && e.event === 'curso_check' && e.meta && e.meta.firstTry === true).sort((a, b) => evMs(a) - evMs(b));
+    const weeks = ((cfg && cfg.weeks) || []).map((w, i) => {
+        const days = state[i ? `days${i + 1}` : 'days'];
+        return { ...w, stops: w.stops.map((s) => ({ ...s, done: !!done[s.id] })), days: Math.min(4, Array.isArray(days) ? days.length : 0) };
+    });
+    const checks = ((cfg && cfg.checks) || []).map((c) => {
+        const f = Array.isArray(first[c.id]) ? first[c.id][0] : null, e = events.find((x) => x.meta.item === c.id);
+        const got = f != null ? Number(f) > 0 : e ? Number(e.meta.match) > 0 : null;
+        return { id: c.id, answered: got != null, right: got === true };
+    });
+    const stops = weeks.flatMap((w) => w.stops), practice = weeks.reduce((n, w) => n + w.days, 0);
+    return {
+        uid: student && student.uid, name: student && student.name,
+        opened: !!p || sessions.length > 0 || scores.length > 0,
+        finished: (!!p && p.finished === true) || [...sessions, ...scores].some((x) => x.completed === true),
+        lastActive: Math.max(0, ms(p && p.lastUpdated), ...sessions.map((x) => ms(x.lastSeenAt) || ms(x.startedAt)), ...scores.map((x) => ms(x.lastUpdated))),
+        weeks, checks, stops: stops.filter((x) => x.done).length, of: stops.length, practice, practiceOf: weeks.length * 4,
+        answered: checks.filter((c) => c.answered).length, right: checks.filter((c) => c.right).length,
+    };
+}
+export function courseReport(it, cfg, students = []) {
+    const rows = students.map((s) => studentCourse(it, cfg, s)), played = rows.filter((r) => r.opened);
+    const weeks = ((cfg && cfg.weeks) || []).map((w, i) => ({
+        ...w, stops: w.stops.map((s, k) => ({ ...s, count: played.filter((r) => r.weeks[i].stops[k].done).length })),
+        practiced: played.filter((r) => r.weeks[i].days > 0).length, allFour: played.filter((r) => r.weeks[i].days >= 4).length,
+    }));
+    const checks = ((cfg && cfg.checks) || []).map((c, i) => {
+        const a = played.map((r) => r.checks[i]).filter((x) => x.answered), right = a.filter((x) => x.right).length;
+        return { ...c, answered: a.length, right, rate: share(right, a.length), showPercent: a.length >= MIN_FOR_PERCENT };
+    }).sort((a, b) => (a.answered ? 0 : 1) - (b.answered ? 0 : 1) || a.rate - b.rate);
+    const low = checks.find((c) => c.answered && c.right < c.answered);
+    return { kind: 'course', n: rows.length, played: played.length, finished: rows.filter((r) => r.finished).length, weeks, checks, rows,
+        worth: low ? { id: low.id, q: low.q, text: `${low.right} of ${low.answered} got it on the first try. ${low.canDo}` } : null };
+}

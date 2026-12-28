@@ -76,6 +76,8 @@ jobs:
       # AA-190: the one Google Analytics loader, its check, and what the Privacy Policy says of it.
       - run: node --test tests/visit-counts.test.mjs
       - run: node --test tests/activity-off.test.mjs
+      # Español, Level 1 (AA-268): never saved or sent, only the checkpoint is evidence, the switch, hidden everywhere.
+      - run: node --test tests/espanol-nivel-1.test.mjs
       # AA-183, AA-191: the policies in Help and /for-schools/ match the prices, the policy files and the CSP.
       - run: node --test tests/policies.test.mjs tests/for-schools.test.mjs
       # AA-260: the old homepage is retired, and nothing links to it. (Its redirects are followed in cache-bust-walk.yml.)

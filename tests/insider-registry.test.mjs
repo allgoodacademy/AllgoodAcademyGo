@@ -60,9 +60,10 @@ test('simulations, stories and the Games list', () => {
   assert.ok(cat.SIMS.every((s) => s.stream && s.prefix && s.stepsTotal > 0));
   // El amanecer (EA-B) is a film with stops, and an Estampas nivel (AA-115, a registry row with
   // `series`) has checks and a fork but no Puertas: neither has Puertas or fork labels to report.
-  const series = new Set(registry.modules.filter((m) => m.type === 'story' && m.series).map((m) => m.id));
+  // Nor has an Español course (AA-268, a row with `course`).
+  const series = new Set(registry.modules.filter((m) => m.type === 'story' && (m.series || m.course)).map((m) => m.id));
   assert.ok(cat.ESPANOL.filter((s) => s.module !== 'el-amanecer' && !series.has(s.module)).every((s) => s.gates > 0 && s.forks.length > 0), 'every Puerta story has its Puertas and fork labels');
-  assert.deepEqual(cat.ESPANOL.filter((s) => !s.gates && !series.has(s.module)).map((s) => s.module), ['el-amanecer'], 'only El amanecer and the Estampas niveles have no Puertas');
+  assert.deepEqual(cat.ESPANOL.filter((s) => !s.gates && !series.has(s.module)).map((s) => s.module), ['el-amanecer'], 'only El amanecer, the Estampas niveles and the courses have no Puertas');
   assert.ok(series.size >= 3 && [...series].every((id) => cat.ESPANOL.some((s) => s.module === id && !s.gates)), 'every Estampas nivel is in the catalog, with no Puertas');
   const pl = cat.GAMES.find((g) => g.module === 'pattern-lab');
   assert.equal(pl.url, null, 'Pattern Lab is reported but never linked');
