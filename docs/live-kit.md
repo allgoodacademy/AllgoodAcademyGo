@@ -6,7 +6,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict on since 2026-12-27** (AA-266); `check-modules` keeps a lesson's switch off while its registry row is `hidden`. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict on since 2026-12-27** (AA-266); `check-modules` keeps a lesson's switch off while its registry row is `hidden`, or while it is in that script's `LIVE_PENDING` (a lesson students already have, whose live check hasn't passed). **Math with Jodi is there now** (AA-282). Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## Mission Control: the board's frame and the private view (WT2, AA-217)
 
@@ -66,7 +66,7 @@ Nothing here grows with the size of the database: every read is one document in 
 
 ## Adding a lesson
 
-1. In the registry row: `"classFormat": "live"` and `liveStops` (each stop's id, title, choices, answer and skill). `check-modules` fails a row without them.
+1. In the registry row: `"classFormat": "live"` and `liveStops` (each stop's id, title, choices, answer and skill), or `liveStopsFrom` for a series. `check-modules` fails a row without them.
 2. Add the lesson to `LIVE_LESSONS` in `live-core.js`.
 3. Give it a switch in `PRODUCTION_TEACH_LIVE`, `false` until its live check passes.
 4. On the page, build one lesson object and call the kit. The Dig's is `LESSON` in `public/simulations/the-dig/index.html`. What it holds:
@@ -100,6 +100,18 @@ Nothing here grows with the size of the database: every read is one document in 
 - **Embarque is the lobby.** Each student answers four picture questions alone while the class joins. A student who has already started the story gets no lobby.
 - **What stays alone:** Embarque, Aduana, Caridad's house, and any stop the class didn't reach. A vote is kept only as "the class did this one" (`state.live`), so a student who voted at a stop has no first try there, and no `firstTryPuertas` for the mastery rule.
 - **La selva's `live.js` is the same setup** with its own stops, words and pictures. What stays alone there: Embarque, Aduana and any stop the class didn't reach. **El Mundial's** is the same again; its stops show the VAR's replay. **El Viaje's** too; its stops show the listener's thought.
+
+### A series of short lessons (Math with Jodi, AA-282)
+
+`public/jsh/math-with-jodi/js/live.js` runs all 73 lessons, one `group` each. What it added to the kit, all optional, so no other lesson changed:
+
+- **`sections()`**, `sectionAsk`, `groupName(group)`: too many levels for one list. The teacher picks a section, then one of its groups. She only picks from the math page's own button: on a lesson, `LabLive.start(group, ok)` starts that one, and asks which class only if she has more than one. If a class is still live in another lesson, the board says so and starts the new one.
+- **Their turn** (`moves.tryIt`, `isTry`): phase `film` at that stop with **round 3**. A stop with `try: true` has it after its `before` step. Each student's screen draws `tryIt(stop, box)`, the board draws `tryBoard(stop)`, and nothing is sent. No ballot is accepted in phase `film`, so it needed no new rule.
+- **`html(text)` and `plain(text)`**: the lesson's own way to write a fraction or a power, and the same line for a label or a screen reader.
+- **`pic`, `picAfter`** on a stop: its picture on the student's screen. **`marks`**: other marks than A to F. **`title` equal to `q`**: the question is said once.
+- **`noFilm`**: Launch goes straight to the first vote. `takeaway`, `ownLine` and `ownText` may be functions of the group. `before.title`, `before.tag` and `before.go` name that step.
+- **`local: true`** (in the `cfg` for `lab-live.js`): a teacher with no class, or nobody signed in, gets the same board with raised hands. Nothing is read or written, and there is no report.
+- **In the registry**, `liveStopsFrom` names a generated file, `{ lessons: [{ id, name, topic, ask, watch, stops }] }`, instead of listing `liveStops` in the row. `check-modules` holds each lesson to the same rules. The report and Live now name the lesson from it.
 
 ### A Digital Decisions lab
 
@@ -147,4 +159,4 @@ A stop without `noAnswer` works as it always has. Talking Through Conflict is th
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, who sees the button, and the warm-up wall and the debrief. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:talking-live` does it for Talking Through Conflict: 30 students at once with a vote that has no right answer, three sizes with axe, a tie, the play-on, and all five levels by raised hands. `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`, which also opens the private view beside the board: every name is there, none is on the board, no choice's words or letter is in the view, and axe passes. `teach-live` walks the board with Mission Control switched off too.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, who sees the button, and the warm-up wall and the debrief. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:talking-live` does it for Talking Through Conflict: 30 students at once with a vote that has no right answer, three sizes with axe, a tie, the play-on, and all five levels by raised hands. `npm run test:math-with-jodi-live` does it for three Math with Jodi lessons, and `npm run test:math-with-jodi-live-every` runs all 73. `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`, which also opens the private view beside the board: every name is there, none is on the board, no choice's words or letter is in the view, and axe passes. `teach-live` walks the board with Mission Control switched off too.

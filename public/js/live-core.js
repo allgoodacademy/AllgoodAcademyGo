@@ -15,7 +15,8 @@
 //   v, run (random id of this live class), lesson, teacherUid, group (the lesson's own level id),
 //   stops [ids], order { stop: [choice ids, A first] }, stop (index), stopId, phase, round,
 //   done (how many stops the class has checked), counts { stop: { r1: { choice: n }, r2, hands: [rounds] } },
-//   (round 0 of phase 'film': the stop's activity on the board, before its vote opens; AA-205),
+//   (round 0 of phase 'film': the stop's activity on the board, before its vote opens; AA-205. Round 3, TRY:
+//   every student tries something on their own screen, before that same vote; AA-282),
 //   until (when the talk ends, on the teacher's clock), startedAt, changedAt
 // Ids and numbers only: never a name, and never a word a page would show as it is.
 //
@@ -28,6 +29,7 @@ export const MIN_SHOW = 5;                   // Show answers opens at 5 answers 
 export const AGREE = 0.7;                    // one answer with 70% of the votes: the class mostly agrees
 export const TALK_SECONDS = 60;
 export const LETTERS = 'ABCDEF';
+export const TRY = 3;
 export const PHASES = ['lobby', 'film', 'vote', 'count', 'bars', 'talk', 'rock', 'own', 'end'];
 
 // Every lesson that can be taught live, by registry id. The page's address comes from here, never
@@ -40,6 +42,7 @@ export const LIVE_LESSONS = {
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
     'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
     'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
+    'math-with-jodi': { name: 'Math with Jodi', url: '/jsh/math-with-jodi/' },
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
     'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
     'el-mundial': { name: 'El Mundial', url: '/espanol/el-mundial/' },
@@ -80,6 +83,8 @@ export const moves = {
     // A stop with something to do on the board first (`before`, docs/live-kit.md): no vote is open yet.
     // It is the 'film' phase again, so students keep "Eyes on the board"; round 0 tells the two apart.
     before: (r, stop) => { const counts = { ...r.counts }; delete counts[r.stops[stop]]; return at(r, stop, 'film', 0, { counts }); },
+    // Their turn (AA-282): no vote is open, so nothing a student does here can reach the class's record.
+    tryIt: (r) => at(r, r.stop, 'film', TRY),
     // A new stop, or the same one again after talking. Voting again on a stop drops that round's old count.
     ask: (r, stop, round) => {
         const counts = { ...r.counts }, id = r.stops[stop], c = { ...(counts[id] || {}) };
@@ -102,7 +107,7 @@ export const moves = {
     // Everyone back: the same stop, at the point the class had reached in it.
     back: (r) => {
         if (r.done > r.stop) return at(r, r.stop, 'rock', r.round);
-        if (r.round === 0) return at(r, r.stop, 'film', 0);
+        if (r.round === 0 || r.round === TRY) return at(r, r.stop, 'film', r.round);
         const c = r.counts[r.stopId] || {};
         return at(r, r.stop, c[`r${r.round}`] ? 'bars' : 'vote', r.round);
     },
@@ -114,6 +119,7 @@ export const sum = (o) => Object.values(o || {}).reduce((a, n) => a + (Number(n)
 export const letterOf = (rec, stopId, choice) => LETTERS[((rec.order || {})[stopId] || []).indexOf(choice)] || '';
 export const choiceOf = (rec, stopId, letter) => ((rec.order || {})[stopId] || [])[LETTERS.indexOf(letter)] || null;
 export const isBefore = (rec) => rec.phase === 'film' && rec.round === 0;
+export const isTry = (rec) => rec.phase === 'film' && rec.round === TRY;
 const mine = (rec, b) => !!b && b.run === rec.run;
 const voted = (rec, b) => mine(rec, b) && b.stop === rec.stopId && b.round === rec.round && !!choiceOf(rec, rec.stopId, b.pick);
 export const hereOf = (rec, ballots) => ballots.filter((b) => mine(rec, b)).length;
@@ -177,7 +183,7 @@ export const quoted = (title, mark) => `“${title}${/[.?!]$/.test(title) ? '' :
 // ending plays (the record still says 'own'). A vote the class skipped is never shown as done.
 export function trackOf(rec, view = '') {
     const p = rec.phase, n = rec.stops.length;
-    const now = p === 'end' || view === 'debrief' ? n + 2 : p === 'own' ? n + 1 : p === 'lobby' || (p === 'film' && !isBefore(rec)) ? 0 : rec.stop + 1;
+    const now = p === 'end' || view === 'debrief' ? n + 2 : p === 'own' ? n + 1 : p === 'lobby' || (p === 'film' && !isBefore(rec) && !isTry(rec)) ? 0 : rec.stop + 1;
     return ['Join', ...rec.stops.map((s, i) => String(i + 1)), 'Solo', 'Debrief'].map((label, i) => {
         const vote = i > 0 && i <= n;
         return { label: vote && i === now ? `Vote ${label}` : label, vote, state: i === now ? 'on' : i > now ? '' : vote && i > (rec.done || 0) ? '' : 'did' };

@@ -5,15 +5,31 @@ export const SIZES = { laptop: { width: 1366, height: 650 }, small: { width: 100
 
 // What is wrong with the screen right now: [] when nothing is. A whole question fits a laptop's screen; a phone may scroll.
 export const problems = (page, { fits = true } = {}) => page.evaluate((fits) => {
-    const out = [], d = document.documentElement, c = document.querySelector('.card'), nav = document.querySelector('.ab-bar'), board = document.body.classList.contains('present');
+    const out = [], d = document.documentElement, c = document.querySelector('.card'), nav = document.querySelector('.ab-bar');
     if (d.scrollWidth > innerWidth) out.push(`scrolls sideways by ${d.scrollWidth - innerWidth}`);
     if (c && c.scrollWidth - c.clientWidth > 1) out.push('something is wider than its card');
     if (/undefined|NaN|null|\{\d/.test(document.querySelector('#app').innerText)) out.push('broken text');
     if (fits && document.body.classList.contains('play') && d.scrollHeight - innerHeight > 1) out.push(`needs ${d.scrollHeight - innerHeight} px of scrolling`);
-    if (!board && (!nav || !nav.offsetHeight || nav.getBoundingClientRect().top < -1)) out.push('the site nav is not on the screen');
-    if (board && nav && nav.offsetHeight) out.push('the site nav is over the board');
+    if (!nav || !nav.offsetHeight || nav.getBoundingClientRect().top < -1) out.push('the site nav is not on the screen');
     return out;
 }, fits);
+
+// Teach it live (AA-282). What is cut off or broken on the live board, or on a student's seat: [] when nothing is. Beside each
+// other, the picture and the panel each fit without scrolling; in one column (`tall`) the page may scroll, never sideways.
+export const liveProblems = (page, { tall = false } = {}) => page.evaluate((tall) => {
+    const out = [], seat = document.querySelector('.lk-seat:not([hidden])'), sides = seat ? [seat.querySelector('#lk-scr')] : ['#ll-scene', '#ll-body'].map((s) => document.querySelector(s)).filter((e) => e.offsetHeight);
+    if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
+    for (const e of sides) {
+        const n = e.id, box = e.getBoundingClientRect(), css = getComputedStyle(e), r = { left: box.left + parseFloat(css.paddingLeft), right: box.right - parseFloat(css.paddingRight) }, all = [...e.querySelectorAll('*')].filter((x) => !x.closest('.sr') && !x.parentElement.closest('svg') && x.getClientRects().length);
+        if (!tall && e.scrollHeight - e.clientHeight > 1) out.push(`${n} is cut by ${e.scrollHeight - e.clientHeight}`);
+        if (all.some((x) => { const b = x.getBoundingClientRect(); return b.width && (b.right > r.right + 1 || b.left < r.left - 1); })) out.push(`${n}: something is wider than its side`);
+        if (all.some((x) => x.matches('svg.v') && x.getBoundingClientRect().height < 24)) out.push(`${n}: a picture is squashed`);
+        if (/undefined|NaN|null|\{\d|<sup|&lt;/.test(e.innerText)) out.push(`${n}: broken text`);
+    }
+    if (seat && !tall && document.documentElement.scrollHeight - innerHeight > 1) out.push(`the seat needs ${document.documentElement.scrollHeight - innerHeight} px of scrolling`);
+    for (const b of seat ? [] : document.querySelectorAll('#ll-foot button:not([hidden]), #ll-ctl button')) { const r = b.getBoundingClientRect(); if (!r.height) continue; if (r.top < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.height < 43.5) out.push(`a button is cut off: ${b.textContent}`); }
+    return out;
+}, tall);
 
 export function player(page, { how = 'mouse', look = async () => {} } = {}) {
     const keys = how === 'keys';

@@ -22,10 +22,13 @@ It is the first subject in **Jodi's Schoolhouse**, the row for core subjects: ri
 - Find it: **Home**, then **Jodi's Schoolhouse**. Press the card for the whole thing or a level (Fractions, Decimals…) to start there. A student's card shows how many lessons they practiced in each level.
 - Assign it: **Assign…** on the card gives the whole thing. Results are in **Class** → **Reports** → **Jodi's Schoolhouse**.
 - Send one level or one lesson: **Details** on the card, then **Link to a level or one lesson**. Each level says its topic and usual grades. The line under a level ("See the 8 lessons") opens its lessons, what each one teaches first and the student's title under it. **Copy link** works with no sign-in. A lesson that is switched off isn't listed.
+- Teach one lesson to the whole class: open it and press **Teach it live**, or press it under For teachers at the bottom of the math page and pick a level, then a lesson. The class votes on the first question, talks if the room is split, watches the steps, tries one on their own screens (nothing is kept), votes on the second question, then each student does that lesson's Practice. Votes never count toward skills. Practice does.
+- No class yet, signed out, or no devices: the same button opens the same board, with raised hands. There's no report then.
+- Her notes ("Ask", "Watch for") are in Mission Control under **Live now** and on the paper sheet's key, never on the board. The class report names the lesson, like "Factors and multiples".
 - See reports: Insider, then **Ops**, then **Feedback**. On the Math questions card, press **Load math questions**.
 - Reported puts the questions flagged by the most different people first. Press **Open this question** to see the same question with the same numbers. That page saves and sends nothing.
 - Most missed lists skills that 10 or more students tried and fewer than 40% got right the first time. Those are starting cut-offs. It means "look here", not "this is wrong".
-- Switch a lesson off: under Lessons on or off, open its level and press its switch. It leaves the path, search and mixed practice, and its link says "We're fixing this lesson". Press it again to bring it back.
+- Switch a lesson off: under Lessons on or off, open its level and press its switch. It leaves the path, search and mixed practice, and its link says "We're fixing this lesson", and it can't be taught live. Press it again to bring it back.
 - Jodi's voice: the speaker at the top of those Level 1 screens turns it off or on, and that device remembers it, in the labs too. Practice, paper sheets, the board and Levels 2 to 10 have no voice yet.
 - Test accounts are left out unless **Show test data** is on.
 

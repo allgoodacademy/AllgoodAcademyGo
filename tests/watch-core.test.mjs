@@ -190,4 +190,7 @@ test('check-modules fails a row with no classFormat, and a live row with no live
     assert.match(run((m) => { m.classFormat = 'present'; }), /has `liveStops` but its classFormat is 'present'/);
     assert.match(run((m) => { m.liveStops[0].answer = 'nope'; }), /`answer` "nope" is not one of its choices/);
     assert.match(run((m) => { m.liveStops[0].skill = 'made.up'; }), /needs a `skill`/);
+    // A series keeps its stops in a generated file (AA-282), held to the same rules.
+    assert.match(run((m) => { m.liveStopsFrom = '/data/math-with-jodi-live.json'; }), /has both `liveStops` and `liveStopsFrom`/);
+    assert.match(run((m) => { delete m.liveStops; m.liveStopsFrom = '/data/nothing.json'; }), /is not a file in public\/data with its `lessons`/);
 });

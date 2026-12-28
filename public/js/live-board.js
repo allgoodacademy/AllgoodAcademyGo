@@ -14,12 +14,11 @@ import {
     doc, collection, query, where, getDoc, getDocs, getDocsFromServer, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import {
-    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, topOf, letterOf, splitTable, quoted,
+    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, isTry, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, topOf, letterOf, splitTable, quoted,
 } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// An answer's words, and its second line if the lesson gives one (docs/live-kit.md).
-const words = (o) => `${esc(o[1])}${o[3] ? `<small class="lk-sub">${esc(o[3])}</small>` : ''}`;
+const same = (s) => String(s == null ? '' : s);
 const at = (code, ...rest) => { const c = window.AuthCore; return ['artifacts', c.appId, 'classrooms', code, ...rest]; };
 const liveRef = (code) => doc(window.AuthCore.db, ...at(code, 'live', 'now'));
 const ballotsOf = (code) => collection(window.AuthCore.db, ...at(code, 'live_ballots'));
@@ -32,7 +31,7 @@ const track = (action, meta) => { try { const t = window.Telemetry && window.Tel
 // light card. `lesson.sky` adds the lesson's own intro ('film') or ending ('debrief') to the dark ones.
 // The look is in /assets/css/live-kit.css (html.lk-mc). The switch: PRODUCTION_MISSION_CONTROL.
 const root = document.documentElement, SKY = ['lobby', 'talk', 'own', 'end'], NAMES = new Map();
-const missionControl = () => { const c = window.AG_CONFIG; return !!(c && c.missionControlFor && c.missionControlFor(window.AuthCore.auth.currentUser)); };
+const missionControl = () => { const c = window.AG_CONFIG; return !!(c && c.missionControlFor && c.missionControlFor(window.AuthCore ? window.AuthCore.auth.currentUser : null)); };
 function frame(lesson, code = '') {
     const old = document.querySelector('.mc-strip'); if (old) old.remove();
     root.classList.remove('lk-sky');
@@ -46,7 +45,7 @@ function frame(lesson, code = '') {
         on: true,
         at(rec, view = rec.phase) {
             root.classList.toggle('lk-sky', SKY.includes(view) || (!isBefore(rec) && (lesson.sky || []).includes(view)));
-            el.querySelector('ol').innerHTML = trackOf(rec, view).map((s) => `<li class="${s.state}"${s.state === 'on' ? ' aria-current="step"' : ''}>${s.vote && s.state !== 'on' ? '<span class="sr">Vote </span>' : ''}${s.label}${s.state === 'did' ? '<span class="sr">, done</span>' : ''}</li>`).join('');
+            el.querySelector('ol').innerHTML = trackOf(rec, view).slice(code ? 0 : 1).map((s) => `<li class="${s.state}"${s.state === 'on' ? ' aria-current="step"' : ''}>${s.vote && s.state !== 'on' ? '<span class="sr">Vote </span>' : ''}${s.label}${s.state === 'did' ? '<span class="sr">, done</span>' : ''}</li>`).join('');
         },
         off() { el.remove(); root.classList.remove('lk-mc', 'lk-sky'); },
     };
@@ -61,28 +60,41 @@ export async function myLiveClasses(uid, lessonId) {
     await Promise.all(out.map(async (k) => {
         const s = await getDoc(liveRef(k.code)).catch(() => null);
         k.live = !!(s && s.exists() && s.data().lesson === lessonId && isLive(s.data()));
+        k.group = k.live ? s.data().group : '';
     }));
     return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Which class, and (from the dashboard, where the start screen was skipped) which level.
-export function setUpBoard(lesson, { uid, classes, group, askGroup }) {
+// Which class, and (from the dashboard, where the start screen was skipped) which level. With no class (AA-282,
+// `local`), only the level. A lesson with too many levels for one list gives `sections` instead: pick one, then its levels.
+export function setUpBoard(lesson, { uid, classes, group, askGroup, local }) {
     const { body, foot } = lesson.host;
     lesson.enter('setup');
     const mc = root.classList.contains('lk-live') ? frame(lesson) : { off() {} };   // The Dig picks a class on its own first screen
-    const pick = classes.find((c) => c.live) || classes[0];
+    const pick = classes.find((c) => c.live) || classes[0] || { code: '' };
     const radios = (name, list, on) => `<div class="lk-pick">${list.map(([v, t, note]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}${note ? `<small>${esc(note)}</small>` : ''}</span></label>`).join('')}</div>`;
-    body.innerHTML = `<span class="lk-tag">Live with your class</span><h2>Teach it live</h2>
+    const S = lesson.sections && lesson.sections(), from = S && (S.find((x) => x.groups.some((g) => g[0] === group)) || S[0]), named = (g) => (lesson.groupName ? lesson.groupName(g) : '');
+    const levels = () => (S ? `<div><label class="lk-q" for="lk-sec">${esc(lesson.sectionAsk)}</label><select id="lk-sec" class="lk-sec">${S.map((x) => `<option value="${esc(x.id)}"${x === from ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div><fieldset><legend class="lk-q">${esc(lesson.groupAsk)}</legend><div id="lk-groups" class="lk-cols"></div></fieldset>`
+        : `<fieldset><legend class="lk-q">${esc(lesson.groupAsk)}</legend>${radios('lk-group', lesson.groups, group)}</fieldset>`);
+    // One live class at a time: say which one goes when she opens another lesson.
+    const ends = S ? classes.filter((c) => c.live && (askGroup || c.group !== group)).map((c) => `<p class="lk-hint">${esc(c.name)} is live now in “${esc(named(c.group))}”. Opening a different lesson there ends that one.</p>`).join('') : '';
+    body.innerHTML = `<span class="lk-tag">${local ? 'On the board' : 'Live with your class'}</span><h2>Teach it live</h2>${!askGroup && S ? `<p class="lk-q">${esc(named(group))}</p>` : ''}
         ${classes.length > 1 ? `<fieldset><legend class="lk-q">Which class?</legend>${radios('lk-class', classes.map((c) => [c.code, c.name, c.live ? `${c.code} · live now` : c.code]), pick.code)}</fieldset>` : ''}
-        ${askGroup ? `<fieldset><legend class="lk-q">${esc(lesson.groupAsk)}</legend>${radios('lk-group', lesson.groups, group)}</fieldset>` : ''}`;
-    foot.innerHTML = '<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-open" type="button">Open the lobby</button>';
+        ${askGroup ? levels() : ''}${ends}`;
+    foot.innerHTML = `<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-open" type="button">${local ? 'Start' : 'Open the lobby'}</button>`;
     const val = (n, d) => { const r = body.querySelector(`input[name="${n}"]:checked`); return r ? r.value : d; };
+    if (askGroup && S) {
+        const sec = body.querySelector('#lk-sec'), list = () => { const x = S.find((y) => y.id === sec.value); body.querySelector('#lk-groups').innerHTML = radios('lk-group', x.groups, x.groups.some((g) => g[0] === group) ? group : x.groups[0][0]); };
+        sec.onchange = list; list();
+    }
     foot.querySelector('#lk-back').onclick = () => { mc.off(); lesson.leave(); };
-    foot.querySelector('#lk-open').onclick = () => openBoard(lesson, { uid, code: val('lk-class', pick.code), group: val('lk-group', group) });
+    foot.querySelector('#lk-open').onclick = () => openBoard(lesson, { uid, code: val('lk-class', pick.code), group: val('lk-group', group), local });
     const h = body.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true });
 }
 
-export async function openBoard(lesson, { uid, code, group }) {
+// `local` (AA-282): the same board with no class behind it, for a teacher who has none or is signed out. The record stays in
+// this page: nothing is read or written, every vote is raised hands, and there is no report.
+export async function openBoard(lesson, { uid, code, group, local = false }) {
     const { body, foot, bar } = lesson.host, mc = frame(lesson, code);
     const HANDS_KEY = `ag-live-hands-${code}`;
     let rec = null, ballots = [], hands = null, drawn = '', heard = false, stops = [], tick = 0, closed = false, busy = false, ending = false, slow = 0;
@@ -90,12 +102,19 @@ export async function openBoard(lesson, { uid, code, group }) {
     const hereNow = (r) => (counted ? hereOf(r, ballots) : Math.max(r.here || 0, hereOf(r, ballots)));
     const $ = (id) => body.querySelector(`#${id}`) || foot.querySelector(`#${id}`);
     const say = (t) => lesson.say(t);
+    // The lesson's own words, as HTML and as plain text (AA-282): a math lesson writes fractions and powers its own way.
+    const H = lesson.html || esc, P = lesson.plain || same;
+    const words = (o) => `${H(o[1])}${o[3] ? `<small class="lk-sub">${H(o[3])}</small>` : ''}`;
+    const mark = (s, k) => (s.marks || LETTERS)[k];          // choices already called A and B are marked 1 to 4
+    const asks = (s) => s.title !== s.q;                     // a stop whose title is its question says it once
+    const per = (x, r = rec) => (typeof x === 'function' ? x(r.group) : x);
 
     // ---- writing ------------------------------------------------------------------------------
     const leave = () => { mc.off(); lesson.leave(); };
     const clean = (r) => { const { startedAt, changedAt, ...rest } = r; return { ...rest, startedAt: startedAt || serverTimestamp(), changedAt: serverTimestamp() }; };
     // `keep`: the class's counts go to its report in the same write as they go up on the board.
     function write(next, { keep = false } = {}) {
+        if (local) { rec = { ...next }; hands = rec.phase === 'vote' ? {} : null; if (rec.phase !== 'end') draw(); return Promise.resolve(); }
         const b = writeBatch(window.AuthCore.db);
         b.set(liveRef(code), clean(next));
         if (keep) {
@@ -123,11 +142,11 @@ export async function openBoard(lesson, { uid, code, group }) {
     // ---- the bar: join code, their own pace, end ------------------------------------------------
     const ctl = document.createElement('div');
     ctl.className = 'lk-ctl';
-    ctl.innerHTML = `<span class="lk-net" role="status"></span><span class="lk-join">Join: <b>${esc(code)}</b></span><button class="lk-ghost" type="button" data-lk="own">Let them finish on their own</button><button class="lk-ghost" type="button" data-lk="end">End class</button>`;
+    ctl.innerHTML = `<span class="lk-net" role="status"></span>${local ? '' : `<span class="lk-join">Join: <b>${esc(code)}</b></span>`}<button class="lk-ghost" type="button" data-lk="own">${local ? 'On to practice' : 'Let them finish on their own'}</button><button class="lk-ghost" type="button" data-lk="end">End class</button>`;
     ctl.querySelector('[data-lk="own"]').onclick = own;
     ctl.querySelector('[data-lk="end"]').onclick = end;
     const net = ctl.querySelector('.lk-net');
-    const online = (ok) => { net.textContent = ok ? '' : 'Reconnecting…'; };
+    const online = (ok) => { net.textContent = ok || local ? '' : 'Reconnecting…'; };
     function trouble(t) { net.textContent = t; }
     const offline = () => online(false);
     window.addEventListener('offline', offline);
@@ -139,7 +158,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     const opts = (s) => rec.order[s.id].map((id) => s.opts.find((o) => o[0] === id));
     const answer = (s) => (s.noAnswer ? null : s.opts.find((o) => o[2])[0]);
     // What the report counts: the answer, or for a stop with none (AA-255), the words of every choice.
-    const listed = (group) => lesson.stops(group).map((s) => ({ id: s.id, title: s.title, answer: answer(s), ...(s.noAnswer ? { words: Object.fromEntries(s.opts.map((o) => [o[0], o[1]])) } : {}) }));
+    const listed = (group) => lesson.stops(group).map((s) => ({ id: s.id, title: P(s.title), answer: answer(s), ...(s.noAnswer ? { words: Object.fromEntries(s.opts.map((o) => [o[0], P(o[1])])) } : {}) }));
     const checkWord = (s) => s.checkWord || lesson.checkWord;
     // `s.tag`: a lesson whose first vote isn't its own Case 1 says which Case it is (AA-189).
     const head = (s) => `<span class="lk-tag">${s.tag ? esc(s.tag) : `${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}`}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
@@ -149,17 +168,17 @@ export async function openBoard(lesson, { uid, code, group }) {
         clearInterval(tick);
         const s = stop();
         ctl.querySelector('[data-lk="own"]').hidden = rec.phase === 'own';
-        ctl.querySelector('.lk-join').hidden = mc.on && rec.phase === 'lobby';   // the lobby shows it big
+        if (!local) ctl.querySelector('.lk-join').hidden = mc.on && rec.phase === 'lobby';   // the lobby shows it big
         mc.at(rec);
-        ({ lobby: drawLobby, film: () => (isBefore(rec) ? drawBefore(s) : lesson.film(() => openStop(0))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
+        ({ lobby: drawLobby, film: () => (isBefore(rec) ? drawBefore(s) : isTry(rec) ? drawTry(s) : lesson.film(() => openStop(0))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
         body.scrollTop = 0;
     }
     function drawLobby() {
         lesson.scene('lobby');
         body.innerHTML = `<div class="lk-lob"><span class="lk-tag">Live with your class</span><h2 class="sr">Join this class</h2><p class="lk-url">allgoodacademy.com/join</p><p class="lk-code" aria-label="Class code ${esc([...code].join(' '))}">${esc(code)}</p><p class="lk-here" id="lk-here" role="status"></p><div class="lk-seats" id="lk-seats" aria-hidden="true"></div><p class="lk-hint">Students already in your class don't need the code. They see it on their Home.</p>${lesson.lobbyText ? `<p class="lk-q">${esc(lesson.lobbyText)}</p>` : ''}${mc.on ? '<p class="lk-hint mc-teacher">Teacher: to see who has answered, open Mission Control on your phone and tap <b>Live now</b>.</p>' : ''}</div>`;
-        foot.innerHTML = `<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-go" type="button">${mc.on ? 'Launch' : 'Start the intro'}</button>`;
+        foot.innerHTML = `<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-go" type="button">${mc.on ? 'Launch' : lesson.noFilm ? 'Start' : 'Start the intro'}</button>`;
         $('lk-back').onclick = () => end({ quiet: true });
-        $('lk-go').onclick = () => { track('live_start', { itemId: rec.lesson, count: hereNow(rec) }); go(moves.film(rec)); };
+        $('lk-go').onclick = () => { track('live_start', { itemId: rec.lesson, count: hereNow(rec) }); if (lesson.noFilm) openStop(0); else go(moves.film(rec)); };
         say(`Lobby. Students join at allgoodacademy.com/join with the code ${[...code].join(' ')}.`);
         update();
     }
@@ -168,23 +187,36 @@ export async function openBoard(lesson, { uid, code, group }) {
     // Something to tap on the board first (AA-205): the teacher does it with the class, then opens the
     // vote. A view of this screen only, so a reload starts it over; students see "Eyes on the board".
     function drawBefore(s) {
+        const t = s.before.title || s.title;
         lesson.scene('before', s, rec.stop);
-        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p>${s.before.setup}</p><p class="lk-q">${esc(s.before.todo)}</p>${s.before.note ? `<p class="lk-hint">${esc(s.before.note)}</p>` : ''}`;
-        foot.innerHTML = '<button class="lk-cta" id="lk-vote" type="button" disabled>Open the vote</button>';
+        body.innerHTML = `${s.before.tag ? `<span class="lk-tag">${esc(s.before.tag)}</span>` : head(s)}<h2>${H(t)}</h2>${s.before.setup ? `<p>${s.before.setup}</p>` : ''}${s.before.todo ? `<p class="lk-q">${esc(s.before.todo)}</p>` : ''}${s.before.note ? `<p class="lk-hint">${esc(s.before.note)}</p>` : ''}`;
+        foot.innerHTML = `<button class="lk-cta" id="lk-vote" type="button" disabled>${s.try ? 'Let them try one' : 'Open the vote'}</button>`;
+        $('lk-vote').onclick = () => go(s.try ? moves.tryIt(rec) : moves.ask(rec, rec.stop, 1));
+        say(`${P(t)}. ${s.before.todo || ''}`);
+        lesson.before(s, () => { const b = $('lk-vote'); if (b && b.disabled) { b.disabled = false; if (!s.try) say('All done. Open the vote when you\'re ready.'); } });
+    }
+    // Their turn (AA-282): every student has this one on their own screen, and it is on the board too for a class with no
+    // devices. Nothing is stored and nothing is counted, so the teacher says when to move on.
+    function drawTry(s) {
+        lesson.scene('try', s, rec.stop);
+        body.innerHTML = `<span class="lk-tag">Your turn</span><h2>${local ? 'Work this one out together' : 'Try this one on your own screen'}</h2><p>${local ? 'Give everyone a minute, then have them call it out.' : 'No device? Work it out with someone near you.'}</p><p class="lk-hint">This one isn't saved or counted. Open the next vote when the class is ready.</p>`;
+        foot.innerHTML = '<button class="lk-ghost" id="lk-rewind" type="button">Back to the steps</button><button class="lk-cta" id="lk-vote" type="button">Open the vote</button>';
+        $('lk-rewind').onclick = () => go(moves.before(rec, rec.stop));
         $('lk-vote').onclick = () => go(moves.ask(rec, rec.stop, 1));
-        say(`${s.title}. ${s.before.todo}`);
-        lesson.before(s, () => { const b = $('lk-vote'); if (b && b.disabled) { b.disabled = false; say('All done. Open the vote when you\'re ready.'); } });
+        lesson.tryBoard(s);
+        say('Your turn. Try this one.');
     }
     function drawVote(s) {
         const two = rec.round === 2;
         lesson.scene('vote', s, rec.stop);
-        body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2>${esc(s.title)}</h2><p>${two ? 'You\'ve heard each other\'s reasons. Keep your answer or change it.' : s.setup}</p><p class="lk-q">${two ? 'Vote again: ' : ''}${esc(s.q)}</p>
-            <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${words(o)}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
+        body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2>${H(s.title)}</h2>${two ? `<p>${asks(s) ? '' : '<b>Vote again.</b> '}You've heard each other's reasons. Keep your answer or change it.</p>` : s.setup ? `<p>${s.setup}</p>` : ''}${asks(s) ? `<p class="lk-q">${two ? 'Vote again: ' : ''}${H(s.q)}</p>` : ''}
+            <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${mark(s, k)}</i><span>${words(o)}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
         foot.innerHTML = '<div class="lk-tally"><b id="lk-n" role="status"></b><span aria-hidden="true"><i id="lk-bar"></i></span></div><p class="lk-few" id="lk-few" hidden></p><button class="lk-ghost" id="lk-count" type="button">Count hands</button><button class="lk-cta" id="lk-show" type="button">Show answers</button>';
         $('lk-count').onclick = () => { hands = hands ? null : {}; keepHands(); drawHands(s, true); };
         $('lk-show').onclick = show;
+        $('lk-count').hidden = local;
         drawHands(s, false);
-        if (rec.phase === 'vote') say(`${two ? 'Vote again.' : 'Voting is open.'} ${s.q}`);
+        if (rec.phase === 'vote') say(`${two ? 'Vote again.' : 'Voting is open.'} ${P(s.q)}`);
         else show();   // the page was reloaded between closing the vote and counting it
     }
     const handsFor = () => `${rec.run}|${rec.stopId}|${rec.round}`;
@@ -192,7 +224,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     function readHands() { try { const h = JSON.parse(sessionStorage.getItem(HANDS_KEY)); return h && h.k === handsFor() ? h.hands : null; } catch (e) { return null; } }
     function drawHands(s, focus) {
         $('lk-count').textContent = hands ? 'Use devices' : 'Count hands';
-        $('lk-hands').innerHTML = !hands ? '' : `<fieldset class="lk-hands"><legend>No devices? Type the hands you count.</legend><div>${opts(s).map((o, k) => `<label>${LETTERS[k]}<input type="number" min="0" max="99" inputmode="numeric" data-h="${esc(o[0])}" value="${hands[o[0]] == null ? '' : hands[o[0]]}" aria-label="Hands for ${LETTERS[k]}: ${esc(o[1])}${o[3] ? ` ${esc(o[3])}` : ''}"></label>`).join('')}</div></fieldset>`;
+        $('lk-hands').innerHTML = !hands ? '' : `<fieldset class="lk-hands"><legend>${local ? 'Hands up for each one. Type how many you count.' : 'No devices? Type the hands you count.'}</legend><div>${opts(s).map((o, k) => `<label>${mark(s, k)}<input type="number" min="0" max="99" inputmode="numeric" data-h="${esc(o[0])}" value="${hands[o[0]] == null ? '' : hands[o[0]]}" aria-label="Hands for ${mark(s, k)}: ${esc(P(o[1]))}${o[3] ? ` ${esc(P(o[3]))}` : ''}"></label>`).join('')}</div></fieldset>`;
         $('lk-hands').querySelectorAll('input').forEach((i) => { i.oninput = () => { hands[i.dataset.h] = i.value; keepHands(); update(); }; });
         if (focus) { const i = $('lk-hands').querySelector('input'); (i || $('lk-count')).focus(); }
         update();
@@ -210,10 +242,10 @@ export async function openBoard(lesson, { uid, code, group }) {
             const t = hands ? n(k, 'hand', 'hands') : `${k} of ${here} answered`;
             if ($('lk-n').textContent !== t) $('lk-n').textContent = t;
             $('lk-bar').style.width = `${hands ? (k ? 100 : 0) : Math.min(100, (k / Math.max(1, here)) * 100)}%`;
-            const need = hands ? 1 : MIN_SHOW, b = $('lk-show');
+            const need = local ? 0 : hands ? 1 : MIN_SHOW, b = $('lk-show');
             const off = busy || k < need;
             b.disabled = off;
-            b.textContent = busy ? 'Counting…' : 'Show answers';
+            b.textContent = busy ? 'Counting…' : local && !k ? 'Skip the count' : 'Show answers';
             const few = $('lk-few');
             few.hidden = !!hands || busy || k >= need;
             few.textContent = here < MIN_SHOW ? 'Fewer than 5 on devices? Count hands instead.' : 'Show answers opens at 5 answers.';
@@ -227,6 +259,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     // Close the vote, then read every ballot from the server: nobody can change one in between.
     async function show() {
         if (busy) return;
+        if (local && !sum(cleanHands(rec, hands))) { go(moves.rock(rec)); return; }
         if (hands) { go(moves.show(rec, cleanHands(rec, hands), true), { keep: true }); return; }
         busy = true; update();
         try {
@@ -243,10 +276,10 @@ export async function openBoard(lesson, { uid, code, group }) {
     function drawBars(s) {
         const c = rec.counts[s.id] || {}, now = c[`r${rec.round}`] || {}, two = rec.round === 2, tot = sum(now) || 1, split = isSplit(now);
         lesson.scene('bars', s, rec.stop);
-        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p class="lk-q">${esc(s.q)}</p>
+        body.innerHTML = `${head(s)}<h2>${H(s.title)}</h2>${asks(s) ? `<p class="lk-q">${H(s.q)}</p>` : ''}
             <ol class="lk-big" aria-label="${two ? 'First vote and second vote' : 'Votes'} for each choice">${opts(s).map((o, k) => {
                 const v = now[o[0]] || 0, was = two ? (c.r1 || {})[o[0]] || 0 : null;
-                return `<li><u data-w="${(v / tot) * 100}"></u><i>${LETTERS[k]}</i><span>${words(o)}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
+                return `<li><u data-w="${(v / tot) * 100}"></u><i>${mark(s, k)}</i><span>${words(o)}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
             }).join('')}</ol>
             <p class="lk-nudge">${two ? 'First vote on the left, second vote on the right. Ask someone who changed: what convinced you?' : split ? 'The room is split. That\'s a good time to talk it over.' : s.noAnswer ? 'Most of the class picked one line. Ask one student why.' : `Most of the class agrees. Ask one student for a reason, then ${esc(checkWord(s).toLowerCase())}.`}</p>`;
         const ck = (main) => `<button class="${main ? 'lk-cta' : 'lk-ghost'}" id="lk-check" type="button">${esc(checkWord(s))}</button>`;
@@ -258,7 +291,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     }
     function drawTalk(s) {
         lesson.scene('talk', s, rec.stop);
-        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p class="lk-clock" id="lk-clock" role="timer"></p><p class="lk-talk1">Turn to someone near you.</p><p class="lk-talk2">${esc(lesson.talkAsk)}</p>`;
+        body.innerHTML = `${head(s)}<h2>${H(s.title)}</h2><p class="lk-clock" id="lk-clock" role="timer"></p><p class="lk-talk1">Turn to someone near you.</p><p class="lk-talk2">${esc(lesson.talkAsk)}</p>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-more" type="button">Add 30 seconds</button><button class="lk-cta" id="lk-again" type="button">Vote again</button>';
         $('lk-more').onclick = () => go(moves.more(rec, Date.now()));
         $('lk-again').onclick = () => go(moves.ask(rec, rec.stop, 2));
@@ -272,7 +305,7 @@ export async function openBoard(lesson, { uid, code, group }) {
         say('Talk it over. One minute.');
     }
     // Mission Control's reveal: every choice, with the answer lit and the rest stepped back.
-    const choices = (s) => `<ol class="lk-big mc-answers" aria-label="Choices">${opts(s).map((o, k) => `<li class="${o[2] ? 'yes' : 'no'}"><i>${LETTERS[k]}</i><span>${words(o)}</span>${o[2] ? `<strong>${esc(s.answerWord || lesson.answerWord)}</strong>` : ''}</li>`).join('')}</ol>`;
+    const choices = (s) => `<ol class="lk-big mc-answers" aria-label="Choices">${opts(s).map((o, k) => `<li class="${o[2] ? 'yes' : 'no'}"><i>${mark(s, k)}</i><span>${words(o)}</span>${o[2] ? `<strong>${esc(s.answerWord || lesson.answerWord)}</strong>` : ''}</li>`).join('')}</ol>`;
     // No right answer (AA-255): every choice the same, each with what they say back, in the class's own order.
     const replies = (s) => `<ol class="lk-big lk-back" aria-label="What each line gets back">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${words(o)}<small class="lk-sub"><b>${esc(s.backWord)}:</b> ${esc(s.back(o[0], rec))}</small></span></li>`).join('')}</ol>`;
     function drawReplies(s) {
@@ -295,21 +328,22 @@ export async function openBoard(lesson, { uid, code, group }) {
         const c = rec.counts[s.id] || {}, a = answer(s), last = rec.stop === rec.stops.length - 1;
         const of = (r) => `${(r || {})[a] || 0} of ${sum(r)}`;
         const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
-        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2>${mc.on ? choices(s) : `<div class="lk-ans"><b>${esc(s.answerWord || lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>`}${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
-        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
+        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${H(s.head)}</h2>${mc.on ? choices(s) : `<div class="lk-ans"><b>${esc(s.answerWord || lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>`}${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
+        const then = last ? null : lesson.stops(rec.group)[rec.stop + 1].before;
+        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : (then && then.go) || `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
         $('lk-next').onclick = () => (last ? own() : openStop(rec.stop + 1));
         lesson.scene('rock', s, rec.stop);
-        say(s.head);
+        say(P(s.head));
     }
     function own() {
         if (rec.phase === 'lobby') track('live_start', { itemId: rec.lesson, count: hereNow(rec) });
         const meta = endMeta(rec, hereNow(rec));
-        track('live_own_pace', { itemId: rec.lesson, stopsAnswered: meta.stopsAnswered, count: meta.count });
+        if (!local) track('live_own_pace', { itemId: rec.lesson, stopsAnswered: meta.stopsAnswered, count: meta.count });
         go(moves.own(rec));
     }
     function drawOwn() {
         lesson.scene('own');
-        body.innerHTML = `<span class="lk-tag">${mc.on ? 'Solo mission' : 'On their own'}</span><h2>${mc.on && lesson.ownHead ? esc(lesson.ownHead) : 'Everyone\'s at their own pace now'}</h2><p>${(mc.on && lesson.ownLine) || lesson.ownText}</p><div id="lk-pace"></div><p class="lk-hint">Counts only up here. ${mc.on ? 'Who has finished is in Mission Control on your phone, under <b>Live now</b>.' : 'Who finished is in your class report.'}${lesson.debrief ? ` ${esc(lesson.debriefHint)}` : ''}</p>`;
+        body.innerHTML = `<span class="lk-tag">${mc.on ? 'Solo mission' : 'On their own'}</span><h2>${local ? 'Now try it on your own' : mc.on && lesson.ownHead ? esc(lesson.ownHead) : 'Everyone\'s at their own pace now'}</h2><p>${(local && per(lesson.ownLocal)) || (mc.on && per(lesson.ownLine)) || per(lesson.ownText)}</p>${local ? '' : `<div id="lk-pace"></div><p class="lk-hint">Counts only up here. ${mc.on ? 'Who has finished is in Mission Control on your phone, under <b>Live now</b>.' : 'Who finished is in your class report.'}${lesson.debrief ? ` ${esc(lesson.debriefHint)}` : ''}</p>`}`;
         foot.innerHTML = `<button class="lk-ghost" id="lk-bring" type="button">Bring everyone back</button>${lesson.debrief ? '<button class="lk-ghost" id="lk-debrief" type="button">Play the debrief</button>' : ''}<button class="lk-cta" id="lk-end" type="button">End class</button>`;
         if (lesson.debrief) $('lk-debrief').onclick = drawDebrief;
         $('lk-bring').onclick = () => go(moves.back(rec));
@@ -338,25 +372,25 @@ export async function openBoard(lesson, { uid, code, group }) {
         ending = true;
         const before = rec, here = hereNow(rec);
         try { await write(moves.end(rec)); } catch (e) { ending = false; return; }
-        if (before.phase !== 'lobby') track('live_end', endMeta(before, here));
+        if (before.phase !== 'lobby' && !local) track('live_end', endMeta(before, here));
         closeUp();
-        clearBallots(true).catch((e) => console.warn('[live] ballots left for the nightly sweep', e && e.code));
+        if (!local) clearBallots(true).catch((e) => console.warn('[live] ballots left for the nightly sweep', e && e.code));
         if (quiet === true) { leave(); return; }
         finish(before);
     }
-    const finish = (r) => (mc.on ? drawComplete(r) : drawReport(r));
+    const finish = (r) => (mc.on || local ? drawComplete(r) : drawReport(r));
     // The board's last screen is for the students (AA-217): the one thing to take with them. The report
     // is the teacher's, so it is never up here; the last line says where it is.
     function drawComplete(r) {
         lesson.scene('report');
         mc.at({ ...r, phase: 'end' });
         const up = bestMove(reportRows(r.counts, listed(r.group)).rows);
-        body.innerHTML = `<div class="lk-lob mc-end"><span class="lk-tag">Mission complete</span><h2 tabindex="-1">${esc(lesson.takeaway.head)}</h2><p class="mc-line">${esc(lesson.takeaway.line)}</p>${up ? `<p class="mc-moved">On ${esc(quoted(up.title, ','))} ${up.first.hit} of you had it at first. After talking it over, ${up.second.hit} did.</p>` : ''}<p class="lk-hint mc-teacher">Teacher: your report is in Mission Control, under <b>Class</b>, then <b>Reports</b>.</p></div>`;
+        body.innerHTML = `<div class="lk-lob mc-end"><span class="lk-tag">Mission complete</span><h2 tabindex="-1">${esc(per(lesson.takeaway.head, r))}</h2><p class="mc-line">${esc(per(lesson.takeaway.line, r))}</p>${up ? `<p class="mc-moved">On ${esc(quoted(up.title, ','))} ${up.first.hit} of you had it at first. After talking it over, ${up.second.hit} did.</p>` : ''}<p class="lk-hint mc-teacher">${local ? 'Teacher: with a class of your own, students answer on their own devices and you get a report.' : 'Teacher: your report is in Mission Control, under <b>Class</b>, then <b>Reports</b>.'}</p></div>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-home" type="button">Back to the start</button><button class="lk-ghost" id="lk-anew" type="button">Teach it live again</button>';
         $('lk-home').onclick = leave;
-        $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group });
+        $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group, local });
         body.scrollTop = 0; body.querySelector('h2').focus({ preventScroll: true });
-        say(`Mission complete. ${lesson.takeaway.head} ${lesson.takeaway.line}`);
+        say(`Mission complete. ${per(lesson.takeaway.head, r)} ${per(lesson.takeaway.line, r)}`);
     }
     function drawReport(r) {
         lesson.scene('report');
@@ -366,7 +400,7 @@ export async function openBoard(lesson, { uid, code, group }) {
             <section><h3>What to do next</h3>${again ? `<p><b>Look again at: ${esc(again.title)}</b></p><p>It had the fewest matches. Open it tomorrow as a warm-up and ask for reasons first.</p>` : ''}<p>${lesson.reportAlone}</p></section></div></div>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-home" type="button">Back to the start</button><button class="lk-cta" id="lk-anew" type="button">Teach it live again</button>';
         $('lk-home').onclick = leave;
-        $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group });
+        $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group, local });
         body.scrollTop = 0; body.querySelector('h2').focus({ preventScroll: true });
         say('Class ended. Your class counts are on the board.');
     }
@@ -380,6 +414,11 @@ export async function openBoard(lesson, { uid, code, group }) {
     // ---- start, or come back ------------------------------------------------------------------------
     lesson.enter('board');
     body.innerHTML = '<p class="lk-hint" role="status">Opening your class…</p>'; foot.innerHTML = '';
+    if (local) {
+        bar.appendChild(ctl); lesson.resume({ group });
+        rec = newRecord({ run: '', lesson: lesson.id, teacherUid: '', group, stops: lesson.stops(group).map((s) => s.id), order: lesson.order(group) });
+        openStop(0); return;
+    }
     let snap;
     try { snap = await getDoc(liveRef(code)); } catch (e) {
         console.warn('[live] could not open', e && e.code);
@@ -391,7 +430,8 @@ export async function openBoard(lesson, { uid, code, group }) {
     const was = snap.exists() ? snap.data() : null;
     lesson.remember(code);
     bar.appendChild(ctl);
-    if (was && isLive(was) && was.lesson === lesson.id) { rec = was; lesson.resume(was); } else {
+    // With `sections` she named the lesson she wants, so a class still live in another one starts this one instead.
+    if (was && isLive(was) && was.lesson === lesson.id && !(lesson.sections && group && was.group !== group)) { rec = was; lesson.resume(was); } else {
         lesson.resume({ group });
         rec = newRecord({ run: newRun(), lesson: lesson.id, teacherUid: uid, group, stops: lesson.stops(group).map((s) => s.id), order: lesson.order(group) });
         try { await write(rec); } catch (e) {

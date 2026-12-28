@@ -11,12 +11,9 @@
 // wherever the class is. A vote is one letter in the student's own ballot document; it never
 // becomes a score, a first try or a finish.
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-import { LETTERS, isLive, isBefore, choiceOf, doneStops } from '/js/live-core.js';
+import { LETTERS, isLive, isBefore, isTry, choiceOf, doneStops } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-// An answer's words, and its second line if the lesson gives one (docs/live-kit.md).
-const words = (o) => `${esc(o[1])}${o[3] ? `<small class="lk-sub">${esc(o[3])}</small>` : ''}`;
 
 export function takeSeat(lesson, { code }) {
     const el = document.createElement('div');
@@ -24,6 +21,10 @@ export function takeSeat(lesson, { code }) {
     el.innerHTML = `<header><b>${esc(lesson.name)}</b><span>Live with your class</span><a class="lk-leave" href="/">Leave class</a></header><main id="lk-scr" tabindex="-1"></main><p class="sr" id="lk-say" role="status" aria-live="polite"></p>`;
     document.body.appendChild(el);
     const scr = el.querySelector('#lk-scr');
+    // The lesson's own words, as HTML and as plain text, and its own marks for choices already called A and B (AA-282).
+    const H = lesson.html || esc, P = lesson.plain || ((s) => String(s == null ? '' : s));
+    const words = (o) => `${H(o[1])}${o[3] ? `<small class="lk-sub">${H(o[3])}</small>` : ''}`;
+    const mark = (s, l) => (s && s.marks ? s.marks[LETTERS.indexOf(l)] : l);
     let rec = null, uid = null, off = false, solo = false, over = false, lobbied = false, key = '', slow = 0, pace = '', sentPace = '', stop = () => {};
     // This student's letters, by "stop|round": what they tapped, and what the class has on record.
     const mine = {}, kept = {};
@@ -35,6 +36,8 @@ export function takeSeat(lesson, { code }) {
     function put(html, words) {
         const had = scr.contains(document.activeElement) || document.activeElement === document.body;
         scr.innerHTML = html; scr.scrollTop = 0;
+        // Taller than a short screen, with nothing in it to tab to: the arrow keys still scroll it.
+        scr.tabIndex = scr.scrollHeight > scr.clientHeight + 1 && !scr.querySelector('button, input, a') ? 0 : -1;
         if (had) scr.focus({ preventScroll: true });
         say(words);
     }
@@ -50,10 +53,14 @@ export function takeSeat(lesson, { code }) {
         if (off) return put(mid('Reconnecting…', 'Your answers are safe. You\'ll come back to wherever the class is.'), 'Reconnecting.');
         if (!rec) return put(mid('Finding your class…', ''), '');
         const p1 = mine[at(1)], pick = lastPick();
-        const picked = (l) => `You picked <b>${l}</b>.`;
+        const picked = (l) => `You picked <b>${mark(s, l)}</b>.`;
+        scr.classList.toggle('lk-pair', !!(s && s.pic && (rec.phase === 'vote' || rec.phase === 'rock')));
         switch (rec.phase) {
         case 'lobby': put(mid('You\'re in.', 'Eyes on the board. It starts soon.'), 'You\'re in. Eyes on the board. It starts soon.'); return lobby();
-        case 'film': return put(mid('Eyes on the board', isBefore(rec) ? 'The next question comes right after this.' : 'Your first question comes right after this.'), 'Eyes on the board.');
+        case 'film':
+            // Their turn (AA-282): the lesson draws it, and nothing they do in it is sent or kept.
+            if (isTry(rec) && lesson.tryIt) { put('<h1>Your turn</h1><div class="lk-try"></div><p class="lk-note">This one isn\'t saved or counted.</p>', 'Your turn. Try this one on your screen.'); return lesson.tryIt(s, scr.querySelector('.lk-try')); }
+            return put(mid('Eyes on the board', isBefore(rec) ? 'The next question comes right after this.' : 'Your first question comes right after this.'), 'Eyes on the board.');
         case 'vote': return drawVote(s, p1, fresh);
         case 'count':
         case 'bars': {
@@ -70,7 +77,7 @@ export function takeSeat(lesson, { code }) {
                 return put(`<h1 class="sr">${esc(s.title)}</h1><div class="lk-you"><small>You picked</small>${words(o)}</div><div class="lk-you"><small>${esc(s.head)}</small>${esc(back)}</div><p class="lk-note">Eyes on the board for the rest.</p>`, `${s.head}: ${back}`);
             }
             const right = s.opts.find((o) => o[2]), id = pick && choiceOf(rec, rec.stopId, pick), hit = id === right[0], w = id && s.opts.find((o) => o[0] === id);
-            return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(s.answerWord || lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : s.answerWord || lesson.answerWord}: ${right[1]}${right[3] ? ` ${right[3]}` : ''}`);
+            return put(`<h1 class="sr">${H(s.title)}</h1>${s.pic ? `<div class="lk-side">${s.picAfter || s.pic}</div><div class="lk-side">` : ''}${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(s.answerWord || lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit, id)}<p class="lk-note">Eyes on the board for the rest.</p>${s.pic ? '</div>' : ''}`, `${hit ? lesson.agreeWord : s.answerWord || lesson.answerWord}: ${P(right[1])}${right[3] ? ` ${P(right[3])}` : ''}`);
         }
         default: return undefined;
         }
@@ -89,7 +96,7 @@ export function takeSeat(lesson, { code }) {
     function drawVote(s, p1, fresh) {
         const order = rec.order[rec.stopId], two = rec.round === 2;
         if (fresh) {
-            put(`${two ? `<p class="lk-note"><b>Vote again.</b> ${p1 ? `Your first pick was ${p1}. ` : ''}Keep it or change it.</p>` : ''}<h1>${esc(s.q)}</h1><div class="lk-opts" role="group" aria-label="Answers">${order.map((id, i) => `<button type="button" data-l="${LETTERS[i]}"><i>${LETTERS[i]}</i><span>${words(s.opts.find((o) => o[0] === id) || [])}</span></button>`).join('')}</div><p class="lk-note" id="lk-st" role="status"></p>`, two ? 'Vote again.' : `Your turn. ${s.q}`);
+            put(`${s.pic ? '<div class="lk-side">' : ''}${two ? `<p class="lk-note"><b>Vote again.</b> ${p1 ? `Your first pick was ${mark(s, p1)}. ` : ''}Keep it or change it.</p>` : ''}<h1>${H(s.q)}</h1>${s.pic ? `${s.pic}</div><div class="lk-side">` : ''}<div class="lk-opts" role="group" aria-label="Answers">${order.map((id, i) => `<button type="button" data-l="${LETTERS[i]}"><i>${mark(s, LETTERS[i])}</i><span>${words(s.opts.find((o) => o[0] === id) || [])}</span></button>`).join('')}</div><p class="lk-note" id="lk-st" role="status"></p>${s.pic ? '</div>' : ''}`, two ? 'Vote again.' : `Your turn. ${P(s.q)}`);
             scr.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => vote(b.dataset.l); });
         }
         const l = mine[at(rec.round)];
@@ -117,7 +124,7 @@ export function takeSeat(lesson, { code }) {
     // A to D on a keyboard, as in the lesson itself.
     function keys(e) {
         if (solo || off || !rec || rec.phase !== 'vote' || e.metaKey || e.ctrlKey || e.altKey) return;
-        const i = LETTERS.indexOf(String(e.key).toUpperCase());
+        const s = lesson.stops(rec.group).find((x) => x.id === rec.stopId), i = String((s && s.marks) || LETTERS).indexOf(String(e.key).toUpperCase());
         const b = i >= 0 && e.key.length === 1 && scr.querySelectorAll('[data-l]')[i];
         if (b) { b.focus(); b.click(); }
     }
@@ -147,7 +154,7 @@ export function takeSeat(lesson, { code }) {
         if (b) b.onclick = () => { over = false; lesson.solo(rec ? { group: rec.group, done: doneStops(rec) } : null); el.remove(); };
     }
     const keepBtn = (t) => `<button class="lk-cta" type="button" data-keep>${t}</button>`;
-    const wrapUp = () => finish(mid('That\'s a wrap.', lesson.noPlace ? `${esc(lesson.name)} is here if you want to play it on your own.` : `${rec && rec.done ? 'Your place is saved. ' : ''}${esc(lesson.name)} is ${rec && rec.done ? 'on your Home' : 'here'} if you want to finish it.`, links(keepBtn('Keep going'))), 'That\'s a wrap. Class is over.');
+    const wrapUp = () => finish(mid('That\'s a wrap.', lesson.noPlace ? lesson.wrapLine || `${esc(lesson.name)} is here if you want to play it on your own.` : `${rec && rec.done ? 'Your place is saved. ' : ''}${esc(lesson.name)} is ${rec && rec.done ? 'on your Home' : 'here'} if you want to finish it.`, links(keepBtn('Keep going'))), 'That\'s a wrap. Class is over.');
     const notLive = () => finish(mid('Your class isn\'t live right now', 'When your teacher starts, a card shows up on your Home.', links(keepBtn(`Open ${esc(lesson.name)} on my own`))), 'Your class isn\'t live right now.');
     const notIn = () => finish(mid('Join the class first', 'Ask your teacher for the class code.', `<p class="lk-links"><a class="lk-cta" href="/join/?c=${encodeURIComponent(code)}">Join the class</a></p>`), 'Join the class first.');
 

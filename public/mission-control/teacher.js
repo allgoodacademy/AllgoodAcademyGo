@@ -804,10 +804,27 @@ function assignmentFor(uid) {
     return assignmentForStudent(state.classroom || {}, state.extrasByUid[uid] || null, MODULE_DATA);
 }
 
+// What a live class voted on, by lesson: the registry's own `liveStops`, or for a series (Math with Jodi, AA-282) its generated
+// file, read once, the first time a class of hers needs it: { stops, lessons: Map(id → { name, topic, ask, watch }) }.
+const liveSeries = new Map();
+async function readLiveSeries(lesson) {
+    if (liveSeries.has(lesson)) return;
+    // Not state.registryById: her private view can open on a live class before that is filled in, and would never ask again.
+    const from = ((await loadRegistry().catch(() => [])).find((m) => m.id === lesson) || {}).liveStopsFrom;
+    if (!from) return;
+    try {
+        const { lessons } = await (await fetch(from)).json();
+        liveSeries.set(lesson, { stops: lessons.flatMap((l) => l.stops), lessons: new Map(lessons.map((l) => [l.id, l])) });
+    } catch (e) { console.warn('[Mission Control] live lesson names unavailable', e); }
+}
+const liveStopsOf = (lesson) => ((state.registryById && state.registryById.get(lesson)) || {}).liveStops || (liveSeries.get(lesson) || {}).stops || [];
+const liveLessonOf = (lesson, group) => ((liveSeries.get(lesson) || {}).lessons || new Map()).get(group) || null;
 async function readLiveClasses() {
     try {
         const lSnap = await getDocs(query(collection(db, 'artifacts', appId, 'classrooms', state.code, 'live_results'), orderBy('createdAt', 'desc'), limit(20)));
-        state.liveClasses = lSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const got = lSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        await Promise.all([...new Set(got.map((l) => l.lesson))].map(readLiveSeries));
+        state.liveClasses = got;
     } catch (e) {
         console.warn('[Mission Control] live classes unavailable', e && e.code);
     }
@@ -1438,7 +1455,7 @@ async function followLive() {
     try {
         liveLoading = liveLoading || import('./live-view.js').then((m) => m.mountLive($('pane-live'), {
             cap: (list) => capRoster(list, { limit: FREE_STUDENT_LIMIT, pro: state.plan.pro }),
-            stopsOf: (lesson) => ((state.registryById && state.registryById.get(lesson)) || {}).liveStops || [],
+            stopsOf: liveStopsOf, lessonOf: liveLessonOf, ready: readLiveSeries,
             onList() { showLiveChip(); window.dispatchEvent(new CustomEvent('ag:live')); },
             async openReport(code, lesson) {
                 if (state.code !== code) await switchClass(code);
@@ -2150,13 +2167,14 @@ const simStepName = (it, n) => {
 // TAUGHT LIVE (AA-188, TL1): each case's first and second vote, and one case to look at again, as the
 // board showed them when class ended. The newest live class, then the earlier ones folded away.
 function liveClassHtml(it) {
-    const stops = (state.registryById.get(it.id) || {}).liveStops;
-    const list = stops ? (state.liveClasses || []).filter((l) => l.lesson === it.id).map((l) => ({ l, ...reportRows(l.counts, stops) })).filter((x) => x.rows.length) : [];
+    const stops = liveStopsOf(it.id);
+    const list = stops.length ? (state.liveClasses || []).filter((l) => l.lesson === it.id).map((l) => ({ l, ...reportRows(l.counts, stops) })).filter((x) => x.rows.length) : [];
     if (!list.length) return '';
     const day = (l) => new Date(toMillis(l.createdAt)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-    const table = ({ rows, again }) => (rows.some((r) => r.lines) ? rows.map((r) => splitTable(r, 'lk-votes')).join('') : `<table class="lk-votes"><thead><tr><th scope="col">Case</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}</td><td>${r.second ? `${r.second.hit} of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>${again ? `<p class="sub lk-again"><b>Look again at “${esc(again.title)}”</b> It had the fewest matches.</p>` : ''}`);
+    const table = ({ rows, again }) => (rows.some((r) => r.lines) ? rows.map((r) => splitTable(r, 'lk-votes')).join('') : `<table class="lk-votes"><thead><tr><th scope="col">${liveSeries.has(it.id) ? 'Question' : 'Case'}</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}</td><td>${r.second ? `${r.second.hit} of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>${again ? `<p class="sub lk-again"><b>Look again at “${esc(again.title)}”</b> It had the fewest matches.</p>` : ''}`);
     const [now, ...old] = list;
-    return `<div class="box" data-live-class><h3>Taught live · ${esc(day(now.l))}</h3><p class="sub">${liveSub(now.rows)}</p>${table(now)}${old.length ? `<details><summary>Earlier live classes (${old.length})</summary>${old.map((x) => `<p class="sub lk-again"><b>${esc(day(x.l))}</b></p>${table(x)}`).join('')}</details>` : ''}</div>`;
+    const which = (l) => { const x = liveLessonOf(it.id, l.group); return x ? x.name : ''; };
+    return `<div class="box" data-live-class><h3>Taught live · ${which(now.l) ? `${esc(which(now.l))} · ` : ''}${esc(day(now.l))}</h3><p class="sub">${liveSub(now.rows)}</p>${table(now)}${old.length ? `<details><summary>Earlier live classes (${old.length})</summary>${old.map((x) => `<p class="sub lk-again"><b>${which(x.l) ? `${esc(which(x.l))} · ` : ''}${esc(day(x.l))}</b></p>${table(x)}`).join('')}</details>` : ''}</div>`;
 }
 // The words over a live class: a vote with no right answer (AA-255) is a split, never a share who were right.
 const liveSub = (rows) => (rows.some((r) => r.lines) ? 'How many picked each line. No line is right or wrong, no names, and nothing is graded.' : 'Votes that matched the answer, counted for the whole class. No names, and nothing is graded.');
