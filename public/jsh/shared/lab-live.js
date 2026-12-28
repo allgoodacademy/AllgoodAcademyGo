@@ -23,6 +23,7 @@
 //   debrief(counts)    the lab's ending, as HTML
 //   tryBoard(stop, scene)   optional: the stop's "their turn" step, drawn on the picture side (AA-282)
 //   local              optional: a teacher with no class (or nobody signed in) still gets the board, with raised hands
+//   lang               optional: the board's and the seat's language, when the page around them is in another (AA-268)
 //   lazy               optional: read the teacher's classes when a class is started, not when the page opens
 //   opened(r)          optional: the board is up for the lesson r.group
 //   voice              the lab's Voice. A `.jodi[data-auto="1"]` row plays by itself on the board, in order
@@ -56,6 +57,7 @@
         if (B) return;
         var el = document.createElement('div');
         el.className = 'll-board'; el.id = 'll-board'; el.hidden = true;
+        if (cfg.lang) el.lang = cfg.lang;
         el.innerHTML = '<header class="ll-bar"><b class="ll-name">' + esc(cfg.name) + '</b>'
             + '<button type="button" class="ll-voice" id="ll-voice" aria-pressed="false" hidden>Jodi reads out loud: <span></span></button><div class="ll-ctl" id="ll-ctl"></div></header>'
             + '<main class="ll-main"><section class="ll-scene" id="ll-scene" tabindex="0" aria-label="The story"></section>'
@@ -206,7 +208,7 @@
         try {
             await core();
             var m = await import('/js/live-seat.js');
-            seat = m.takeSeat(lesson, { code: SEAT_AT });
+            seat = m.takeSeat(lesson, { code: SEAT_AT, lang: cfg.lang });
         } catch (e) { console.warn('[lab-live] live kit not loaded', e); root.classList.remove('lk-seated'); mode = 'solo'; cfg.begin(); }
     }
 

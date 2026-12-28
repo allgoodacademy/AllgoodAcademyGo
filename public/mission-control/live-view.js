@@ -13,12 +13,13 @@
 // page has seen since it was opened; a reload starts again, and the note under the table says so.
 //
 //   const view = mountLive(host, hooks);   hooks: { cap(list), stopsOf(lesson), onList(list), openReport(code, lesson),
+//       sayOf(lesson)   what a teacher could say at each vote, never on the board (AA-268),
 //       ready(lesson), lessonOf(lesson, group) }   for a series (AA-282): its words are read first, and which lesson this is
 //                                                with the teacher's own notes, which are never on the board
 //   view.classes([{ code, name }]);        her classes, again whenever they change
 //   view.open();                           the view is on screen
 import { collection, doc, getDoc, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-import { LIVE_LESSONS, isLive, isTry, reportRows, splitTable, quoted, newWho, whoSees, whoRows, toMs } from '/js/live-core.js';
+import { LIVE_LESSONS, isLive, isBefore, isTry, isTogether, reportRows, splitTable, quoted, newWho, whoSees, whoRows, toMs } from '/js/live-core.js';
 import { watchLive } from '/js/live-watch.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,7 +80,7 @@ export function mountLive(host, hooks) {
         if (rec.phase === 'lobby') return { line: `${here.length} of ${rows.length} here`, box: away.length && here.length ? `<b>Not here yet, ${away.length}:</b> ${some(away)}` : here.length ? 'Everyone is here.' : 'Names fill in as students join.' };
         if (rec.phase === 'own') return { line: `${here.length - wait.length} of ${here.length} finished`, box: wait.length ? `<b>Still working, ${wait.length}:</b> ${some(wait)}` : 'Everyone here has finished.' };
         if (rec.phase === 'vote') return { line: `${here.length - wait.length} of ${here.length} answered`, box: wait.length ? `<b>Waiting on ${wait.length}:</b> ${some(wait)}` : here.length ? 'Everyone here has answered.' : 'No one is on a device yet.' };
-        return { line: '', box: isTry(rec) ? 'Everyone is trying one on their own screen. It isn\'t saved, so there is nothing to see here. The next vote opens from the board.' : rec.phase === 'film' ? 'Eyes on the board. The next vote opens from there.' : 'The vote is closed.' };
+        return { line: '', box: isTry(rec) ? 'Everyone is trying one on their own screen. It isn\'t saved, so there is nothing to see here. The next vote opens from the board.' : isTogether(rec) ? 'The class is off the screen, talking with a partner. Nothing is sent, so there is nothing to see here.' : rec.phase === 'film' ? 'Eyes on the board. The next vote opens from there.' : 'The vote is closed.' };
     }
     function notes(rows) {
         const past = rec.stops.map((id, i) => ({ id, n: i + 1 })).filter((s) => s.n <= (rec.done || 0));
@@ -115,11 +116,13 @@ export function mountLive(host, hooks) {
         const over = rec.phase === 'end' || !isLive(rec), rows = whoRows(who, rec, members), s = over ? null : status(rows);
         const part = hooks.lessonOf && hooks.lessonOf(rec.lesson, rec.group);
         const title = hooks.stopsOf(rec.lesson).find((x) => x.id === rec.stopId), inVote = ['vote', 'count', 'bars', 'talk', 'rock'].includes(rec.phase);
-        const now = over ? 'Class is over' : rec.phase === 'lobby' ? 'Students are joining' : rec.phase === 'own' ? 'On their own' : inVote ? `Vote ${rec.stop + 1} of ${rec.stops.length}${title ? `: ${title.title}` : ''}${rec.round === 2 ? ', second vote' : ''}` : 'On the board';
+        const said1 = over || !hooks.sayOf ? '' : hooks.sayOf(rec.lesson, isTogether(rec) ? 'together' : rec.phase === 'own' ? 'own' : inVote || isBefore(rec) ? rec.stopId : '');
+        const now = over ? 'Class is over' : rec.phase === 'lobby' ? 'Students are joining' : rec.phase === 'own' ? 'On their own' : inVote ? `Vote ${rec.stop + 1} of ${rec.stops.length}${title ? `: ${title.title}` : ''}${rec.round === 2 ? ', second vote' : ''}` : isTogether(rec) ? 'With a partner' : 'On the board';
         host.innerHTML = `<div class="box lv lv-now">${only}${pick}<h3>${over ? 'Your report' : 'Who has answered'}</h3>
             <p class="lv-where">${esc(classOf(code))}${classOf(code) ? ' · ' : ''}${esc((LIVE_LESSONS[rec.lesson] || {}).name || '')}${part ? ` · ${esc(part.name)}` : ''}</p>
             <p class="lv-line"><b>${esc(now)}</b>${s && s.line ? `<span>${s.line}</span>` : ''}</p>
             ${part && !over ? `<div class="lv-notes"><h4>Your notes</h4><p><b>Ask:</b> ${esc(part.ask)}</p><p><b>Watch for:</b> ${esc(part.watch)}</p></div>` : ''}
+            ${said1 ? `<div class="lv-notes"><h4>You could say</h4><p>“${esc(said1)}”</p></div>` : ''}
             ${over ? report() : `<p class="lv-wait">${s.box}</p>`}
             ${over ? '<h4>Who answered</h4>' : ''}${members.length ? table([...rows.filter((r) => r.here), ...rows.filter((r) => !r.here)], rec.phase === 'own' || over) : '<p class="lv-none">No students have joined this class yet.</p>'}${notes(rows)}
             <p class="sr" role="status"></p></div>`;

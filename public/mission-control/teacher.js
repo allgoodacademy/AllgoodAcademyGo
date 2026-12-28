@@ -818,6 +818,8 @@ async function readLiveSeries(lesson) {
     } catch (e) { console.warn('[Mission Control] live lesson names unavailable', e); }
 }
 const liveStopsOf = (lesson) => ((state.registryById && state.registryById.get(lesson)) || {}).liveStops || (liveSeries.get(lesson) || {}).stops || [];
+// What a teacher could say out loud (AA-268): a stop's own `say`, or `liveSay` for the parts after the votes. Optional.
+const liveSayOf = (lesson, at) => { const r = (state.registryById && state.registryById.get(lesson)) || {}; return ((r.liveStops || []).find((s) => s.id === at) || {}).say || (r.liveSay || {})[at] || ''; };
 const liveLessonOf = (lesson, group) => ((liveSeries.get(lesson) || {}).lessons || new Map()).get(group) || null;
 async function readLiveClasses() {
     try {
@@ -1455,7 +1457,7 @@ async function followLive() {
     try {
         liveLoading = liveLoading || import('./live-view.js').then((m) => m.mountLive($('pane-live'), {
             cap: (list) => capRoster(list, { limit: FREE_STUDENT_LIMIT, pro: state.plan.pro }),
-            stopsOf: liveStopsOf, lessonOf: liveLessonOf, ready: readLiveSeries,
+            stopsOf: liveStopsOf, sayOf: liveSayOf, lessonOf: liveLessonOf, ready: readLiveSeries,
             onList() { showLiveChip(); window.dispatchEvent(new CustomEvent('ag:live')); },
             async openReport(code, lesson) {
                 if (state.code !== code) await switchClass(code);
@@ -3523,7 +3525,7 @@ function presentUrl(id) {
     const it = itemOf(id);
     if (!it || !it.url) return '';
     if (it.kind === 'video') return `${it.url}?clase=1`;
-    if (it.course) return '';   // a course is done on one's own
+    if (it.course) return '';   // a course has no Present mode; its Teach it live is its own button (AA-268)
     if (it.kind === 'story') return state.code ? `${it.url}?mode=presentar&class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&checks=preview' : ''}` : '';
     if (it.type === 'sim') {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};

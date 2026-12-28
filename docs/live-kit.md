@@ -113,6 +113,22 @@ Nothing here grows with the size of the database: every read is one document in 
 - **`local: true`** (in the `cfg` for `lab-live.js`): a teacher with no class, or nobody signed in, gets the same board with raised hands. Nothing is read or written, and there is no report.
 - **In the registry**, `liveStopsFrom` names a generated file, `{ lessons: [{ id, name, topic, ask, watch, stops }] }`, instead of listing `liveStops` in the row. `check-modules` holds each lesson to the same rules. The report and Live now name the lesson from it.
 
+### One week of a course (Español, Level 1, AA-268)
+
+`public/espanol/nivel-1/js/live.js` runs Week 1 on the same `lab-live.js`. Its switch in `PRODUCTION_TEACH_LIVE` starts off (`LIVE_PENDING` in `check-modules.js` says so until it goes on). What is its own:
+
+- **By week.** `WEEKS` holds one entry a week: its votes, what they stand for, and the piece each student does alone. Only `w1` is built, so `groups` is empty and there is nothing to pick. Weeks 2 to 4 go in as `w2` to `w4`, and `groups` then lists them.
+- **The film is the course's own.** Each stop's `before` step plays the week's video or story up to the question (`CURSO.video(id, { from, to })`, `CURSO.lines`), with **Skip to the vote**. The video's own questions are left out. After the answer the scene plays on. The board's traveler is always José, whose lines are recorded.
+- **The lobby** is the course's own traveler page. A student who has a traveler skips it.
+- **Off the screen together** (`lesson.together: { go, tag, title, say, seat: [head, line], body }`, optional): after the last vote the board shows something the class does with no screens, and students see `seat`. The record says phase `film`, last stop, **round 4** (`moves.together`), so no ballot is accepted and it needed no new rule. Nothing is sent, saved, typed or recorded. `aloneButton` names the button that goes on from there.
+- **What the teacher could say** (`say` on a `liveStop`, `liveSay.together` on the row): shown only in her private Live now view, never on the board.
+- **Hearing a choice.** The question can be heard at any time (**Hear it again**); a Spanish choice only once the answer is up.
+- **A vote is a place** (`state.live`): on the path the video or story says "done with your class", and still opens. It is never a finished stop, a first try, a passport line or the stamp. A student whose class stopped early gets the video or story it didn't finish, then the first practice day.
+
+`cfg.lang` and `takeaway.lang` (both optional) say which language the board, the seat and the last line are in.
+
+The two-page teacher guide is `scripts/guides/espanol-level-1-week-1.html`, printed by `node scripts/guides/build.mjs`. A test holds it to every Spanish line the board plays.
+
 ### A Digital Decisions lab
 
 A lab is a page that scrolls, so `/jsh/shared/lab-live.js` builds the board and calls the kit. The page loads `live-kit.css`, `lab-live.css`, `site-config.js`, `present-mode.js` and `lab-live.js`, then calls `LabLive.init(cfg)`; the header of `lab-live.js` lists what `cfg` holds, and `startLive()` in Privacy & Security is the example. A lab with no voice recordings has no start card, so it gives the button a place at the top of the page: an empty `<div data-teach-spot>`. Four things the page itself must do:
