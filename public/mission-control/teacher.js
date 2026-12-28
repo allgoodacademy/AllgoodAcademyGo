@@ -3523,7 +3523,7 @@ function presentUrl(id) {
     const it = itemOf(id);
     if (!it || !it.url) return '';
     if (it.kind === 'video') return `${it.url}?clase=1`;
-    if (it.course) return '';   // a course is done on one's own
+    if (it.course) return '';   // a course has no Present mode; its Teach it live is its own button (AA-268)
     if (it.kind === 'story') return state.code ? `${it.url}?mode=presentar&class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&checks=preview' : ''}` : '';
     if (it.type === 'sim') {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};

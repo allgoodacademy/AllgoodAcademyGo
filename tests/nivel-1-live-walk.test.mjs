@@ -6,7 +6,8 @@
 //   1. A whole class on devices: a traveler alone in the lobby, the film, a split vote, the talk, the second vote, the scene
 //      playing on, all four votes, the partner step, then the first practice day alone. No vote reaches a student's own work.
 //   2. A class with no devices, by raised hands, on a small board, start to end.
-//   3. A class that ends early: each student gets what the class didn't reach, on their own.
+//   3. Thirty students at once: every count right, two drop and come back, nobody's name or pick anywhere it shouldn't be.
+//   4. A class that ends early: each student gets what the class didn't reach, on their own.
 // Skips (does not fail) without Playwright or the emulator. LIVE_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -137,4 +138,33 @@ test('the class ends early: each student does the rest on their own, and a reloa
     assert.equal(await k.page.locator('.lk-seat').count(), 0);
     for (const x of [T, k]) assert.deepEqual(x.errors, []);
     await T.ctx.close(); await k.ctx.close();
+});
+
+test('thirty students at once: every count right, two drop and come back, no name or pick where it should not be', { skip, timeout: 420000 }, async () => {
+    const CODE = `N1D${RUN}`, N = 30, T = await teacher('N1_load', [CODE], BOARD, ASSIGNED), t = T.page, kids = [];
+    for (let i = 0; i < N; i += 6) kids.push(...await Promise.all(Array.from({ length: 6 }, () => member(CODE, SEAT, { light: true }))));
+    await t.goto(`${base}${URL_}#teach`); await t.waitForSelector('#lk-go'); await fast(T);
+    for (let i = 0; i < N; i += 10) await Promise.all(kids.slice(i, i + 10).map((k) => k.page.goto(`${base}${URL_}#live=${CODE}`)));
+    await boardSays(t, '#lk-here', '30 students aboard', 60000); await look(t, 'thirty the lobby');
+    const V = await privateView(T); await V.says('.lv-line', '30 of 30 here');
+    await t.click('#lk-go'); await t.click('.n1-skip'); await t.click('#lk-vote'); await t.waitForSelector('#lk-show');
+    const landed = (letters, round) => until(async () => { const b = new Map((await ballots(CODE)).map((x) => [x.id, x.data()])); return kids.every((k, i) => { const x = b.get(k.uid); return x && x.round === round && x.pick === letters[i]; }); }, `every vote ${round} is in`);
+    const want = (r, letters) => { const o = r.order.cassandra, out = Object.fromEntries(o.map((c) => [c, 0])); letters.forEach((l) => { out[o['ABC'.indexOf(l)]] += 1; }); return out; };
+    const p1 = kids.map((k, i) => 'ABC'[i % 3]);
+    await Promise.all(kids.map(async (k, i) => { await k.page.waitForSelector('.lk-opts'); if (i % 4 === 0) await tap(k, 'ABC'[(i + 1) % 3]); await tap(k, p1[i]); }));
+    await boardSays(t, '#lk-n', '30 of 30 answered', 60000); await landed(p1, 1); await V.secret(t); await nameless(t, 'thirty votes');
+    for (const i of [4, 11]) { await kids[i].ctx.setOffline(true); await seatSays(kids[i], /Reconnecting/); }
+    await t.click('#lk-show'); await t.waitForSelector('#lk-talk'); let r = await counted(CODE, 'cassandra', 'r1'); assert.deepEqual(r.counts.cassandra.r1, want(r, p1), 'the counts are the taps, dropped students included'); await look(t, 'thirty split');
+    await t.click('#lk-talk'); for (const i of [4, 11]) { await kids[i].ctx.setOffline(false); await seatSays(kids[i], /Talk it over/); }
+    await t.click('#lk-again'); const p2 = kids.map((k, i) => (i % 6 ? 'A' : 'B'));
+    await Promise.all(kids.map(async (k, i) => { await seatSays(k, /Vote again/); await tap(k, p2[i]); }));
+    await boardSays(t, '#lk-n', '30 of 30 answered', 60000); await landed(p2, 2); await t.click('#lk-show'); await t.waitForSelector('#lk-check');
+    r = await counted(CODE, 'cassandra', 'r2'); assert.deepEqual(r.counts.cassandra.r2, want(r, p2)); assert.deepEqual(r.counts.cassandra.r1, want(r, p1), 'the first vote is kept beside it');
+    const kept = (await D(`classrooms/${CODE}/live_results/${r.run}`).get()).data(); assert.deepEqual([kept.counts, kept.here], [r.counts, 30]);
+    assert.doesNotMatch(JSON.stringify(kept), new RegExp(kids.map((k) => k.uid).join('|')), 'no student id in what is kept');
+    await t.click('#lk-check'); await t.waitForSelector('#lk-next');
+    await t.click('button[data-lk="own"]'); await boardSays(t, '#lk-pace', 'Catching up on the story30', 60000); await look(t, 'thirty on their own');   // nobody picked a traveler, and the class did one vote
+    await t.click('#lk-end'); await boardEnd(t); await until(async () => (await ballots(CODE)).length === 0, 'every ballot is deleted');
+    for (const x of [T, ...kids]) assert.deepEqual(x.errors, []);
+    await Promise.all([T, ...kids].map((x) => x.ctx.close()));
 });

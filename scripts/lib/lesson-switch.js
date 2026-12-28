@@ -95,7 +95,8 @@ function turn(root, id, on, { today, reason = '' } = {}) {
     const course = !!m && m.type === 'story' && !!m.course;
     if (!m || !m.url || (m.type !== 'sim' && !course)) throw new Error(`"${id}" is not a simulation, a level game or an Español course with a page`);
     let html = rd(page(root, m));
-    if (m.classFormat === 'live') throw new Error(`"${id}" has a live switch too (PRODUCTION_TEACH_LIVE): follow its own page in docs/`);
+    // A course's Teach it live is one part of it (a week): the lesson opens and hides without touching that switch.
+    if (m.classFormat === 'live' && !course) throw new Error(`"${id}" has a live switch too (PRODUCTION_TEACH_LIVE): follow its own page in docs/`);
     const [a, b] = rowOf(src, id);
     let row = src.slice(a, b).replace(/\n {6}"hidden(Since|Reason)?": [^\n]*/g, '');
     if (!on) row = row.replace(/\n {6}"status": /, `\n      "hidden": true,\n      "hiddenSince": ${JSON.stringify(today)},\n      "hiddenReason": ${JSON.stringify(reason)},\n      "status": `);

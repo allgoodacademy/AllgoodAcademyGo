@@ -2373,7 +2373,7 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:74fe14d076f4"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:64ef0f888a9b"},
       "course": {
         "level": 1,
         "unit": 1,
