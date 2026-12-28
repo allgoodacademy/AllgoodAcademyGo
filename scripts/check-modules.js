@@ -834,7 +834,7 @@ for (const m of REGISTRY.filter((x) => x.topics)) {
 // names it; turning it off fails here until the page, the sitemap and the for-teachers page say it is out.
 // LIVE_PENDING: out for students already, with its Teach it live waiting for the live check (docs/live-kit.md, The switch). Take a
 // lesson out of here in the change that turns its switch on; this fails until you do.
-const LIVE_PENDING = ['math-with-jodi'];
+const LIVE_PENDING = [];
 for (const m of REGISTRY.filter((x) => (x.type === 'sim' || (x.type === 'story' && x.course)) && !x.retired)) {
   const off = m.hidden === true, noindex = /<meta name="robots" content="noindex/.test(read(`public${m.url}index.html`)), listed = read('public/sitemap.xml').includes(`${m.url}<`), linked = ['index.html', 'hub-data.js', 'standards/index.html'].some((f) => new RegExp(`["'/]${m.id}["'/]`).test(read(`public/for-teachers/${f}`)));
   if (off && (!noindex || listed || linked)) fail(`registry '${m.id}': hidden, so its page must be noindex and in neither sitemap.xml nor /for-teachers/`);
