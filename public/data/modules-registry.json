@@ -2373,7 +2373,7 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:30d674ae5939"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:74fe14d076f4"},
       "course": {
         "level": 1,
         "unit": 1,
@@ -2403,7 +2403,14 @@
       "gates": 0,
       "stepLabel": "sections reached",
       "type": "story",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStops": [
+        { "id": "cassandra", "title": "Cassandra asks his name", "choices": ["llamo", "dias", "gusto"], "answer": "llamo", "skill": "es.greet.names", "say": "She's asking him something. What do you think it is?" },
+        { "id": "victoria", "title": "The neighbor holds out her hand", "choices": ["nice", "bye", "night"], "answer": "nice", "skill": "es.greet.names", "say": "Look at her hand. What do people say when they do that?" },
+        { "id": "daniela", "title": "Meeting the teacher", "choices": ["gusto", "llamo", "llamas"], "answer": "gusto", "skill": "es.greet.names", "say": "Listen first. Then we'll answer her together." },
+        { "id": "ana", "title": "A new friend", "choices": ["llamo", "gusto", "dias"], "answer": "llamo", "skill": "es.greet.names", "say": "You've heard a question like this one. What does it mean?" }
+      ],
+      "liveSay": { "together": "Say it after the voice. Now find someone you haven't talked to today." },
       "icon": "travel",
       "thumb": "/assets/thumbs/espanol-n1-u1-v1.svg",
       "pack": "espanol",

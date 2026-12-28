@@ -11,13 +11,14 @@
 // wherever the class is. A vote is one letter in the student's own ballot document; it never
 // becomes a score, a first try or a finish.
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-import { LETTERS, isLive, isBefore, isTry, choiceOf, doneStops } from '/js/live-core.js';
+import { LETTERS, isLive, isBefore, isTry, isTogether, choiceOf, doneStops } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function takeSeat(lesson, { code }) {
+export function takeSeat(lesson, { code, lang }) {
     const el = document.createElement('div');
     el.className = 'lk-seat';
+    if (lang) el.lang = lang;
     el.innerHTML = `<header><b>${esc(lesson.name)}</b><span>Live with your class</span><a class="lk-leave" href="/">Leave class</a></header><main id="lk-scr" tabindex="-1"></main><p class="sr" id="lk-say" role="status" aria-live="polite"></p>`;
     document.body.appendChild(el);
     const scr = el.querySelector('#lk-scr');
@@ -60,6 +61,7 @@ export function takeSeat(lesson, { code }) {
         case 'film':
             // Their turn (AA-282): the lesson draws it, and nothing they do in it is sent or kept.
             if (isTry(rec) && lesson.tryIt) { put('<h1>Your turn</h1><div class="lk-try"></div><p class="lk-note">This one isn\'t saved or counted.</p>', 'Your turn. Try this one on your screen.'); return lesson.tryIt(s, scr.querySelector('.lk-try')); }
+            if (isTogether(rec) && lesson.together) return put(mid(esc(lesson.together.seat[0]), esc(lesson.together.seat[1])), lesson.together.seat.join(' '));
             return put(mid('Eyes on the board', isBefore(rec) ? 'The next question comes right after this.' : 'Your first question comes right after this.'), 'Eyes on the board.');
         case 'vote': return drawVote(s, p1, fresh);
         case 'count':

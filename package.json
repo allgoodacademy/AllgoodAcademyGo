@@ -82,6 +82,7 @@
     "test:el-viaje-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/el-viaje-walk.test.mjs\"",
     "test:el-mundial-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/el-mundial-walk.test.mjs\"",
     "test:nivel-1-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/nivel-1-walk.test.mjs\"",
+    "test:nivel-1-live-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/nivel-1-live-walk.test.mjs\"",
     "test:privacy-live": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/privacy-live-walk.test.mjs\"",
     "test:rwr-live": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rwr-live-walk.test.mjs\"",
     "test:tell-it-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/tell-it-walk.test.mjs\"",

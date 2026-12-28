@@ -14,7 +14,7 @@ import {
     doc, collection, query, where, getDoc, getDocs, getDocsFromServer, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import {
-    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, isTry, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, topOf, letterOf, splitTable, quoted,
+    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, isTry, isTogether, hereOf, answeredOf, paceOf, reportRows, endMeta, trackOf, bestMove, topOf, letterOf, splitTable, quoted,
 } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,7 +44,7 @@ function frame(lesson, code = '') {
     return {
         on: true,
         at(rec, view = rec.phase) {
-            root.classList.toggle('lk-sky', SKY.includes(view) || (!isBefore(rec) && (lesson.sky || []).includes(view)));
+            root.classList.toggle('lk-sky', SKY.includes(view) || (!isBefore(rec) && !isTogether(rec) && (lesson.sky || []).includes(view)));
             el.querySelector('ol').innerHTML = trackOf(rec, view).slice(code ? 0 : 1).map((s) => `<li class="${s.state}"${s.state === 'on' ? ' aria-current="step"' : ''}>${s.vote && s.state !== 'on' ? '<span class="sr">Vote </span>' : ''}${s.label}${s.state === 'did' ? '<span class="sr">, done</span>' : ''}</li>`).join('');
         },
         off() { el.remove(); root.classList.remove('lk-mc', 'lk-sky'); },
@@ -170,7 +170,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
         ctl.querySelector('[data-lk="own"]').hidden = rec.phase === 'own';
         if (!local) ctl.querySelector('.lk-join').hidden = mc.on && rec.phase === 'lobby';   // the lobby shows it big
         mc.at(rec);
-        ({ lobby: drawLobby, film: () => (isBefore(rec) ? drawBefore(s) : isTry(rec) ? drawTry(s) : lesson.film(() => openStop(0))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
+        ({ lobby: drawLobby, film: () => (isBefore(rec) ? drawBefore(s) : isTry(rec) ? drawTry(s) : isTogether(rec) && lesson.together ? drawTogether() : lesson.film(() => openStop(0))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
         body.scrollTop = 0;
     }
     function drawLobby() {
@@ -205,6 +205,18 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
         $('lk-vote').onclick = () => go(moves.ask(rec, rec.stop, 1));
         lesson.tryBoard(s);
         say('Your turn. Try this one.');
+    }
+    // Off the screen, after the last vote (AA-268): the class does something with each other. The lesson gives the words and
+    // the picture side; students see one line. Nothing is stored and nothing is counted, so the teacher says when to move on.
+    const afterLast = () => (lesson.together ? go(moves.together(rec)) : own());
+    const lastWord = () => esc(lesson.together ? lesson.together.go : lesson.aloneButton);
+    function drawTogether() {
+        const t = lesson.together;
+        lesson.scene('together');
+        body.innerHTML = `<span class="lk-tag">${esc(t.tag)}</span><h2>${esc(t.title)}</h2>${t.body}`;
+        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${esc(lesson.aloneButton)}</button>`;
+        $('lk-next').onclick = own;
+        say(`${t.title} ${t.say}`);
     }
     function drawVote(s) {
         const two = rec.round === 2;
@@ -313,11 +325,11 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
         body.innerHTML = `${head(s)}<h2 class="lk-rhead" tabindex="-1">${esc(s.head)}</h2>${replies(s)}${s.body}${top.length > 1 ? '<p class="lk-nudge">It\'s a tie. Pick one to keep going with.</p>' : ''}`;
         // The lesson can play on from the class's top choice, on this screen only (the record stays at this stop).
         foot.innerHTML = top.length ? top.map((id) => `<button class="lk-cta" type="button" data-play="${esc(id)}">${esc(lesson.playWord)} ${esc(letterOf(rec, s.id, id))}</button>`).join('')
-            : `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
-        const next = () => (last ? own() : openStop(rec.stop + 1));
+            : `<button class="lk-cta" id="lk-next" type="button">${last ? lastWord() : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
+        const next = () => (last ? afterLast() : openStop(rec.stop + 1));
         if ($('lk-next')) $('lk-next').onclick = next;
         foot.querySelectorAll('[data-play]').forEach((b) => {
-            b.onclick = () => lesson.playOn({ stop: s, choice: b.dataset.play, rec, body, foot, letters: LETTERS, say, doneWord: esc(last ? lesson.aloneButton : `Next ${lesson.stopWord.toLowerCase()}`),
+            b.onclick = () => lesson.playOn({ stop: s, choice: b.dataset.play, rec, body, foot, letters: LETTERS, say, doneWord: last ? lastWord() : esc(`Next ${lesson.stopWord.toLowerCase()}`),
                 done: (on) => { if (on) next(); else { drawReplies(s); body.querySelector('h2').focus({ preventScroll: true }); } } });
         });
         lesson.scene('rock', s, rec.stop);
@@ -330,8 +342,8 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
         const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
         body.innerHTML = `${head(s)}<h2 class="lk-rhead">${H(s.head)}</h2>${mc.on ? choices(s) : `<div class="lk-ans"><b>${esc(s.answerWord || lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>`}${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
         const then = last ? null : lesson.stops(rec.group)[rec.stop + 1].before;
-        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : (then && then.go) || `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
-        $('lk-next').onclick = () => (last ? own() : openStop(rec.stop + 1));
+        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? lastWord() : (then && then.go) || `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
+        $('lk-next').onclick = () => (last ? afterLast() : openStop(rec.stop + 1));
         lesson.scene('rock', s, rec.stop);
         say(P(s.head));
     }
@@ -385,7 +397,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
         lesson.scene('report');
         mc.at({ ...r, phase: 'end' });
         const up = bestMove(reportRows(r.counts, listed(r.group)).rows);
-        body.innerHTML = `<div class="lk-lob mc-end"><span class="lk-tag">Mission complete</span><h2 tabindex="-1">${esc(per(lesson.takeaway.head, r))}</h2><p class="mc-line">${esc(per(lesson.takeaway.line, r))}</p>${up ? `<p class="mc-moved">On ${esc(quoted(up.title, ','))} ${up.first.hit} of you had it at first. After talking it over, ${up.second.hit} did.</p>` : ''}<p class="lk-hint mc-teacher">${local ? 'Teacher: with a class of your own, students answer on their own devices and you get a report.' : 'Teacher: your report is in Mission Control, under <b>Class</b>, then <b>Reports</b>.'}</p></div>`;
+        body.innerHTML = `<div class="lk-lob mc-end"><span class="lk-tag">Mission complete</span><h2 tabindex="-1"${lesson.takeaway.lang ? ` lang="${esc(lesson.takeaway.lang)}"` : ''}>${esc(per(lesson.takeaway.head, r))}</h2><p class="mc-line">${esc(per(lesson.takeaway.line, r))}</p>${up ? `<p class="mc-moved">On ${esc(quoted(up.title, ','))} ${up.first.hit} of you had it at first. After talking it over, ${up.second.hit} did.</p>` : ''}<p class="lk-hint mc-teacher">${local ? 'Teacher: with a class of your own, students answer on their own devices and you get a report.' : 'Teacher: your report is in Mission Control, under <b>Class</b>, then <b>Reports</b>.'}</p></div>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-home" type="button">Back to the start</button><button class="lk-ghost" id="lk-anew" type="button">Teach it live again</button>';
         $('lk-home').onclick = leave;
         $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group, local });

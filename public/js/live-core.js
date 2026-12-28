@@ -16,7 +16,8 @@
 //   stops [ids], order { stop: [choice ids, A first] }, stop (index), stopId, phase, round,
 //   done (how many stops the class has checked), counts { stop: { r1: { choice: n }, r2, hands: [rounds] } },
 //   (round 0 of phase 'film': the stop's activity on the board, before its vote opens; AA-205. Round 3, TRY:
-//   every student tries something on their own screen, before that same vote; AA-282),
+//   every student tries something on their own screen, before that same vote; AA-282. Round 4, TOGETHER: after the last
+//   vote, something the class does with each other, off the screen; AA-268),
 //   until (when the talk ends, on the teacher's clock), startedAt, changedAt
 // Ids and numbers only: never a name, and never a word a page would show as it is.
 //
@@ -30,6 +31,7 @@ export const AGREE = 0.7;                    // one answer with 70% of the votes
 export const TALK_SECONDS = 60;
 export const LETTERS = 'ABCDEF';
 export const TRY = 3;
+export const TOGETHER = 4;
 export const PHASES = ['lobby', 'film', 'vote', 'count', 'bars', 'talk', 'rock', 'own', 'end'];
 
 // Every lesson that can be taught live, by registry id. The page's address comes from here, never
@@ -47,6 +49,7 @@ export const LIVE_LESSONS = {
     'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },
     'el-mundial': { name: 'El Mundial', url: '/espanol/el-mundial/' },
     'el-viaje': { name: 'El Viaje', url: '/espanol/el-viaje/' },
+    'espanol-n1-u1': { name: 'Español, Level 1 · Unidad 1: ¡Hola!', url: '/espanol/nivel-1/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;
@@ -85,6 +88,8 @@ export const moves = {
     before: (r, stop) => { const counts = { ...r.counts }; delete counts[r.stops[stop]]; return at(r, stop, 'film', 0, { counts }); },
     // Their turn (AA-282): no vote is open, so nothing a student does here can reach the class's record.
     tryIt: (r) => at(r, r.stop, 'film', TRY),
+    // Off the screen, after the last vote (AA-268, `lesson.together`): no vote is open here either.
+    together: (r) => at(r, r.stop, 'film', TOGETHER),
     // A new stop, or the same one again after talking. Voting again on a stop drops that round's old count.
     ask: (r, stop, round) => {
         const counts = { ...r.counts }, id = r.stops[stop], c = { ...(counts[id] || {}) };
@@ -120,6 +125,7 @@ export const letterOf = (rec, stopId, choice) => LETTERS[((rec.order || {})[stop
 export const choiceOf = (rec, stopId, letter) => ((rec.order || {})[stopId] || [])[LETTERS.indexOf(letter)] || null;
 export const isBefore = (rec) => rec.phase === 'film' && rec.round === 0;
 export const isTry = (rec) => rec.phase === 'film' && rec.round === TRY;
+export const isTogether = (rec) => rec.phase === 'film' && rec.round === TOGETHER;
 const mine = (rec, b) => !!b && b.run === rec.run;
 const voted = (rec, b) => mine(rec, b) && b.stop === rec.stopId && b.round === rec.round && !!choiceOf(rec, rec.stopId, b.pick);
 export const hereOf = (rec, ballots) => ballots.filter((b) => mine(rec, b)).length;
@@ -183,7 +189,7 @@ export const quoted = (title, mark) => `“${title}${/[.?!]$/.test(title) ? '' :
 // ending plays (the record still says 'own'). A vote the class skipped is never shown as done.
 export function trackOf(rec, view = '') {
     const p = rec.phase, n = rec.stops.length;
-    const now = p === 'end' || view === 'debrief' ? n + 2 : p === 'own' ? n + 1 : p === 'lobby' || (p === 'film' && !isBefore(rec) && !isTry(rec)) ? 0 : rec.stop + 1;
+    const now = p === 'end' || view === 'debrief' ? n + 2 : p === 'own' ? n + 1 : p === 'lobby' || (p === 'film' && !isBefore(rec) && !isTry(rec) && !isTogether(rec)) ? 0 : rec.stop + 1;
     return ['Join', ...rec.stops.map((s, i) => String(i + 1)), 'Solo', 'Debrief'].map((label, i) => {
         const vote = i > 0 && i <= n;
         return { label: vote && i === now ? `Vote ${label}` : label, vote, state: i === now ? 'on' : i > now ? '' : vote && i > (rec.done || 0) ? '' : 'did' };
@@ -211,7 +217,7 @@ export function whoSees(who, rec, ballots) {    // ballots: [{ uid, run, stop, r
 // members: [{ uid, name }]. One row each: here, votes ('yes' | 'missed' | 'hands' | '' not known, or not yet), alone.
 export function whoRows(who, rec, members) {
     const solo = rec.phase === 'own' || (rec.phase === 'end' && who.ownSeen);
-    const isPast = (i) => i < rec.stop || (i === rec.stop && ['bars', 'talk', 'rock', 'own', 'end'].includes(rec.phase));
+    const isPast = (i) => i < rec.stop || (i === rec.stop && (isTogether(rec) || ['bars', 'talk', 'rock', 'own', 'end'].includes(rec.phase)));
     return members.map((m) => {
         const mineV = who.votes[m.uid] || {}, p = who.pace[m.uid] || '', here = who.here.has(m.uid);
         return {
