@@ -110,7 +110,7 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     const per = (x, r = rec) => (typeof x === 'function' ? x(r.group) : x);
 
     // ---- writing ------------------------------------------------------------------------------
-    const leave = () => { sized.disconnect(); redrawn.disconnect(); plain(); mc.off(); lesson.leave(); };
+    const leave = () => { sized.disconnect(); redrawn.disconnect(); document.fonts.removeEventListener('loadingdone', fit); body.removeEventListener('load', fit, true); plain(); mc.off(); lesson.leave(); };
     const clean = (r) => { const { startedAt, changedAt, ...rest } = r; return { ...rest, startedAt: startedAt || serverTimestamp(), changedAt: serverTimestamp() }; };
     // `keep`: the class's counts go to its report in the same write as they go up on the board.
     function write(next, { keep = false } = {}) {
@@ -186,6 +186,8 @@ export async function openBoard(lesson, { uid, code, group, local = false }) {
     }
     const sized = new ResizeObserver(() => requestAnimationFrame(() => { if (!closed) fit(); })), redrawn = new MutationObserver(fit);
     sized.observe(body); redrawn.observe(body, { childList: true, subtree: true });
+    // On slow Wi-Fi a font or a picture arrives after the words, and they wrap again in the same panel.
+    document.fonts.addEventListener('loadingdone', fit); body.addEventListener('load', fit, true);
 
     function draw() {
         clearInterval(tick);
