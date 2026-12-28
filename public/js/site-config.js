@@ -43,7 +43,7 @@
     var SECOND_TRIES = true;
     var SKILL_VIEWS = ['chart', 'growth', 'cards'];
     var PRODUCTION_ESPANOL_CHECKS = true;
-    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true, 'talking-through-conflict': true, 'la-habana': true, 'la-selva': true, 'el-mundial': true, 'el-viaje': true, 'math-with-jodi': true, 'espanol-n1-u1': false };
+    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true, 'talking-through-conflict': true, 'la-habana': true, 'la-selva': true, 'el-mundial': true, 'el-viaje': true, 'math-with-jodi': true, 'espanol-n1-u1': true };
 
     var PRODUCTION_MISSION_CONTROL = true;
 

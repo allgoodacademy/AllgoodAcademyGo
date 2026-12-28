@@ -25,6 +25,7 @@ export const ROWS = [
     { item: 'water-cycle', img: art('water-cycle-v1'), name: 'Where Rain Comes From', topic: 'Water cycle and rain shadow', g: 'sci', what: 'Lesson plan', guide: 'water-cycle' },
     { item: 'reasons-for-the-seasons', img: art('reasons-for-the-seasons-v1'), name: 'Reasons for the Seasons', topic: "Earth's tilt", g: 'sci', what: 'Lesson plan', guide: 'seasons' },
     { item: 'wolves-and-deer', img: art('wolves-and-deer-v1'), name: 'Wolves & Deer', topic: 'Predator and prey', g: 'sci', what: 'Lesson plan', guide: 'wolves-and-deer' },
+    { item: 'espanol-n1-u1', img: art('espanol-n1-u1-v1'), name: 'Español, Level 1 · Unidad 1: ¡Hola!', topic: 'Greetings and names: Week 1, taught live', g: 'es', what: 'Teaching guide', guide: 'espanol-n1-u1' },
     { item: 'el-viaje', img: art('el-viaje-v1'), name: 'El Viaje', topic: 'In the middle of it, or finished: two past tenses', g: 'es', what: 'Teaching guide', guide: 'el-viaje', more: [{ guide: 'la-maleta-unplugged' }] },
     { item: 'el-mundial', img: art('el-mundial-v1'), name: 'El Mundial', topic: 'Verbs that change meaning in the past', g: 'es', what: 'Teaching guide', guide: 'el-mundial' },
     { item: 'la-selva', img: art('la-selva-v1'), name: 'La selva', topic: 'One and more than one', g: 'es', what: 'Teaching guide', guide: 'la-selva' },

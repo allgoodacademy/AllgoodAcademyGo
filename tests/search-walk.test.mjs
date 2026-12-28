@@ -264,7 +264,8 @@ test('SR1: a student searches (1366 px): "/", suggestions, results, keyboard, no
         assert.match(p.heading, /No match/);
         assert.equal(p.opts.filter((o) => o.example).length, 3, 'three example searches');
         assert.equal(p.opts.some((o) => /Tell us/.test(o.text)), false, 'no "Tell us" for a student');
-        await page.waitForTimeout(1200);   // the no-results event is sent once typing stops
+        // Sent once typing stops. Wait for the event itself: a late redraw (badges, a class) starts its clock again.
+        await page.waitForFunction(() => window.__sr1.some(([n]) => n === 'search_no_results'), null, { timeout: 10000 });
         await page.click('#sc-srch-list [data-example="save my progress"]');
         await page.waitForFunction(() => document.getElementById('sc-srch-q').value === 'save my progress', null, { timeout: 5000 });
         p = await panel(page);
