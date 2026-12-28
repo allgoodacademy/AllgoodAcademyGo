@@ -39,7 +39,23 @@ a{color:inherit}
 .hero h1 span{color:var(--orange)}
 .hero p{color:#cfcfcf;font-size:17px;max-width:480px;margin:0 0 22px}
 .cta{display:inline-block;background:var(--orange);color:#fff;text-decoration:none;border-radius:999px;padding:13px 20px;font-size:15px;box-shadow:0 8px 22px rgba(207,70,22,.35)}
-.cta.ghost{background:transparent;border:1px solid var(--bronze2);color:var(--bronze2);box-shadow:none;margin-left:8px}
+.cta.ghost{background:transparent;border:1px solid var(--bronze2);color:var(--bronze2);box-shadow:none}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+/* The course (AA-268): one full-width card, art left and words right, stacked on a phone. */
+#cursos{padding-top:10px;scroll-margin-top:48px}
+.curso{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:#163E8C;color:#fff;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.curso .art{position:relative;min-height:340px}
+.curso .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.curso .tx{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:34px 38px 30px}
+.curso p{margin:0}
+.curso .k{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#F4B52E}
+.curso h3{font-size:clamp(32px,4vw,46px)}
+.curso .l{font-size:18px;max-width:34em}
+.units{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:6px}
+.units i{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;background:#0F2F6E;color:#A9BDE6;font:700 19px var(--font-display)}
+.units i.on{background:#F4B52E;color:var(--color-ink)}
+.cta.sol{background:#F4B52E;color:var(--color-ink);border-radius:12px;font-weight:700;box-shadow:none}
+.cta.line{background:transparent;border:2px solid #8FAEE6;border-radius:12px;padding:11px 20px;font-weight:700;box-shadow:none}
 .map{margin:0;border-radius:18px;overflow:hidden;background:#0f1c24;box-shadow:0 30px 60px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
 .map>svg{display:block;width:100%;height:auto}
 .pin{cursor:pointer;outline:none}
@@ -112,10 +128,10 @@ a.post:hover{transform:translateY(-3px) rotate(-.4deg)}
 .stops small{font:400 10px var(--font-ui);letter-spacing:.1em;margin-top:4px}
 .sugg{font-weight:700;color:var(--bronze2)}.sugg:hover{color:#F2CFA4}
 footer{text-align:center;color:var(--color-ink-soft);font-size:12px;padding:30px 16px 50px}
-@media (max-width:860px){.hero{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.map figcaption,.maptip{padding-left:14px;padding-right:14px}.teach{grid-template-columns:1fr 1fr}.note{grid-template-columns:1fr}.photo{width:140px}}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.curso{grid-template-columns:minmax(0,1fr)}.curso .art{min-height:0;aspect-ratio:16/9}.curso .tx{padding:24px 20px}.cards{grid-template-columns:1fr}.map figcaption,.maptip{padding-left:14px;padding-right:14px}.teach{grid-template-columns:1fr 1fr}.note{grid-template-columns:1fr}.photo{width:140px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media (max-width:600px){.map .lbl{display:none}}
-@media (max-width:420px){.stops li{width:72px;height:72px;font-size:13px}}
+@media (max-width:420px){.units{grid-template-columns:repeat(5,minmax(0,1fr))}.units i{aspect-ratio:auto;min-height:44px}.stops li{width:72px;height:72px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -231,8 +247,10 @@ html{scroll-padding-top:90px}
     <div>
       <div class="kick">Allgood Academy · Español</div>
       <h1>Viaja en <span>español.</span></h1>
-      <p>Mini interactive stories inspired by real travel. Get lost, order dinner, survive an interview, all in Spanish. In every story, the Spanish you choose changes what happens next.</p>
-      <a class="cta" href="#historias">Elige tu historia ↓</a><a class="cta ghost" href="#maestros">For teachers</a>
+      <!-- BEGIN CURSO TOP (written by scripts/lib/lesson-switch.js: do not edit by hand) -->
+      <p lang="en">Start with a full course, or jump into a story from a real trip.</p>
+      <div class="ctas"><a class="cta" href="#cursos">Empieza el curso ↓</a><a class="cta ghost" href="#historias">Elige tu historia</a><a class="cta ghost" href="#maestros" lang="en">For teachers</a></div>
+      <!-- END CURSO TOP -->
     </div>
     <figure class="map" id="map">
       <svg viewBox="0 100 1200 690" role="group" aria-labelledby="map-name">
@@ -280,6 +298,25 @@ html{scroll-padding-top:90px}
   </div>
 </header>
 
+<!-- BEGIN CURSOS (written by scripts/lib/lesson-switch.js: do not edit by hand) -->
+<section class="band" id="cursos">
+  <div class="wrap">
+    <div class="sh"><div><h2>Cursos</h2><p lang="en">New to Spanish? Start here.</p></div></div>
+    <article class="curso" aria-labelledby="curso-t">
+      <div class="art"><img src="/assets/espanol/cards/espanol-n1-u1.svg" alt="" width="400" height="250"></div>
+      <div class="tx">
+        <p class="k">Curso · Heredia, Costa Rica</p>
+        <h3 id="curso-t">Español, Level 1</h3>
+        <p class="l" lang="en">Your first Spanish course. One trip, ten stops. Meet people, hear real Spanish, and answer back.</p>
+        <div class="units" role="img" lang="en" aria-label="Unit 1 of 10 is open"><i class="on">1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i></div>
+        <p lang="en">Unit 1, <span lang="es">¡Hola!</span>, is open now. An hour a week, for four weeks.</p>
+        <div class="ctas"><a class="cta sol" href="/espanol/nivel-1/">Empezar →<span class="sr">: Español, Level 1</span></a><a class="cta line" href="/for-teachers/standards/#espanol-n1-u1" lang="en">For teachers<span class="sr">: what Español, Level 1 covers</span></a></div>
+      </div>
+    </article>
+  </div>
+</section>
+<!-- END CURSOS -->
+
 <section class="band" style="padding-top:10px">
   <div class="wrap note">
     <figure class="photo">
@@ -292,20 +329,6 @@ html{scroll-padding-top:90px}
       <p>I've used those experiences to create these mini stories. Each one is short and set in a real place, and the choices you make in Spanish change how it plays out.</p>
       <p>¡Buen viaje!</p>
       <div class="sig">— William Allgood, founder of Allgood Academy</div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="curso-espanol-n1-u1">
-  <div class="wrap">
-    <div class="sh"><div><h2>El curso</h2><p lang="en">Start here if Spanish is new to you. An hour a week, for four weeks.</p></div></div>
-    <div class="cards">
-      <a class="post" href="/espanol/nivel-1/" data-level="Novato">
-        <div class="pic"><img src="/assets/espanol/cards/espanol-n1-u1.svg" alt="" width="400" height="250"><div class="stampc" aria-hidden="true">SJO<small>UNIDAD 1</small></div></div>
-        <div class="body"><span class="meta">Curso · Heredia, Costa Rica</span><div class="trow"><h3>Español, Level 1 · Unidad 1: ¡Hola!</h3><span class="lv nov" title="ACTFL Novice Low">Novato<span class="sr"> (ACTFL Novice Low)</span></span></div><p lang="en">Your first Spanish course. Meet people, hear real Spanish, and answer back. Start with hello.</p>
-          <div class="chips"><span class="chip">Saludos y nombres</span></div>
-          <span class="foot"><span class="min" lang="en">1 hour a week, 4 weeks</span><span class="go">Empezar →</span></span></div>
-      </a>
     </div>
   </div>
 </section>

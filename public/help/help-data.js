@@ -273,16 +273,16 @@ export const ARTICLES = [
     {
         id: 'espanol-n1-u1', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Use Español, Level 1',
-        dynamic: ['Español, Level 1 · Unidad 1: ¡Hola!', 'Para imprimir'],
+        dynamic: ['Para imprimir'],
         steps: [
-            'Open **Español** and find **Español, Level 1 · Unidad 1: ¡Hola!** It\'s a first Spanish course: four weeks, about an hour a week (our estimate). You don\'t have to speak Spanish. Students hear every line.',
+            'Open **Español**. **Español, Level 1** is first, under **Cursos**. Press **See the course** for the skills, the four weeks and the standards. It\'s a first Spanish course: four weeks, about an hour a week (our estimate). You don\'t have to speak Spanish. Students hear every line.',
             'Press **Assign…**. Students follow the path down the page, one week at a time.',
-            'Print the week\'s worksheets: on the path, under **Para imprimir**, open the week\'s workbook. Speaking and writing happen off the screen, with you or a partner.',
+            'Print the week\'s worksheets: in **See the course**, or on the path, under **Para imprimir**, open the week\'s workbook. Speaking and writing happen off the screen, with you or a partner.',
             'Practice is four short days a week, about 5 minutes each. Students can do one new day per calendar day. One finished day opens the next week.',
             'To see results, open **Class**, then **Reports**, then **Español**. You see the stops each student finished, their practice days, and what they got right on the first try in the checkpoint at the end.',
         ],
         tip: 'only the checkpoint shows what a student can do. Practice and stories never count against anyone.',
-        words: 'spanish español course curso level 1 beginner unit unidad hola worksheets workbook print practice checkpoint weeks homeschool',
+        words: 'spanish español course curso level 1 beginner unit unidad hola worksheets workbook print practice checkpoint weeks homeschool cursos standards actfl',
     },
     {
         id: 'talking-through-conflict', who: 'teacher', group: 'Your class', read: '30-second read',
