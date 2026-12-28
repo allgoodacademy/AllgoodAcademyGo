@@ -20,7 +20,7 @@ export const ROWS = [
     { item: 'take-the-bait', img: art('take-the-bait-v1'), name: 'Take the Bait', topic: 'Spotting scams', g: 'life', what: 'Sub plan: Real or Bait? Unplugged', guide: 'real-or-bait-unplugged', more: [{ guide: 'escape-the-scam-unplugged' }] },
     { item: 'rwr-challenge', pack: 'real-world-ready', img: art('rwr-challenge-v1'), name: 'Real World Ready', topic: 'Money, conflict, reading people', g: 'life', what: 'Facilitator guide', guide: 'real-world-ready', more: [key('/for-teachers/real-world-ready-teacher-sheet/'), { label: 'Paper version, no devices needed', href: '/for-teachers/real-world-ready-paper/' }, { guide: 'is-jordan-mad-unplugged' }] },
     { item: 'rtt-challenge', pack: 'room-to-think', img: art('rtt-challenge-v1'), name: 'Room to Think', topic: 'Sources, questions, planning ahead', g: 'life', what: 'Challenge answer key', sheet: '/for-teachers/room-to-think-teacher-sheet/' },
-    { item: 'snowball', img: art('snowball-v1'), name: 'The Snowball', topic: 'Compound interest', g: 'life', what: 'Lesson plan', guide: 'snowball' },
+    { item: 'snowball', img: art('snowball-v2'), name: 'The Snowball', topic: 'Compound growth and debt', g: 'life', what: 'Lesson plan', guide: 'snowball' },
     { item: 'the-dig', img: art('the-dig-v1'), name: 'The Dig', topic: 'Fossils and rock layers', g: 'sci', what: 'Lesson plan', guide: 'the-dig' },
     { item: 'water-cycle', img: art('water-cycle-v1'), name: 'Where Rain Comes From', topic: 'Water cycle and rain shadow', g: 'sci', what: 'Lesson plan', guide: 'water-cycle' },
     { item: 'reasons-for-the-seasons', img: art('reasons-for-the-seasons-v1'), name: 'Reasons for the Seasons', topic: "Earth's tilt", g: 'sci', what: 'Lesson plan', guide: 'seasons' },

@@ -425,7 +425,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | Sim | World | Palette | Signature prop |
 |---|---|---|---|
 | **Water Cycle** | A mountain valley in cross-section, day | Teal-wash sky to cream, cream-border terrain, teal vapor, orange sun | The rain shadow over the mountain |
-| **The Snowball** | Savings as a snowball rolling down a hill, day | Canvas and white, teal growth, orange action | The snowball that grows as it rolls (compound growth) |
+| **The Snowball** | A snow-covered field seen from straight above, day | Cool snow white, green grass in the trail, dark teal signs, orange action; page-local in `lesson.css` | The trail a rolling snowball clears: the wider it is, the more money |
 | **Reasons for the Seasons** | A night desk with a copper orrery over a window on a city at noon | `night`, `sim-seasons-copper`, orange Sun, teal Earth | The copper orrery you drag Earth around |
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
 | **The Figure-It-Out Fair** | A county fair at sundown, nine striped booths under a Ferris wheel | Plum, rose and peach sky, cream booths, one awning color for words, numbers and shapes; page-local in `fair.css` | The wheel that lights a car for every ribbon |

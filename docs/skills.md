@@ -57,6 +57,8 @@ The Whole Computer has 43 `items`, keyed `<level>:<skill>` (`"1:tabs"`), over 26
 
 Talking Through Conflict is played by level too, with `items` keyed `l<level>-<question>`: `l1-know` → `sel.decide.know-or-guess`, `l1-new` → `sel.social.open-question`, `l2-new` → `sel.social.past-label`, `l4-new` → `sel.social.clear-ask`, `l5-sort` and `l5-new` → `sel.self.sort-feedback`. First try only, and the conversations never count.
 
+The Snowball (AA-291) has three `items`: `grow-curve` → `fin.save.growth`, `early-or-more-30` → `fin.save.start-early`, `debt-payment` → `fin.credit.payoff`. The first two are guesses, sent as `sim_predict`; they count only when the event itself says `firstTry: true`, so no other simulation's guess does. The race from 40 is practice.
+
 Level 3 (Speak Up or Let It Go) has no right answer. An item in this map is read as right or wrong, so the map can't hold "practiced". Its two questions, `l3-cost` and `l3-new`, are saved and sent (`sim_predict`, no `match`) **without a skill**. `sel.decide.name-the-cost` fits them, and would be the tag if the map ever gets a "practiced" state.
 
 ## Historias (AA-145)
@@ -86,7 +88,7 @@ An Español course (a story row with `course`) is weeks of short pieces. Only it
 
 ## The id rule, and never renaming
 
-- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`). Reuse a domain before adding one.
+- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`; AA-291: `fin.save.*`, `fin.credit.*`). Reuse a domain before adding one.
 - **A live id is never renamed.** Reports join old answers to skills through the registry, so a renamed id splits one skill's history in two. Change the `name`, `studentName` or `canDo` freely (they are only words); to retire a skill, take it off every item and leave it in the catalog.
 - Reuse a skill across labs when the Can-Do line is the same ability: "Raise it in the right room" is fed by Social Intelligence Cases 2 and 3 and Professional Brand Cases 3 and 5, and the card combines them.
 
@@ -94,7 +96,7 @@ An Español course (a story row with `course`) is weeks of short pieces. Only it
 
 1. Add it to `public/data/skills.json` with `name`, `studentName`, `canDo`, `standards` and `reteach`.
    - `canDo` is what a teacher reads on its row: one sentence, "I can…", something a student does, not a topic.
-   - `standards`: at least one code, in a current shape (`ISTE 1.x.y`, `CSTA MS-XXX-XX-n`, `CCSS W.6.8` to `W.8.8`, one of the five CASEL competencies, `ACTFL Interpretive/Interpersonal/Presentational Communication`), checked against the framework's own documents (`_standardsSources` in `skills.json` says which and when). Never invent one and never write a standard's statement out. `scripts/check-modules.js` fails an empty list and any code outside those shapes (old 2016 codes like `ISTE 2b` fail).
+   - `standards`: at least one code, in a current shape (`ISTE 1.x.y`, `CSTA MS-XXX-XX-n`, `CCSS W.6.8` to `W.8.8`, one of the five CASEL competencies, `ACTFL Interpretive/Interpersonal/Presentational Communication`, `PFE Saving 8-5`: the National Standards for Personal Financial Education, always written out where a teacher reads it), checked against the framework's own documents (`_standardsSources` in `skills.json` says which and when). Never invent one and never write a standard's statement out. `scripts/check-modules.js` fails an empty list and any code outside those shapes (old 2016 codes like `ISTE 2b` fail).
    - `reteach`: `{ module, step }`, the item that teaches it best: a registry row id and the key of that row's `items` (a step index for a lab, an item id for an Estampa). Default: its first item.
 2. If it's an `es.*` skill, run `node scripts/sync-skills-es.js` (the dashboard's Estampas pages read the `es.*` copy, `skills-es.json`).
 3. Name it from an item (below). `node scripts/check-modules.js` holds it all together.

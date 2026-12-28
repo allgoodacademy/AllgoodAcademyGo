@@ -37,7 +37,6 @@ const ACTIVITY_PAGES = [
     'public/simulations/seasons/index.html',
     'public/simulations/wolves-and-deer/index.html',
     'public/simulations/the-figure-it-out-fair/index.html',
-    'public/simulations/snowball/index.html',
     'public/simulations/the-dig/index.html',
     'public/simulations/what-did-you-just-tell-it/index.html',
     'public/simulations/the-whole-computer/index.html',
@@ -144,6 +143,8 @@ const PAGES = [
     // Activities: same bar, always on screen, hidden only in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).
+    // The Snowball v2.1 (AA-291): the first simulation on the shared row 2.
+    { file: 'public/simulations/snowball/index.html', slug: 'activity', activity: true, row: { name: 'The Snowball', step: 'Part', present: true, accent: '#24525E' } },
     ...ACTIVITY_PAGES.map(file => ({ file, slug: 'activity', activity: true })),
 ];
 

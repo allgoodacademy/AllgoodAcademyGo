@@ -119,6 +119,9 @@ export function buildCatalog(registryJson) {
     const OFF_FUNNEL_COURSES = all.filter((c) => c.offFunnel);
     const SIMS = modules.filter((m) => m.type === 'sim' && !m.retired).map((m) => ({
         id: m.id, stream: m.stream, name: m.name, url: m.url, prefix: m.eventPrefix, stepsTotal: num(m.stepsTotal) || 0,
+        // The first version's own prefix (The Snowball's sb_, AA-291): its older events stay readable beside the new ones.
+        ...(m.oldEventPrefix ? { oldPrefix: m.oldEventPrefix } : {}),
+        checks: Object.entries(m.items || {}).filter(([, it]) => it && it.label).map(([key, it]) => ({ key, label: it.label })),
         gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
     }));
     const ESPANOL = modules.filter((m) => m.type === 'story' && !m.retired).map((m) => ({

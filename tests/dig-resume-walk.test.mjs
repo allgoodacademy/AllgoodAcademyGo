@@ -418,7 +418,7 @@ test('Skip to Case 1 skips the wall too; an old saved place loads; starting over
 test('another simulation with a saved step looks the same as before', opts, async () => {
     const { ctx, page, uid } = await saved(place({ meet: 'no' }));
     await ref(uid).delete();
-    await ref(uid, 'snowball').set({ step: 2, stepsTotal: 6, lastUpdated: new Date() });
+    await ref(uid, 'water-cycle').set({ step: 2, stepsTotal: 6, lastUpdated: new Date() });
     const h = await home(page);
     assert.equal(h.eyebrow, 'Start here');
     assert.deepEqual(h.shelf, []);

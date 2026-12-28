@@ -123,6 +123,8 @@ const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10);
 const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+// Is e the simulation's `<prefix>_<name>` event, under its prefix today or its first version's (registry oldEventPrefix, AA-291)?
+const simEvent = (sim, name, e) => e.event === `${sim.prefix}_${name}` || (!!sim.oldPrefix && e.event === `${sim.oldPrefix}_${name}`);
 const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const isTestVisit = (x) => !!(x && x.source && String(x.source.src || '').startsWith('test'));
 const safeKey = (k) => String(k).replace(/[.~*/[\]]/g, '_').slice(0, 80) || 'unknown';
@@ -401,8 +403,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             // Present mode: the shared present_mode { on } event (AA-60 VS3), the per-sim <prefix>_mode it
             // replaced (still in older data), or a guess or step made in class mode. Same rule as Insider's simStats().
             const classSessions = new Set(inR.filter((e) => (e.event === 'present_mode' && e.meta.on === true)
-                || ([`${sim.prefix}_mode`, `${sim.prefix}_prediction`, `${sim.prefix}_step_start`].includes(e.event) && e.meta.mode === 'class')).map((e) => e.sessionId));
-            const reveals = inR.filter((e) => e.event === `${sim.prefix}_reveal`);
+                || (['mode', 'prediction', 'step_start'].some((n) => simEvent(sim, n, e)) && e.meta.mode === 'class')).map((e) => e.sessionId));
+            const reveals = inR.filter((e) => simEvent(sim, 'reveal', e));
             return { classN: ss.filter((s) => classSessions.has(s.sessionId)).length, reveals: reveals.length, matched: reveals.filter((e) => e.meta.matched).length };
         } };
     }), (s, it) => s.stream === it.sim.stream);
@@ -824,7 +826,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const ev = events.filter((e) => e.stream === sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
         const classS = new Set(ev.filter((e) => e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true)).map((e) => e.sessionId));
         const first = new Map();   // uid|step -> { ms, matched }
-        ev.forEach((e) => { if (e.event !== `${sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const k = `${e.uid}|${e.meta.step}`; if (!first.has(k)) first.set(k, { step: Number(e.meta.step), ms: e.ms, matched: !!e.meta.matched }); });
+        ev.forEach((e) => { if (!simEvent(sim, 'reveal', e) || e.meta.step == null || classS.has(e.sessionId)) return; const k = `${e.uid}|${e.meta.step}`; if (!first.has(k)) first.set(k, { step: Number(e.meta.step), ms: e.ms, matched: !!e.meta.matched }); });
         if (!first.size) continue;
         questions[safeKey(sim.stream)] = { kind: 'predictions', ranges: Object.fromEntries(RANGES.map((r) => {
             const a = since(r), by = new Map();
@@ -895,7 +897,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         if (d.type === 'sim') {
             const ev = events.filter((e) => e.stream === d.sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
             const classS = new Set(ev.filter((e) => e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true)).map((e) => e.sessionId));
-            ev.forEach((e) => { if (e.event !== `${d.sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const m = simFirst.get(e.uid) || simFirst.set(e.uid, {}).get(e.uid); if (!(e.meta.step in m)) m[e.meta.step] = e.meta.matched ? 1 : 0; });
+            ev.forEach((e) => { if (!simEvent(d.sim, 'reveal', e) || e.meta.step == null || classS.has(e.sessionId)) return; const m = simFirst.get(e.uid) || simFirst.set(e.uid, {}).get(e.uid); if (!(e.meta.step in m)) m[e.meta.step] = e.meta.matched ? 1 : 0; });
         }
         const rows = [];
         per.forEach((x, uid) => {
