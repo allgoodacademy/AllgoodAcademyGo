@@ -1,0 +1,13 @@
+/* PICTURE a snowy valley you can count, with its record underneath. COLOUR green trees, brown deer, slate wolves, orange for the one thing to do.
+   LAYOUT valley on top, the record under it, one place for the control. The line from Jodi, the button, the dial, the guesses and the last screen
+   are /assets/css/sim-kit.css. Here: the white panel the title sits on, the grip on the thing you drag, and room for "Move it for me" beside the dock. */
+body,#stage{background:#DCE8F0}
+#cover{top:0;left:0;height:100%;max-width:none;width:min(500px,44%);padding:4% 32px 20px 5%;background:rgba(255,255,255,.93)}
+#dock.dial,#dock.picks{bottom:10px}.dial input{width:min(340px,30vw)}
+#dock.picks.words{--words:calc(100% - 200px)}
+#auto{right:auto;left:24px;bottom:18px}
+#grab{background:rgba(255,255,255,.9)}
+#grab::before{content:"";position:absolute;inset:11px;background:radial-gradient(circle,#CF4616 0 0) center/4px 100% no-repeat,radial-gradient(circle,#CF4616 0 0) left/4px 100% no-repeat,radial-gradient(circle,#CF4616 0 0) right/4px 100% no-repeat}
+@media(max-width:1100px) and (min-width:761px){#auto,#stage:has(#dock:not([hidden])) #auto{bottom:18px}#dock.dial{bottom:8px;padding:8px 12px;gap:10px}.dial .name{font-size:15px}.val{min-width:76px}.dial input{width:20vw}}
+@media(max-width:760px){#cover{width:100%;height:auto;padding:22px 20px 18px;background:#fff}#auto{left:auto;right:10px;bottom:16px}#dock.dial{bottom:72px}#dock.picks.words{bottom:12px}.dial input{width:auto}}
+@media(min-width:761px){body.present #cover{max-width:none;width:min(calc(500px*var(--p)),50%)}}

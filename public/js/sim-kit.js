@@ -1,4 +1,4 @@
-// THE DRAG SIMULATIONS' SHARED PART (AA-292, RS2): The Snowball and Reasons for the Seasons both run on this one file, and on
+// THE DRAG SIMULATIONS' SHARED PART (AA-292, RS2): The Snowball, Reasons for the Seasons and Wolves & Deer run on this one file, and on
 // /assets/css/sim-kit.css. Load order: the simulation's shell.js (its SIM settings), this, then its play.js.
 //
 //   SIM (each simulation's shell.js)
@@ -67,7 +67,7 @@ window.AgPresent.whenTeacher(t=>{TEACHER=t;window.LessonBar.present(false,presse
    o: draw()          draws the whole picture (it calls K.size() first)
       at(e)           where the pointer is, in the units of view.u (years, months, days)
       say(u)          view.u in words, for a screen reader
-      keys [1,5]      how far an arrow key and Page Up move it;  near, slack: how close counts as there, how far counts as moved
+      keys [1,5]      how far an arrow key and Page Up move it;  near, slack: how close counts as there (a number, or a function when the scale changes), how far counts as moved
       leap            a jump this big in one pointer move is ignored (a circle has two ways round)
       ms()            how long "Move it for me" takes from here
       stops [...]     the parts, in order;  did(): what is saved with a part;  opened(name): anything else a new part resets
@@ -102,19 +102,19 @@ const K={$,cv,c,view,words,tags,W:0,H:0,small:false,T:1,still,get busy(){return 
   show(name,v){for(const k of Object.keys(view))delete view[k];Object.assign(view,o.fresh,v);stop();drag=null;A.hidden=true;K.dial(null);K.buttons([]);$("#cover").hidden=name!=="cover";$("#wrap").hidden=name!=="wrap";$("#say").hidden=name==="cover"||name==="wrap";if(o.opened)o.opened(name);
     const n=o.stops.indexOf(name),last=o.stops.length-1;if(n>=0)LessonBar.progress(n+1,last+1);if(n>=0&&n<last)SimShell.part(n+1,o.did());window.scrollTo(0,0);},
   buttons(list){const a=$("#acts");a.textContent="";a.hidden=!list.length;list.forEach(([label,fn,ghost])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=ghost?"ghost":"go";b.addEventListener("click",fn);a.appendChild(b);});},
-  // d: { label, less, more, value, min, max, step, by, fmt(v), change(v) }. The buttons move it by `by`, the slider by `step`.
+  // d: { label, less, more, value, min, max, step, by, fmt(v), say(v) for a screen reader if it differs, change(v) }. The buttons move it by `by`, the slider by `step`.
   dial(d){const el=$("#dock");el.textContent="";el.className="";el.hidden=!d;el.setValue=null;if(!d)return;el.className="dial";let v=d.value;const by=d.by||d.step;
     const mk=(t,l,n)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-label",l);b.addEventListener("click",()=>set(v+n));return b;},m=mk("−",d.less||"Less",-by),p=mk("+",d.more||"More",by),sl=document.createElement("input"),out=document.createElement("div"),name=document.createElement("label");
     name.textContent=d.label;name.htmlFor="slider";name.className="name";sl.type="range";sl.id="slider";sl.min=d.min;sl.max=d.max;sl.step=d.step;sl.addEventListener("input",()=>set(+sl.value));out.className="val";out.setAttribute("aria-live","polite");out.innerHTML="<b></b>";
-    function set(n,quiet){v=Math.max(d.min,Math.min(d.max,+(Math.round(n/d.step)*d.step).toFixed(2)));sl.value=v;sl.setAttribute("aria-valuetext",d.fmt(v));out.firstChild.textContent=d.fmt(v);m.disabled=v<=d.min;p.disabled=v>=d.max;if(!quiet)d.change(v);}
+    function set(n,quiet){v=Math.max(d.min,Math.min(d.max,+(Math.round(n/d.step)*d.step).toFixed(2)));sl.value=v;sl.setAttribute("aria-valuetext",(d.say||d.fmt)(v));out.firstChild.textContent=d.fmt(v);m.disabled=v<=d.min;p.disabled=v>=d.max;if(!quiet)d.change(v);}
     el.append(name,m,sl,p,out);el.setValue=set;set(v,true);},
   // list: [value, html], one button each
   picks(list,fn,look){const el=$("#dock");el.textContent="";el.className="picks"+(look?" "+look:"");el.hidden=false;list.forEach(([v,html])=>{const b=document.createElement("button");b.type="button";b.innerHTML=html;b.addEventListener("click",()=>fn(v));el.appendChild(b);});},
-  // the last screen: [what, their first try, what it was]
-  rows(list){$("#rows").innerHTML=list.map(([t,a,b])=>`<li><b>${t}</b><span class="g"><small>Your first try</small>${a}</span><span><small>What it was</small>${b}</span></li>`).join("");o.draw();$("#wrap h2").focus({preventScroll:true});}
+  // the last screen: [what, their first try, what it was], and the words over that third one
+  rows(list,was="What it was"){$("#rows").innerHTML=list.map(([t,a,b])=>`<li><b>${t}</b><span class="g"><small>Your first try</small>${a}</span><span><small>${was}</small>${b}</span></li>`).join("");o.draw();$("#wrap h2").focus({preventScroll:true});}
 };
 function push(u){if(!view.live)return;view.u=Math.max(view.start,Math.min(view.end,u));if(view.u>view.start+(o.slack||0)){G.classList.add("moved");$("#dock").classList.add("busy");}
-  if(view.end-view.u<o.near){view.u=view.end;view.live=false;drag=null;stop();A.hidden=true;$("#dock").classList.remove("busy");o.draw();const f=view.done;f();return;}o.draw();}
+  if(view.end-view.u<(typeof o.near==="function"?o.near():o.near)){view.u=view.end;view.live=false;drag=null;stop();A.hidden=true;$("#dock").classList.remove("busy");o.draw();const f=view.done;f();return;}o.draw();}
 G.addEventListener("pointerdown",e=>{stop();drag=o.at(e)-view.u;G.setPointerCapture(e.pointerId);e.preventDefault();G.focus({preventScroll:true});});
 G.addEventListener("pointermove",e=>{if(drag==null)return;const u=o.at(e)-drag;if(Math.abs(u-view.u)<(o.leap||Infinity))push(u);});
 ["pointerup","pointercancel"].forEach(n=>G.addEventListener(n,()=>{drag=null;}));

@@ -68,7 +68,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 34–36 | Estampas · Heredia N1–N3 | story · Español | ✅ | Proves | ✅ tagged (AA-115/118); `es.verb.present.3p` has no item yet | done |
 | 37 | Water Cycle | sim | ❌ steps only | Practices | science skills to write (NGSS) | parked |
 | 38 | Reasons for the Seasons | sim | ✅ first tries | Proves | ✅ `sci.space.not-distance` (`closest`), ✅ `sci.space.latitude` (`singapore`), ✅ `sci.space.predict-season` (`buenos-aires`) | ✅ AA-292 |
-| 39 | Wolves and Deer | sim | ❌ | Practices | science | parked |
+| 39 | Wolves & Deer | sim | ✅ first tries | Proves | ✅ `sci.eco.predator-loss` (`no-wolves`), ✅ `sci.eco.predict-place` (`isle-royale`); Your turn is practice | ✅ AA-293 |
 | 40 | The Snowball | sim | ✅ first tries | Proves | ✅ `fin.save.growth` (`grow-curve`), ✅ `fin.save.start-early` (`early-or-more-30`), ✅ `fin.credit.payoff` (`debt-payment`) | ✅ AA-291 |
 | 41 | The Dig | sim | ❌ | Practices | social studies / evidence skills to write | parked |
 | 42 | Jolene's Lemonade | challenge (picture book) | ❌ pages only | Introduces | early money ideas, to write | parked |

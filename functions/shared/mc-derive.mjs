@@ -1471,8 +1471,9 @@ export const SKILL_RETEACH_BELOW = 0.7;
      <level>:<skill>  one skill in a level's own job, or in the big job, of The Whole Computer (AA-220), also sim_check's.
                       Its quick check sends check:<level>, which is not an item here: it never counts toward a skill.
      grow-curve, early-or-more-30, debt-payment  The Snowball's three (AA-291): two guesses, sent as sim_predict, and a sim_check.
-     closest, singapore, buenos-aires  Reasons for the Seasons' three (AA-292): a guess, sent as sim_predict, and two sim_checks. */
-export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu|cp):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+|grow-curve|early-or-more-30|debt-payment|closest|singapore|buenos-aires)$/i;
+     closest, singapore, buenos-aires  Reasons for the Seasons' three (AA-292): a guess, sent as sim_predict, and two sim_checks.
+     no-wolves, isle-royale  Wolves & Deer's two (AA-293): a guess, sent as sim_predict, and a sim_check. */
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu|cp):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+|\d:[a-z]+|grow-curve|early-or-more-30|debt-payment|closest|singapore|buenos-aires|no-wolves|isle-royale)$/i;
 export const STORY_KEY = /^(puerta|part|emb|adu|cp):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
@@ -1499,7 +1500,7 @@ function roundOf(e) {
     if (e.event === 'sim_check' && m.item != null && m.firstTry !== false && (m.match === 1 || m.match === 0)) {
         return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };
     }
-    // AA-291: The Snowball's guess at 60 and its first try from 30; AA-292: Reasons for the Seasons' guess about distance. A guess counts only where the page itself says it is the
+    // AA-291: The Snowball's guess at 60 and its first try from 30; AA-292: Reasons for the Seasons' guess about distance; AA-293: Wolves & Deer's guess about the deer. A guess counts only where the page itself says it is the
     // first try ever: no other simulation's sim_predict does.
     if (e.event === 'sim_predict' && m.item != null && m.firstTry === true && (m.match === 1 || m.match === 0)) {
         return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };

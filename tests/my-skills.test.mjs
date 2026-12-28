@@ -19,7 +19,7 @@ const tryAt = (module, skill, right, ms = T) => keysOf(module, skill).map((key) 
 // skill-badges.js nextFor(), without the browser.
 const nextFor = (b, all, f = {}) => (b.state === 'earned' ? null : nextForSkill(b.id, { registry: all.registry, skills: all.catalog, assigned: f.assigned || [], startedPacks: f.startedPacks || [],
     answered: all.answered, skipModules: new Set(b.shownIn.map((s) => s.module)), allow: (row) => !skipsBadges(row) }));
-// The areas a skill can be earned in today: Using a computer (AA-220) and Science (AA-292) have one lesson each, so they wait for a second.
+// The areas a skill can be earned in today: Using a computer (AA-220) and Science (AA-292, AA-293) have no skill yet that two lessons check, so they wait.
 const ROWS = AREA_ORDER.filter((id) => !['device', 'science'].includes(id));
 const SCAM = 'dc.safety.spot-scam';
 

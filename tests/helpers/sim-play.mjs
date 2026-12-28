@@ -1,4 +1,4 @@
-// What the walks of the drag simulations share (AA-292): The Snowball and Reasons for the Seasons, both on /js/sim-kit.js.
+// What the walks of the drag simulations share (AA-292): The Snowball, Reasons for the Seasons and Wolves & Deer (AA-293), all on /js/sim-kit.js.
 // The layout rules for one screen, and the ways a student works its controls.
 // What is wrong with this screen: [] when nothing is. `over`: canvas words the Drag label may touch.
 export const problems = (page, over = []) => page.evaluate((over) => {

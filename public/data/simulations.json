@@ -61,12 +61,14 @@
       "name": "Wolves & Deer",
       "url": "/simulations/wolves-and-deer/",
       "present": true,
-      "steps": ["Take the wolves away", "Bring the wolves back", "Your call", "Read the log", "Isle Royale, for real", "All done"],
+      "steps": ["Take the wolves away", "Bring 10 wolves back", "Run the valley for 30 winters", "Isle Royale, a real island", "See your first tries"],
       "subject": "Science",
       "grades": "Grades 6–8",
-      "minutes": "10–15 min",
+      "minutes": "About 10 min",
       "standard": "NGSS MS-LS2-2",
-      "blurb": "Fly a winter survey over a snowy valley and figure out why deer and wolf numbers rise and fall together.",
+      "blurb": "Drag time forward in a snowy valley and see what happens when the wolves are gone. Then run the valley yourself.",
+      "learn": ["What happens to deer and young trees when the wolves are gone", "Why wolf numbers turn later than deer numbers", "What the same pattern looks like on a real island"],
+      "note": "The valley is a simple model. The Isle Royale numbers are real counts by scientists. Nothing is typed.",
       "hub": {
         "icon": "paw-print"
       }

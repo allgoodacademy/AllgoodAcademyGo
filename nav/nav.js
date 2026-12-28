@@ -34,7 +34,6 @@ const SRC_SCRIPT = `<script>
 // --- The pages. -------------------------------------------------------------
 const ACTIVITY_PAGES = [
     'public/simulations/watercycle/index.html',
-    'public/simulations/wolves-and-deer/index.html',
     'public/simulations/the-figure-it-out-fair/index.html',
     'public/simulations/the-dig/index.html',
     'public/simulations/what-did-you-just-tell-it/index.html',
@@ -142,9 +141,10 @@ const PAGES = [
     // Activities: same bar, always on screen, hidden only in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).
-    // The Snowball v2.1 (AA-291) and Reasons for the Seasons v2.0 (AA-292): on the shared row 2.
+    // The Snowball v2.1 (AA-291), Reasons for the Seasons v2.0 (AA-292) and Wolves & Deer v2.0 (AA-293): on the shared row 2.
     { file: 'public/simulations/snowball/index.html', slug: 'activity', activity: true, row: { name: 'The Snowball', step: 'Part', present: true, accent: '#24525E' } },
     { file: 'public/simulations/seasons/index.html', slug: 'activity', activity: true, row: { name: 'Reasons for the Seasons', step: 'Part', present: true, accent: '#24525E' } },
+    { file: 'public/simulations/wolves-and-deer/index.html', slug: 'activity', activity: true, row: { name: 'Wolves & Deer', step: 'Part', present: true, accent: '#24525E' } },
     ...ACTIVITY_PAGES.map(file => ({ file, slug: 'activity', activity: true })),
 ];
 
