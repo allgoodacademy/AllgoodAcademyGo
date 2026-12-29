@@ -14,7 +14,7 @@ import { test as base_, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setUp, tearDown, skip, base, D, RUN, LAPTOP, axe, db, shot, until, teacher, member, device, APP } from './helpers/live-walk.mjs';
-import { clock, setDay, ready, at, play, LETTERS } from './helpers/nivel-1-play.mjs';
+import { clock, setDay, ready, at, play, thoughts, LETTERS } from './helpers/nivel-1-play.mjs';
 
 const ID = 'espanol-n1-u1', URL_ = '/espanol/nivel-1/', ONLY = process.env.N1_ONLY || '';
 const test = (name, o, f) => base_(name, { ...o, skip: skip || (ONLY && !new RegExp(ONLY).test(name) ? 'N1_ONLY' : false) }, f);
@@ -82,9 +82,11 @@ for (const [name, size] of Object.entries(SIZES)) {
         assert.equal(new Set(all).size, 25, 'every stop was played');
         const h = await here(p); assert.equal(h.done.length, 25); assert.deepEqual(h.days, [4, 4, 4, 4]);
         assert.ok(await p.locator('.end.got').count(), 'the stamp'); await p.locator('.end').scrollIntoViewIfNeeded(); await axe(p, `${name}: the stamp`); await shot(p, `${name}-stamp`);
+        await thoughts(p, { uid: s.uid, unit: ID, stops: h.done, until, row: async (id) => (await D(`course_feedback/${id}`).get()).data(), look: async () => { await axe(p, `${name}: the stars`); await shot(p, `${name}-stars`); } });
         await p.evaluate(() => { go('pas'); }); await axe(p, `${name}: the passport`); await shot(p, `${name}-passport`);
         await p.evaluate(() => { go('pal'); }); await axe(p, `${name}: my words`); await shot(p, `${name}-words`);
         await sent(p); const r = await saved(s.uid, (x, y) => Object.keys(x.done || {}).length === 25 && y.finished === true, 'finished is saved');
+        assert.equal(r.rated, true); assert.deepEqual(state(r).ask, Object.fromEntries([...h.done.filter((x) => x !== 'cp'), 'unit'].map((x) => [x, 1])), 'the place keeps which were asked, and no answer');
         assert.equal(r.step, 25); assert.equal(Object.keys(state(r).first).length, 10);
         assert.equal(Object.values(state(r).first).filter((v) => v[0]).length, 8, 'the two missed first tries stand');
         // What was sent and saved: ids only, never the letters of a name or a feeling.
@@ -116,7 +118,7 @@ test('the rules: Seguir waits for the voice once, a word card, keyboard only, 20
     // Keyboard only: a whole game, by Tab and Enter.
     await p.evaluate(() => { st.fast = true; go('path'); go('g1'); });
     for (let i = 0; i < 400 && await at(p) !== 'path'; i++) {
-        const sel = await p.evaluate(() => { const v = (e) => e && !e.disabled && e.getClientRects().length, n = document.querySelector('#nxt'), t = v(n) ? n : [...document.querySelectorAll('#m [data-k="0"], #m [data-ok]')].find(v); document.querySelectorAll('[data-walk]').forEach((x) => x.removeAttribute('data-walk')); if (t) t.setAttribute('data-walk', ''); return !!t; });
+        const sel = await p.evaluate(() => { const v = (e) => e && !e.disabled && e.getClientRects().length, n = document.querySelector('#nxt'), t = v(n) ? n : [...document.querySelectorAll('#m [data-k="0"], #m [data-ok], #m .opi:not(.did) button')].find(v); document.querySelectorAll('[data-walk]').forEach((x) => x.removeAttribute('data-walk')); if (t) t.setAttribute('data-walk', ''); return !!t; });
         if (!sel) { await p.waitForTimeout(60); continue; }
         for (let k = 0; k < 60 && !(await p.evaluate(() => document.activeElement.hasAttribute('data-walk'))); k++) await p.keyboard.press('Tab');
         assert.ok(await p.evaluate(() => document.activeElement.hasAttribute('data-walk') && document.activeElement.matches(':focus-visible')), 'Tab reaches it, and it shows'); await p.keyboard.press('Enter'); await p.waitForTimeout(40);

@@ -52,7 +52,7 @@ export function spoken({ U, V, TV, app, list, EX } = course()) {
     for (const m of app.matchAll(/\[\d+,'(daniela|william)','([^']+)'\]/g)) N.add(`${m[1]}|${m[2]}`);
     // said by app.js itself
     for (const t of ['¡Hola! ¿Cómo te llamas?', 'Mucho gusto.', 'Mucho gusto, William.', '¿Cómo estás?', 'Gracias. ¡Hasta mañana!', '¿Cómo se escribe tu nombre?', '¡Muy bien!']) add('ana', t);
-    add('william', '¡Hola! Me llamo William.'); add('gato', '¡Miau!'); add('voz', '¡Ñam, ñam!'); add('carlos', '¡Pura vida!'); add('marisol', '¡Muy bien!');
+    add('william', '¡Hola! Me llamo William.'); add('gato', '¡Miau!'); add('voz', '¡Ñam, ñam!'); add('voz', 'Me gusta.'); add('voz', 'No me gusta.'); add('carlos', '¡Pura vida!'); add('marisol', '¡Muy bien!');
     for (const t of ['Bien, gracias.', '¡Estoy feliz!', 'Estoy cansado.', 'Me llamo William.']) add('yo', t);
     for (const k in U.letters) add('daniela', U.letters[k]);
     for (const t of ['A, amiga.', 'O, oso perezoso.', 'E, escuela.', 'I, isla.', 'U, uva.', 'Hola.', 'isla', 'escuela', 'gato', 'mañana', 'con acento']) add('daniela', t);

@@ -332,7 +332,7 @@ export const ARTICLES = [
             'Press their name. You see the work they finished, and nothing about answers or time.',
             'Keep assigning as usual. Lessons work the same for them.',
         ],
-        tip: 'we don\'t record this student\'s answers, time or visits. They\'re never marked **Quiet** or **Needs support** because of it, and they can\'t earn skill badges or leave star ratings. We can\'t say who asked or why.',
+        tip: 'we don\'t record this student\'s answers, time or visits. They\'re never marked **Quiet** or **Needs support** because of it, and they can\'t earn skill badges or leave star ratings or thumbs. We can\'t say who asked or why.',
         shortcuts: ['open-students'],
         words: 'activity details off tracking parent privacy opt out no data missing answers time blank dash student',
     },

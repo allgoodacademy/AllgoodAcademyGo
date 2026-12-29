@@ -37,7 +37,7 @@ async function site({ saved = null, one = null, readFails = false } = {}) {
         console: { warn: say, log: say, error: say, info: say }, setTimeout, clearTimeout, Date, JSON, Promise, location: here,
         fetch: async () => ({ ok: true, json: async () => ({}) }), document: { hidden: false, addEventListener() {} }, addEventListener() {},
     };
-    box.window = box; box.StoryTrack = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(false), holdSteps() {}, logCompletion: (...a) => calls.push(['log', ...a]) };
+    box.window = box; box.StoryTrack = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(false), holdSteps() {}, ownRating() {}, logCompletion: (...a) => calls.push(['log', ...a]) };
     // The one line a Node vm can't run: the Firestore SDK from its address.
     const src = read('js/site.js').replace("await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')", '__fs');
     box.__fs = { doc: (...a) => a.at(-1), getDoc: async (id) => { if (readFails) throw Object.assign(new Error('x'), { code: 'unavailable' }); const s = id === ID ? saved : id === 'espanol-n1-u1' ? one : null; return { exists: () => !!s, data: () => ({ state: JSON.stringify(s) }) }; } };

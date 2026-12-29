@@ -31,6 +31,8 @@
   "nar": null
  },
  "lines": [
+  {"text":"Me gusta.","speaker":"voz"},
+  {"text":"No me gusta.","speaker":"voz"},
   {"text":"Buenos días, Heredia.","speaker":"christian"},
   {"text":"Buenos días, Heredia.","speaker":"katy"},
   {"text":"Buenos días, Heredia.","speaker":"jose"},

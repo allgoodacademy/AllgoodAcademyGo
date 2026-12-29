@@ -953,5 +953,7 @@
  "katelin|¡Hola! Me llamo Katelín.": "/assets/audio/espanol/nivel-1-numeros/n2-katelin-a6115af9.mp3",
  "benito|¡Hola! Me llamo Benito.": "/assets/audio/espanol/nivel-1-numeros/n2-benito-256a0fe7.mp3",
  "adan|¡Hola! Me llamo Adán.": "/assets/audio/espanol/nivel-1-numeros/n2-adan-2f5275ab.mp3",
- "luco|¡Hola! Me llamo Luco.": "/assets/audio/espanol/nivel-1-numeros/n2-luco-022ea857.mp3"
+ "luco|¡Hola! Me llamo Luco.": "/assets/audio/espanol/nivel-1-numeros/n2-luco-022ea857.mp3",
+ "voz|Me gusta.": "/assets/audio/espanol/nivel-1-numeros/n2-voz-56b91f86.mp3",
+ "voz|No me gusta.": "/assets/audio/espanol/nivel-1-numeros/n2-voz-309121ac.mp3"
 }

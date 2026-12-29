@@ -1,0 +1,16 @@
+/* what they thought: the thumb as an activity ends, the stars at the end of a unit (/js/opina.js). Both units load it. */
+/* off the path (parked in the page between screens), the star box is never seen */
+body > #rate { display: none !important; }
+.opi{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:calc(8*var(--s));padding:calc(16*var(--s)) calc(24*var(--s));background:var(--B);color:#fff}
+.opi::before,.opi::after{content:"";margin:auto 0}.opi h1{margin:0;font:700 max(38px,calc(74*var(--s)))/1.1 var(--D);outline:0}.opi p{margin:0;font-size:max(17px,calc(24*var(--s)))}.opi .opi-t{display:flex;align-items:center;gap:16px;font-weight:700;color:var(--Y);margin-bottom:calc(10*var(--s))}
+.opi .opi-b{display:flex;gap:calc(28*var(--s));margin:calc(18*var(--s)) 0 calc(8*var(--s))}.opi button{cursor:pointer;font-family:var(--F);color:#fff;background:none;border:0}.opi button small{display:block;font-weight:400}
+.opi .opi-b button{width:max(150px,calc(270*var(--s)));padding:calc(22*var(--s)) 12px;border-radius:22px;background:#fff;color:var(--k);font-weight:700;font-size:max(20px,calc(30*var(--s)));line-height:1.2}.opi .opi-b button svg{display:block;margin:0 auto 12px;width:max(64px,calc(110*var(--s)));color:var(--G)}.opi .opi-b button[data-v="0"] svg{color:var(--R)}.opi .opi-b button small{font-size:max(16px,.68em)}
+.opi .opi-b button:hover,.opi .opi-b button.yes{background:var(--Y)}.opi.did .opi-b button:not(.yes){opacity:.35}.opi .opi-x{min-height:48px;padding:4px 22px;font-size:max(16px,calc(20*var(--s)));font-weight:700;line-height:1.15;text-decoration:underline}.opi .opi-x small{font-size:14px;display:inline;margin-left:6px}
+.opi h1:focus-visible{outline:0!important;box-shadow:none!important}
+.opi button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.ops{background:var(--C);color:var(--k);margin:0 calc(44*var(--s)) calc(44*var(--s));border-radius:18px;padding:calc(28*var(--s)) calc(32*var(--s));text-align:center;font-size:max(16px,calc(20*var(--s)))}
+.ops h3{margin:0;font:700 max(24px,calc(38*var(--s)))/1.15 var(--D)}.ops p{margin:4px 0}.os{display:flex;justify-content:center;gap:4px;margin:10px 0}
+.os button{width:56px;height:56px;border:0;background:none;color:#9A917F;font-size:42px;line-height:1;cursor:pointer;border-radius:12px;padding:0}.os button.f{color:#B5321B}
+.ow p{margin:14px 0 10px}.ow div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.ow button{min-height:48px;padding:0 18px;border:2px solid var(--k);border-radius:999px;background:#fff;color:var(--k);font:700 max(16px,calc(19*var(--s)))/1.2 var(--F);cursor:pointer}.ow button[aria-pressed=true]{background:var(--B);border-color:var(--B);color:#fff}
+.ops .od{margin-top:16px;min-height:1.4em;font-weight:700;color:#0F5A47}.ops button:focus-visible{outline:4px solid var(--B);outline-offset:2px}
+@media(max-width:700px) and (orientation:portrait){.ops{margin:0 calc(26*var(--s)) calc(40*var(--s));padding:20px 14px}.os button{width:52px}}

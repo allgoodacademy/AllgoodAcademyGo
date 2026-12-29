@@ -8,7 +8,7 @@ confirmation.
 
 | Tool (Insider → Tools) | Function | What it deletes |
 |---|---|---|
-| **Delete a user's data** (also People → profile drawer → **Delete**, and People → tick rows → **Delete…** for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, their ballot in a class that is live right now (`live_ballots`, AA-188), plan documents and recruit code, a teacher's notices from Allgood Academy (`teacher_notices`, AA-75) and the log of rescue notes about their classes (`rescue_notes`, AA-182), a teacher's module check-ins (`teacher_checkins`, TF1, AA-123), and what the team logged about contacting them (`teacher_contacts`, with their `weekly_report_log`; CH1, AA-184). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
+| **Delete a user's data** (also People → profile drawer → **Delete**, and People → tick rows → **Delete…** for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings and thumbs (`course_feedback`), topic picks, class memberships and extras, the teacher's rubric taps on them, their ballot in a class that is live right now (`live_ballots`, AA-188), plan documents and recruit code, a teacher's notices from Allgood Academy (`teacher_notices`, AA-75) and the log of rescue notes about their classes (`rescue_notes`, AA-182), a teacher's module check-ins (`teacher_checkins`, TF1, AA-123), and what the team logged about contacting them (`teacher_contacts`, with their `weekly_report_log`; CH1, AA-184). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
 | **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions, rubric taps, video tallies and live classes (`live`, `live_ballots`, `live_results`, AA-188), every membership and extra, `class_summary/{code}`, the rescue note about it (`rescue_notes/{code}` and `teacher_notices/rescue_{code}`, AA-182), the teacher's free-class marker if it names this class, the class code on every profile that points at it, and the code wherever the stored Insider summaries (`insider_summary/*`) and daily history (`insider_daily/*`) name it (those documents are edited, not deleted; AA-75). With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
 
 Always run the preview first and read the counts. The real run deletes what the preview
@@ -73,7 +73,7 @@ Not a full deletion: the child keeps their account, class, saved place, scores a
 
 1. Find the child and check the match exactly as in section 1. Never guess between two matches.
 2. Open their profile → **Account** → **Switch activity details off** (`adminSetActivityOff`). The
-   preview counts their sessions, events, launches, ratings (with any old comment), answers
+   preview counts their sessions, events, launches, ratings and thumbs (with any old comment), answers
    (`scenario_attempts`) and two retired collections (`topic_selections`, `continuity_bank`).
 3. Type `DELETE ACTIVITY` and press **Switch off and delete**. The flag is set first, so nothing new
    lands while it runs. A finish that was only in those sessions is saved to `module_progress` first.

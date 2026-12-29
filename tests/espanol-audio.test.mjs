@@ -197,6 +197,7 @@ const NIVEL1_SITES = [
   "'voz',F.ask",
   "'voz',sent(h,a)",
   "'voz',t",
+  "'voz',v?'Me gusta.':'No me gusta.'",
   "'yo',O[k][2]",
   "'yo',Q.o[0]",
   "'yo',r.o[0]",
@@ -220,7 +221,7 @@ const NIVEL1_SITES = [
 const UNIT2_SITES = [
   "'daniela',b.dataset.a||w", "'marisol','¡Hasta luego!'", "'marisol','¡Muy bien!'", "'marisol',t", "'valeria',c.q", "'valeria',q", "'voz','¡Bingo!'", "'voz','¡Muy bien!'",
   "'voz',DL(k)", "'voz',DL(m)", "'voz',F.ask", "'voz',ML(k)", "'voz',ML(m)", "'voz',NL(k)", "'voz',NL(n)", "'voz',U.lugares[+b.dataset.i][0]+'.'", "'voz',a", "'voz',cap1(X.NW[+b.dataset.n])+'.'",
-  "'voz',cnt(n)", "'voz',o.es", "'voz',say1", "'voz',sent(h,a)", "'voz',t", "'yo',Q.o[0]", "...au", "Q.w,Q.q", "Q.w,q", "Q.w||'voz',q", "c.aw||'valeria',c.a", "g.w,g.es", "id,`¡Hola! Me llamo ${v.n}.`",
+  "'voz',cnt(n)", "'voz',o.es", "'voz',say1", "'voz',sent(h,a)", "'voz',t", "'voz',v?'Me gusta.':'No me gusta.'", "'yo',Q.o[0]", "...au", "Q.w,Q.q", "Q.w,q", "Q.w||'voz',q", "c.aw||'valeria',c.a", "g.w,g.es", "id,`¡Hola! Me llamo ${v.n}.`",
   "s.dataset.sw,s.dataset.st", "vo,l.es",
 ];
 const EXTRACT = {

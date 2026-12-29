@@ -269,6 +269,8 @@
         });
     }
     var ratingOffered = false;
+    // A page that asks for its own stars (Español, Level 1: /js/opina.js, docs/ratings.md): no box and no corner card here.
+    function ownRating() { ratingOffered = true; }
     function offerRating(gameName) {
         if (ratingOffered) return Promise.resolve(false);
         ratingOffered = true;
@@ -354,5 +356,6 @@
     api.logCompletion = logCompletion;
     api.markRated = markRated;
     api.offerRating = offerRating;
+    api.ownRating = ownRating;
     window.StoryTrack = api;
 })();

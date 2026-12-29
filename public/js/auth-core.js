@@ -663,7 +663,12 @@ async function writeWithAck(ref, data, source) {
 // saves nothing and returns false. The rollup applies the same rule to rows already stored (functions/rollups.js, isRating) and Data health counts the rest.
 function isRating(n) { return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5; }
 
-async function submitCourseFeedback({ gameName, rating, source }) {
+// WHY, IN FIXED CHOICES (/js/opina.js, 2026-12-29). A rating may also say what was best (5 stars) or what got in the way
+// (1 to 4): `kind` 'best' or 'fix', and `why`, up to two ids from that kind's list. Never typed. Rule #8 holds the lists.
+// A box that doesn't ask sends neither, and its rows are as they were.
+const reasons = ({ kind, why }) => (kind ? { kind, why: (Array.isArray(why) ? why : []).slice(0, 2) } : {});
+
+async function submitCourseFeedback({ gameName, rating, source, kind, why }) {
     // Nothing to save. Not a lost save (no `error` event): the UI sent no star.
     if (!isRating(rating)) { console.warn('[AuthCore] not saved: no rating (1 to 5)'); return false; }
     let user = auth.currentUser;
@@ -681,14 +686,14 @@ async function submitCourseFeedback({ gameName, rating, source }) {
         try {
             if (first) {
                 try {
-                    await writeWithAck(ref, buildFeedbackRow(user, { gameName, rating, source }), source);
+                    await writeWithAck(ref, buildFeedbackRow(user, { gameName, rating, source, kind, why }), source);
                     return true;
                 } catch (e) {
                     // Rated on an earlier visit: the full row is an update the rules refuse.
                     if (!e || e.code !== 'permission-denied') throw e;
                 }
             }
-            await writeWithAck(ref, buildFeedbackUpdate(user, { gameName, rating, source }), source);
+            await writeWithAck(ref, buildFeedbackUpdate(user, { gameName, rating, source, kind, why }), source);
             return true;
         } catch (e) {
             reportRatingFailure((e && e.code) || 'write_failed', source, e);
@@ -701,7 +706,7 @@ async function submitCourseFeedback({ gameName, rating, source }) {
     return next;
 }
 
-function buildFeedbackRow(user, { gameName, rating, source }) {
+function buildFeedbackRow(user, { gameName, rating, source, kind, why }) {
     return {
         uid: user.uid,
         name: user.displayName || 'Anonymous',
@@ -714,14 +719,47 @@ function buildFeedbackRow(user, { gameName, rating, source }) {
         // rating that predates the second one. Defaulted here rather than passed by each of
         // the seven GoodBlocks so there is one place to change and no call site can forget.
         source: source || 'lesson',
+        ...reasons({ kind, why }),
         timestamp: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
 }
-// What an update may change (firestore.rules #8): rating, source, updatedAt. uid and
+// What an update may change (firestore.rules #8): rating, source, kind, why, updatedAt. uid and
 // gameName go along unchanged so the merged document still passes the uid check.
-function buildFeedbackUpdate(user, { gameName, rating, source }) {
-    return { uid: user.uid, gameName, rating, source: source || 'lesson', updatedAt: serverTimestamp() };
+function buildFeedbackUpdate(user, { gameName, rating, source, kind, why }) {
+    return { uid: user.uid, gameName, rating, source: source || 'lesson', ...reasons({ kind, why }), updatedAt: serverTimestamp() };
+}
+
+// A THUMB ON ONE ACTIVITY (/js/opina.js, 2026-12-29). v is 1 (up) or 0 (down). One document per student per unit,
+// course_feedback/{uid}_{unit}-thumbs { uid, unit, thumbs: { item: 0 | 1 }, timestamp, updatedAt }: beside the ratings, so it is
+// admin-only, goes with the student or the class, and is cleaned up at 2 years, as they are. It has no `rating` and no
+// `gameName`, so nothing that counts ratings counts it. The rules take only a known item, and never change one already saved.
+// Same promises as a rating: never while activity tracking is off, never throws, and a lost save is reported by its code only.
+async function saveThumb({ unit, item, v }) {
+    if (!unit || !item || (v !== 0 && v !== 1)) return false;
+    let user = auth.currentUser;
+    if (!user) { try { user = await anonymousSessionOnly(); } catch (e) { user = null; } }
+    if (!user) { reportRatingFailure('no_session', 'thumb'); return false; }
+    if (!(await activityAllowed(user))) return false;
+    const id = `${user.uid}_${unit}-thumbs`;
+    const ref = doc(db, 'artifacts', appId, 'course_feedback', id);
+    const row = { uid: user.uid, unit, thumbs: { [item]: v }, updatedAt: serverTimestamp() };
+    const run = async () => {
+        try {
+            // The first thumb makes the document. If it is already there (another visit), the rules refuse a new
+            // timestamp, and it goes again without one.
+            if (!ratingSeen.has(id)) {
+                try { await writeWithAck(ref, { ...row, timestamp: serverTimestamp() }, 'thumb'); ratingSeen.add(id); return true; }
+                catch (e) { if (!e || e.code !== 'permission-denied') throw e; }
+            }
+            await writeWithAck(ref, row, 'thumb');
+            ratingSeen.add(id);
+            return true;
+        } catch (e) { reportRatingFailure((e && e.code) || 'write_failed', 'thumb', e); return false; }
+    };
+    const next = (ratingChain.get(id) || Promise.resolve()).then(run, run);
+    ratingChain.set(id, next);
+    return next;
 }
 
 // SAVE ON TAP (RT3). The rating UIs call this on every star tap: it waits RATING_DEBOUNCE_MS
@@ -911,7 +949,7 @@ window.AuthCore = {
     emailToConfirm, sendTeacherConfirmEmail, recheckTeacherEmail,
     markSignedIn, markAccount, clearSignedIn,
     hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport, setHelpNotes,
-    sendMessage, sendVisitorMessage, canMessageTeam, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
+    sendMessage, sendVisitorMessage, canMessageTeam, submitCourseFeedback, saveCourseRating, saveThumb, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
     activityAllowed, saveAttempt, setSkillGoal, clearDeviceOff,

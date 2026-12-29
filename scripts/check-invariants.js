@@ -987,7 +987,7 @@ function isScheduled(file) {
   only('sends a message (sendMessage / sendVisitorMessage)', /\.send(Visitor)?Message\(/, ['public/js/contact-form.js', 'public/js/message-hq.js']);
   only('writes to the messages collection', /'artifacts', (appId|APP_ID), 'messages'\)/, ['public/allgoodos/message.js', 'public/js/auth-core.js', 'public/mission-control/teacher.js']);
   if (!/class="[^"]*\bsc-tonly\b[^"]*"[^>]*id="sc-comms"/.test(read('public/dashboard/showcase.js'))) fail(c, "public/dashboard/showcase.js: the Comms button (#sc-comms) must be the teacher's side only (class sc-tonly).");
-  for (const p of ['public/js/rating-core.js', 'public/js/rating-prompt.js', 'public/js/story-rating.js', 'public/jsh/shared/lab-end.js']) {
+  for (const p of ['public/js/rating-core.js', 'public/js/rating-prompt.js', 'public/js/story-rating.js', 'public/js/opina.js', 'public/jsh/shared/lab-end.js']) {
     if (/<textarea|<input|contenteditable|createElement\(['"](textarea|input)/i.test(code(p))) fail(c, `${p}: the star rating has something to type in. Stars only (AA-193).`);
   }
   const reg = JSON.parse(read('public/data/modules-registry.json')).modules;

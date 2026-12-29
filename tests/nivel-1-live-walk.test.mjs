@@ -88,7 +88,8 @@ test('a live class: a traveler, four votes, a partner, then the first practice d
     const k = kids[0]; await k.page.waitForFunction(() => !document.documentElement.classList.contains('lk-seated') && window.AT === 'h1', null, { timeout: 30000 });
     await kids[4].page.waitForFunction(() => window.AT === 'nom', null, { timeout: 30000 });   // never picked one: that comes first
     await k.page.evaluate(() => { st.fast = true; P.auto = false; }); await shot(k.page, 'solo-start'); await axe(k.page, 'the first practice day');
-    await play(k.page, 'h1'); await boardSays(t, '#lk-pace', 'Finished1'); await V.says('.lv-line', '1 of 5 finished');
+    await play(k.page, 'h1'); assert.deepEqual(await k.page.evaluate(() => ({ ...P.ask })), {}, 'a class is never asked what it thought');
+    await boardSays(t, '#lk-pace', 'Finished1'); await V.says('.lv-line', '1 of 5 finished');
     await until(async () => { const x = await state(k.uid); return (x.days || []).length === 1; }, 'the practice day is saved');
     const s = await state(k.uid), ev = await events(k.uid);
     assert.deepEqual(s.live, STOPS); assert.deepEqual(Object.keys(s.done || {}), [], 'a vote never finishes a stop, and Práctica takes four days'); assert.deepEqual([s.first, s.cans, s.cp], [{}, {}, {}], 'nor counts as a first try, or ticks the passport');
@@ -134,6 +135,7 @@ test('the class ends early: each student does the rest on their own, and a reloa
     await k.page.waitForFunction(() => window.AT === 'e1', null, { timeout: 30000 });   // the class did the video, not the story
     await k.page.evaluate(() => { st.fast = true; P.auto = false; }); await boardSays(t, '#lk-pace', 'Catching up on the story1');
     await play(k.page, 'e1', { stop: () => false, look: async (key) => { if (/^h1/.test(key)) await boardSays(t, '#lk-pace', 'Practicing1'); } });
+    assert.deepEqual(await k.page.evaluate(() => ({ ...P.ask })), {}, 'nor a student who came late');
     await until(async () => ((await state(k.uid)).days || []).length === 1, 'saved');
     const s = await state(k.uid); assert.deepEqual(s.live, ['cassandra', 'victoria']); assert.deepEqual(Object.keys(s.done), ['e1'], 'the story, done alone, is theirs');
     await t.click('#lk-end'); await boardEnd(t);

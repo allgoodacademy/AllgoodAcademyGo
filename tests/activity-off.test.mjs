@@ -52,7 +52,7 @@ test('the section says what William approved, word for word, after "Turn off vis
     const p = read('privacy.html');
     const sec = p.slice(p.indexOf('<h3 id="activity">'), p.indexOf('<h3 id="storage">'));
     assert.ok(p.indexOf('id="turn-off"') > 0 && p.indexOf('id="turn-off"') < p.indexOf('id="activity"'));
-    assert.equal(sec.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 'Turn off activity tracking We record answers and time in lessons so teachers can help. You can turn that off, and lessons still work. Skill badges and star ratings stop too. '
+    assert.equal(sec.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 'Turn off activity tracking We record answers and time in lessons so teachers can help. You can turn that off, and lessons still work. Skill badges, star ratings and thumbs stop too. '
         + "Turn off activity tracking on this device Press it on each browser your child uses. In a teacher's class, or want old records deleted? Email us your child's nickname, the class code and the teacher's name.");
 });
 
