@@ -90,7 +90,7 @@ export const GUIDES = [
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Escape-the-Scam-No-Tech-Escape-Room-Online-Scams-Digital-Citizenship-6-8-18704297',
       storagePath: null },
     { id: 'the-figure-it-out-fair', kind: 'Simulation', title: 'The Figure-It-Out Fair', sub: 'Reasoning, grades 3–5 · 9 booths',
-      tpt: '$4.95', tptUrl: null,
+      tpt: '$4.95', tptUrl: 'https://www.teacherspayteachers.com/Product/19032988',
       storagePath: 'facilitator-guides/the-figure-it-out-fair.pdf' },
     { id: 'privacy-security', kind: 'Lab Pack', title: 'Privacy & Security', sub: 'Scams, passwords, app permissions · 7 Cases',
       tpt: '$2.99', tptUrl: 'https://www.teacherspayteachers.com/Product/Online-Scams-Passwords-Lesson-Privacy-Security-Guide-Digital-Citizenship-18706329',
