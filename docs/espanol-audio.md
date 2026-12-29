@@ -143,7 +143,7 @@ there is no queued line, so no `sayQ()`.
 
 ### Español, Level 1, Unit 1 (`nivel-1-hola`, AA-268)
 
-541 clips (540 files), delivered approved with the course and **never rendered here**. Three things differ from a story:
+547 clips (546 files), delivered approved with the course and **never rendered here**. Three things differ from a story:
 
 - **Keys are `speaker|text`** (`bySpeaker: true` in the lines file), because the same words are said by several people, and every line in the student's voice exists once for each of the seven travelers.
 - **Files are named by their own bytes** (`n1-<speaker>-<first 8 of sha256 of the file>.mp3`), since the model and settings they were made with did not come with them. The one-year cache is still safe: new bytes, new name.
