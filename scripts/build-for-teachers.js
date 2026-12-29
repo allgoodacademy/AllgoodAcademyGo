@@ -163,15 +163,24 @@ ${held.length ? `<p class="ft-soft ft-held">We're still checking the standards f
 
 /* ── a playbook ─────────────────────────────────────────────────────────────────────────── */
 const list = (items) => `<ul>\n${items.map((x) => `<li>${x}</li>`).join('\n')}\n</ul>`;
+// A free plan is a link. A paid one is its Teachers Pay Teachers listing (or Pro, until it has one); /for-teachers/playbook.js
+// swaps in the Download button for a Pro teacher, and storage.rules decides who gets the file.
+const NEW_TAB = '<span class="ft-sr"> (opens in a new tab)</span>';
+function planButton(g) {
+    if (g.pdfUrl) return `<a class="ft-btn white" href="${esc(g.pdfUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get the PDF, free${NEW_TAB}</a>`;
+    const buy = g.tptUrl ? `<a class="ft-btn white" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.tpt)} on TPT${NEW_TAB}</a>` : '<a class="ft-btn white" href="/?pro=guides#class">Get Pro</a>';
+    return `<div class="ft-paid" data-pro-guide="${esc(g.id)}" data-pro-path="${esc(g.storagePath)}">${buy}\n<p class="ft-paid-note">Included with Pro.</p></div>`;
+}
 function playbookPage(slug, p, guides) {
     const m = REG.find((x) => x.id === p.module);
     const g = guides.find((x) => x.id === p.guide);
-    if (!m || !g || !g.pdfUrl) throw new Error(`build-for-teachers: playbook "${slug}" needs a registry module and a guide with a PDF`);
+    if (!m || !g || !(g.pdfUrl || g.storagePath)) throw new Error(`build-for-teachers: playbook "${slug}" needs a registry module and a guide with a PDF`);
+    const practice = p.practice || skillIdsOf(m).map((s) => SKILLS[s].canDo);   // a module with no tagged skills lists its own lines
     const sec = (h, body) => `<section>\n<h2>${esc(h)}</h2>\n${body}\n</section>`;
     const parts = [
         // Only ever William's own words. No words, no section.
         p.whyIBuiltThis ? sec('Why I built this', [...p.whyIBuiltThis, 'William'].map((x) => `<p>${esc(x)}</p>`).join('\n')) : '',
-        sec('What students practice', list(skillIdsOf(m).map((s) => esc(SKILLS[s].canDo)))),
+        sec('What students practice', list(practice.map(esc)) + (p.practiceNote ? `\n<p class="ft-soft">${esc(p.practiceNote)}</p>` : '')),
         p.whatWeKnow.length ? sec('What we know', list(p.whatWeKnow.map((k) => `<strong>${esc(k.lead)}</strong> ${esc(k.text)} <a href="${esc(k.url)}" target="_blank" rel="noopener">Source: ${esc(k.source)}<span class="ft-sr"> (opens in a new tab)</span></a>`))) : '',
         sec('Three ways to use it', `<dl class="ft-ways">\n${p.waysToUse.map((w) => `<div><dt>${esc(w.name)}</dt><dd>${esc(w.what)}</dd><dd class="t">${esc(w.time)}</dd></div>`).join('\n')}\n</dl>\n<p class="ft-soft">Times are our estimates.</p>`),
         sec('Ask this at the end', `<p class="ft-ask">“${esc(p.askAtTheEnd.question)}”</p>\n<p>${esc(p.askAtTheEnd.tip)}</p>`),
@@ -203,16 +212,16 @@ ${parts}
 </article>
 <aside>
 <div>
-<h2>The full lesson plan</h2>
+<h2>${g.pdfUrl ? 'The full lesson plan' : 'The teacher guide'}</h2>
 <p>${esc(p.plan)}</p>
-<a class="ft-btn white" href="${esc(g.pdfUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get the PDF, free<span class="ft-sr"> (opens in a new tab)</span></a>
+${planButton(g)}
 </div>
-<div>
+${standardsOf(m).length ? `<div>
 <h3>Standards</h3>
 <p>${standardLines(standardsOf(m)).map(esc).join('<br>')}</p>
 <a href="/for-teachers/standards/">See every lesson</a>
 </div>
-<div>
+` : ''}<div>
 <h3>Goes well with</h3>
 ${pairs}
 </div>

@@ -1,0 +1,53 @@
+{
+  "module": "the-figure-it-out-fair",
+  "guide": "the-figure-it-out-fair",
+  "topic": "Reasoning, grades 3–5",
+  "lede": "Nine booths of words, numbers and shapes. Every question has a rule hiding in it, and students say it out loud before they trust it.",
+  "description": "A playbook for The Figure-It-Out Fair, nine free reasoning games for grades 3–5: what students practice, three ways to teach a booth, and what's in the teacher guide.",
+  "practice": [
+    "I can say how two words go together.",
+    "I can check every jump before I name the rule.",
+    "I can find where a hole’s twin lands.",
+    "I can test my rule on every pair."
+  ],
+  "practiceNote": "These are four of the 27. Each booth has three.",
+  "whatWeKnow": [
+    {
+      "lead": "Reasons help more than right or wrong.",
+      "text": "Across studies of computer lessons, feedback that explained the answer had bigger effects than only saying right or wrong. Effects were smaller in elementary and high school, and this lesson wasn’t one of the ones studied.",
+      "source": "Van der Kleij, Feskens and Eggen, 2015",
+      "url": "https://people.acer.org/en/publications/effects-of-feedback-in-a-computer-based-learning-environment-on-s/"
+    },
+    {
+      "lead": "Thinking about shapes can be practiced.",
+      "text": "Across training studies with people of many ages, spatial skills got better with practice, and it carried over to other spatial tasks.",
+      "source": "Uttal and others, 2013",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22663761/"
+    }
+  ],
+  "waysToUse": [
+    {
+      "name": "Teach it live",
+      "what": "Jodi explains one booth on your board. The class votes on three questions, talks when the room splits, and votes again. Then each student tries five new ones alone.",
+      "time": "15 minutes a booth"
+    },
+    {
+      "name": "Raised hands or paper",
+      "what": "Count hands at each vote, or print a booth’s paper sheet. No student devices.",
+      "time": "15 to 20 minutes a booth"
+    },
+    {
+      "name": "Centers",
+      "what": "Students play a booth alone while you sit with a small group. No sign-in needed.",
+      "time": "10 minutes a booth"
+    }
+  ],
+  "askAtTheEnd": {
+    "question": "What was the rule, and how did you check it?",
+    "tip": "Listen for a student who tested the rule on more than one part."
+  },
+  "plan": "A script page and a student page for all nine booths, what to say for each wrong answer, a mixed check and answer keys. 30 pages.",
+  "goesWith": [
+    "math-with-jodi"
+  ]
+}

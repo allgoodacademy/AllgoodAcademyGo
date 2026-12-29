@@ -18,7 +18,7 @@ const skip = !chromium ? 'Playwright with Chromium is not installed'
 const SHOTS = process.env.FT_SHOTS || '', APP = 'allgood-academy', PDF = '/for-teachers/guides/what-did-you-just-tell-it-lesson-plan-v1.0.pdf';
 const FREE = { uid: 'ft_free', email: 'ft-free@example.com', password: 'ft-password-12', name: 'Free Teacher', code: 'FTFREE' };
 const PRO = { uid: 'ft_pro', email: 'ft-pro@example.com', password: 'ft-password-12', name: 'Pro Teacher', code: 'FTPROO' };
-const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/', '/for-teachers/talking-through-conflict/'];
+const PAGES = ['/for-teachers/', '/for-teachers/standards/', '/for-teachers/what-did-you-just-tell-it/', '/for-teachers/talking-through-conflict/', '/for-teachers/the-figure-it-out-fair/'];
 let srv, base, browser, db, authCore, AXE;
 
 before(async () => {
