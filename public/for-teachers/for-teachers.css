@@ -166,6 +166,7 @@ html:not(.js) .ft-try [data-js]{display:none}
 .ft-kbody aside>div:first-child{align-items:stretch;gap:10px}
 .ft-kbody aside>div+div{padding-top:18px;border-top:1px solid rgba(255,255,255,.18)}
 .ft .ft-kbody aside h2{font-size:25px}
+.ft-paid{display:flex;flex-direction:column;gap:8px}
 .ft-kbody aside h3{margin:0;font:700 17px/1.5 var(--font-ui)}
 .ft-kbody aside p{color:var(--soft)}
 .ft-kbody aside a:not(.ft-btn){display:inline-flex;align-items:center;min-height:44px}
