@@ -82,8 +82,15 @@ test('every place says something, and a camp friend leads to a real place', () =
 
 test('an off story is nowhere: the dashboard and the map read the switch and nothing else', () => {
     assert.equal(isOn('nobody'), false);
-    for (const c of CARDS.filter((x) => !x.on)) {
-        assert.ok(!cards().includes(c) && !isOn(c.id), c.id);
+    // All twelve are on since 2026-12-29, so each is switched off here in turn to prove the switch.
+    assert.deepEqual(cards().map((c) => c.id).slice(0, 4), ['bus', 'fiji', 'cuba', 'paris']);
+    assert.equal(cards().length, 12);
+    for (const c of CARDS) {
+        const was = c.on; c.on = false;
+        const gone = !cards().includes(c) && !isOn(c.id);
+        c.on = was;
+        assert.ok(gone, c.id);
+        if (c.on) continue;
         // Its place stays only for what else is there.
         const p = PLACES.find((x) => x.meet === c.id);
         assert.ok(p.lessons || p.go || p.stops, `${p.name} still has something without the story`);
@@ -93,8 +100,8 @@ test('an off story is nowhere: the dashboard and the map read the switch and not
     assert.match(js, /meet: p\.meet && isOn\(p\.meet\) \? p\.meet : ''/);
     assert.match(js, /if \(!isOn\(which\) \|\| !STORIES\[which\]\) return false;/);
     assert.match(sc, /if \(id && !personOn\(id\)\)/);
-    // The Cuba story waits for William (AA-300). La Habana and Havana stay.
-    assert.ok(PLACES.some((p) => p.name === 'Havana, Cuba' && p.lessons.some((l) => l[2] === '/espanol/la-habana/')));
+    // Havana has both its story (on since 2026-12-29) and its lesson.
+    assert.ok(isOn('cuba') && PLACES.some((p) => p.name === 'Havana, Cuba' && p.meet === 'cuba' && p.lessons.some((l) => l[2] === '/espanol/la-habana/')));
 });
 
 test('words in other languages are marked, and no outside host, GA or answer is in the world', () => {
