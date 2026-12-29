@@ -1,7 +1,8 @@
 // What a module SENDS (AA-80, the module reporting contract v1): the event names its page
 // emits, so scripts/check-modules.js can hold the registry row's `events` to them.
 //
-// A module's sources are every .html/.js/.mjs file under its `url` folder, plus the shared
+// A module's sources are every .html/.js/.mjs file under its `url` folder (but not a page inside it that is another module's own,
+// such as Español Unit 2 inside /espanol/nivel-1/), plus the shared
 // /js/ scripts its page names (espanol-checks.js sends ev_embarque / ev_aduana for the
 // stories). telemetry.js itself is not a source: what it sends is described below.
 //
@@ -22,12 +23,12 @@ const { extractEvents, stripComments } = require('./event-names.js');
 
 const NOT_A_SOURCE = new Set(['telemetry.js', 'event-meta.js']);
 
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
+function walk(dir, not = []) {
+  if (!fs.existsSync(dir) || not.includes(path.resolve(dir))) return [];
   const out = [];
   for (const f of fs.readdirSync(dir)) {
     const p = path.join(dir, f);
-    if (fs.statSync(p).isDirectory()) out.push(...walk(p));
+    if (fs.statSync(p).isDirectory()) out.push(...walk(p, not));
     else if (/\.(html|js|mjs)$/.test(f)) out.push(p);
   }
   return out;
@@ -36,7 +37,9 @@ function walk(dir) {
 /** The module's sources as [{ file (repo-relative), src }]; [] for a module with no page. */
 function moduleSources(root, entry) {
   if (!entry || !entry.url) return [];
-  const own = walk(path.join(root, 'public', entry.url)).map((p) => ({ file: path.relative(root, p), src: fs.readFileSync(p, 'utf8') }));
+  const inside = JSON.parse(fs.readFileSync(path.join(root, 'public/data/modules-registry.json'), 'utf8')).modules
+    .filter((m) => m.url && m.url !== entry.url && m.url.startsWith(entry.url)).map((m) => path.resolve(root, 'public', m.url.replace(/^\//, '')));
+  const own = walk(path.join(root, 'public', entry.url), inside).map((p) => ({ file: path.relative(root, p), src: fs.readFileSync(p, 'utf8') }));
   const shared = new Set();
   for (const { src } of own) {
     const re = /['"]\/js\/([a-z0-9-]+\.js)['"]/g;

@@ -305,6 +305,54 @@
         "module": "espanol-n1-u1",
         "step": "cp:c10"
       }
+    },
+    "es.number.11-31": {
+      "name": "Numbers 11–31",
+      "studentName": "Counting 11–31",
+      "canDo": "I can understand a number from eleven to thirty-one when I hear it.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u2",
+        "step": "cp:k3"
+      }
+    },
+    "es.age.tener": {
+      "name": "How old someone is",
+      "studentName": "Tengo … años",
+      "canDo": "I can understand how old someone is when I hear it.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u2",
+        "step": "cp:k5"
+      }
+    },
+    "es.date.calendar": {
+      "name": "Dates on a Spanish calendar",
+      "studentName": "Dates",
+      "canDo": "I can find a date on a Spanish calendar when I hear it.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u2",
+        "step": "cp:k7"
+      }
+    },
+    "es.date.days": {
+      "name": "Days of the week",
+      "studentName": "Days of the week",
+      "canDo": "I can tell which day of the week someone said.",
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
+      "reteach": {
+        "module": "espanol-n1-u2",
+        "step": "cp:k9"
+      }
     }
   }
 }

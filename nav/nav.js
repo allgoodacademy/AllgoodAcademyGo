@@ -104,6 +104,7 @@ const PAGES = [
     { file: 'public/espanol/el-amanecer/index.html', slug: 'espanol-story', activity: true },
     // Español, Level 1 (AA-268): a course page, on the shared row. Its bottom bar (Mi camino, Atrás, Seguir) is the lesson's own.
     { file: 'public/espanol/nivel-1/index.html', slug: 'espanol-story', activity: true, row: { name: '¡Hola!', step: 'Semana', sound: true, accent: '#0F2C66' } },
+    { file: 'public/espanol/nivel-1/unidad-2/index.html', slug: 'espanol-story', activity: true, row: { name: 'Números y fechas', step: 'Semana', sound: true, accent: '#0F2C66' } },
     // Estampas: the level maps and niveles are written whole, nav included, by scripts/build-estampas.js.
     // A new nivel is listed here too (tests/nav-walk.test.mjs fails until it is).
     ...['', 'n1/', 'n2/', 'n3/'].map(n => ({ file: `public/espanol/estampas/heredia/${n}index.html`, slug: 'espanol-story', activity: true })),

@@ -104,6 +104,19 @@
       "added": "2026-12-28"
     },
     {
+      "id": "espanol-n1-u2",
+      "name": "Español, Level 1 · Unidad 2: Números y fechas",
+      "url": "/espanol/nivel-1/unidad-2/",
+      "place": "Campamento, Arizona",
+      "level": "Novato",
+      "minutes": "1 hour a week, 4 weeks",
+      "blurb": "Unit 2 of your first Spanish course. Spend four weeks at a summer camp. Count, say your age, and find a birthday.",
+      "code": "AZ",
+      "focus": "Números y fechas",
+      "art": "/assets/espanol/cards/espanol-n1-u2.svg",
+      "added": ""
+    },
+    {
       "id": "estampas-heredia-n1",
       "name": "Estampas · Heredia, Nivel 1",
       "nivelName": "Las afueras",

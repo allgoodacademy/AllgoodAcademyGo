@@ -269,7 +269,7 @@ for (const teacher of [false, true]) {
             assert.equal(/grades 3–8/i.test(card), teacher); assert.equal(/Assign/.test(card), teacher); assert.equal(/Empezar/.test(card), !teacher);
             assert.equal(await page.locator(`#sc-es-grid [data-id="${CURSO}"]`).count(), 0, 'it is not a historia');
             await page.click('#sc-es-chips [data-esf="Intermedio"]'); assert.equal(await page.locator('.sc-curso').count(), 0);
-            await page.click('#sc-es-chips [data-esf="Novato"]'); assert.equal(await page.locator('.sc-curso').count(), 1);
+            await page.click('#sc-es-chips [data-esf="Novato"]'); assert.equal(await page.locator(`.sc-curso:has(#sc-curso-${CURSO}-see)`).count(), 1);
             // The pop-up: each skill's own Can-Do line, word for word.
             await page.click(`#sc-curso-${CURSO}-see`); await page.waitForSelector('#sc-detail[open] .sc-c-info');
             const lines = await page.$$eval('.sc-c-sk li', (ls) => ls.map((l) => l.textContent));

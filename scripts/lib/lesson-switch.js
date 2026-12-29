@@ -7,7 +7,8 @@
 //   help       `waits: '<id>'` on its Help article: written, and shown to nobody until then
 //   the site   the date it was added (public/data/simulations.json, or espanol.json for an Español piece), which marks it New
 //   the hub    on /espanol/, the Cursos section and the top of the page (its line and its buttons), made here from the course's
-//              registry row and its card in espanol.json (AA-268)
+//              registry rows and cards in espanol.json (AA-268)
+//   the course the unit before it links to it, by a tag on that unit's page (AA-268)
 // scripts/lesson-switch.mjs also rebuilds what is made from the registry: the search index, the functions' copy, the sitemap
 // and the standards page. scripts/check-modules.js fails when the parts disagree.
 const fs = require('fs');
@@ -31,6 +32,10 @@ function disagreements(root, registry) {
         if (!waits && !help.includes(`        id: '${m.id}',`)) continue;
         if (waits !== (m.hidden === true)) out.push(`public/help/help-data.js: the article '${m.id}' is ${waits ? 'still waiting and its lesson is open' : 'showing before its lesson opens'}. Run \`node scripts/lesson-switch.mjs ${m.id} ${waits ? 'on' : 'off'}\``);
     }
+    for (const m of registry) {
+        const prev = m.type === 'story' ? before(registry, m) : null; if (!prev || !fs.existsSync(page(root, prev))) continue;
+        if (rd(page(root, prev)).includes(nextTag(m)) === (m.hidden === true)) out.push(`public${prev.url}index.html: ${m.hidden ? `opens '${m.id}', which is hidden` : `does not open '${m.id}', which is open`}. Run \`node scripts/lesson-switch.mjs ${m.id} ${m.hidden ? 'off --reason "…"' : 'on'}\``);
+    }
     return out;
 }
 
@@ -41,18 +46,23 @@ const between = (name) => new RegExp(`(<!-- BEGIN ${name}[^>]*-->\\n)[\\s\\S]*?(
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const UNITS = 10;   // a level is ten units
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-/* `c`: the open course, { card (its espanol.json row), row (its registry row) }, or null when none is open. */
+/* `c`: the open units of the course, in order, each { card (its espanol.json row), row (its registry row) }. */
 function hubTop(c) {
-    return c ? `      <p lang="en">Start with a full course, or jump into a story from a real trip.</p>
+    return c.length ? `      <p lang="en">Start with a full course, or jump into a story from a real trip.</p>
       <div class="ctas"><a class="cta" href="#cursos">Empieza el curso ↓</a><a class="cta ghost" href="#historias">Elige tu historia</a><a class="cta ghost" href="#maestros" lang="en">For teachers</a></div>
 ` : `      <p lang="en">Mini interactive stories inspired by real travel. Get lost, order dinner, survive an interview, all in Spanish. In every story, the Spanish you choose changes what happens next.</p>
       <div class="ctas"><a class="cta" href="#historias">Elige tu historia ↓</a><a class="cta ghost" href="#maestros" lang="en">For teachers</a></div>
 `;
 }
+const and = (L) => (L.length < 2 ? L.join('') : `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}`);
 function hubCourse(c) {
-    if (!c) return '';
-    const { card, row } = c, [name, unit] = card.name.split(' · '), n = row.course.unit;
-    const squares = Array.from({ length: UNITS }, (_, k) => `<i${k + 1 === n ? ' class="on"' : ''}>${k + 1}</i>`).join('');
+    if (!c.length) return '';
+    const { card } = c[0], [name] = card.name.split(' · '), many = c.length > 1, on = c.map((u) => u.row.course.unit), weeks = c.reduce((n, u) => n + u.row.course.weeks, 0);
+    const squares = Array.from({ length: UNITS }, (_, k) => `<i${on.includes(k + 1) ? ' class="on"' : ''}>${k + 1}</i>`).join('');
+    const title = (u) => esc(u.card.name.split(' · ')[1].replace(/^Unidad \d+: /, ''));
+    const open = many ? `Units ${and(on)} are open now: ${and(c.map((u) => `<span lang="es">${title(u)}</span>`))}.` : `Unit ${on[0]}, <span lang="es">${title(c[0])}</span>, is open now.`;
+    // The first button starts the course; each later unit has its own.
+    const later = c.slice(1).map((u) => `<a class="cta line" href="${u.card.url}">Unidad ${u.row.course.unit}<span class="sr">: ${title(u)}</span></a>`).join('');
     return `<section class="band" id="cursos">
   <div class="wrap">
     <div class="sh"><div><h2>Cursos</h2><p lang="en">New to Spanish? Start here.</p></div></div>
@@ -62,9 +72,9 @@ function hubCourse(c) {
         <p class="k">Curso · ${esc(card.place)}</p>
         <h3 id="curso-t">${esc(name)}</h3>
         <p class="l" lang="en">Your first Spanish course. One trip, ten stops. Meet people, hear real Spanish, and answer back.</p>
-        <div class="units" role="img" lang="en" aria-label="Unit ${n} of ${UNITS} is open">${squares}</div>
-        <p lang="en">Unit ${n}, <span lang="es">${esc(unit.replace(/^Unidad \d+: /, ''))}</span>, is open now. An hour a week, for ${COUNT[row.course.weeks]} weeks.</p>
-        <div class="ctas"><a class="cta sol" href="${card.url}">Empezar →<span class="sr">: ${esc(name)}</span></a><a class="cta line" href="/for-teachers/standards/#${card.id}" lang="en">For teachers<span class="sr">: what ${esc(name)} covers</span></a></div>
+        <div class="units" role="img" lang="en" aria-label="${many ? `Units ${and(on)} of ${UNITS} are open` : `Unit ${on[0]} of ${UNITS} is open`}">${squares}</div>
+        <p lang="en">${open} An hour a week, for ${COUNT[weeks] || weeks} weeks.</p>
+        <div class="ctas"><a class="cta sol" href="${card.url}">Empezar →<span class="sr">: ${esc(name)}</span></a>${later}<a class="cta line" href="/for-teachers/standards/#${card.id}" lang="en">For teachers<span class="sr">: what ${esc(name)} covers</span></a></div>
       </div>
     </article>
   </div>
@@ -74,13 +84,19 @@ function hubCourse(c) {
 /* The hub with its two course parts written for what is open. */
 function hubWith(hub, registry, stories) {
     const open = registry.filter((m) => m.type === 'story' && m.course && !m.hidden && !m.retired);
-    if (open.length > 1) throw new Error('public/espanol/index.html draws one open unit: decide how /espanol/ shows the second, then teach hubCourse() in scripts/lib/lesson-switch.js');
-    const c = open.length ? { row: open[0], card: stories.find((x) => x.id === open[0].id) } : null;
+    if (new Set(open.map((m) => m.course.level)).size > 1) throw new Error('public/espanol/index.html draws one course: decide how /espanol/ shows a second level, then teach hubCourse() in scripts/lib/lesson-switch.js');
+    const c = open.sort((a, b) => a.course.unit - b.course.unit).map((row) => ({ row, card: stories.find((x) => x.id === row.id) }));
     return HUB_PARTS.reduce((h, name) => {
         if (!between(name).test(h)) throw new Error(`public/espanol/index.html has no <!-- BEGIN ${name} --> … <!-- END ${name} -->`);
         return h.replace(between(name), (_, x, y) => x + (name === 'CURSOS' ? hubCourse(c) : hubTop(c)) + y);
     }, hub);
 }
+
+/* The unit before it opens the next one from its own course list, stamp and passport, only while that one is open: a tag on its
+   page, which its js/app.js reads. Returns the unit before, or null. */
+const before = (registry, m) => (m.course ? registry.find((x) => x.type === 'story' && x.course && x.course.level === m.course.level && x.course.unit === m.course.unit - 1) || null : null);
+const nextTag = (m) => `<meta name="next-unit" content="${m.url}">\n`;
+const withNext = (html, m, on) => { const t = html.replace(/<meta name="next-unit"[^>]*>\n/, ''); return on ? t.replace(/<\/title>\n/, (x) => x + nextTag(m)) : t; };
 
 /* The row's own text, so the file keeps its layout. */
 function rowOf(src, id) {
@@ -113,10 +129,12 @@ function turn(root, id, on, { today, reason = '' } = {}) {
     if (course) {
         const hub = hubWith(rd(HUB(root)), JSON.parse(src).modules, cards.stories);
         out.push([HUB(root), hub]);
+        const prev = before(JSON.parse(src).modules, m);
+        if (prev) out.push([page(root, prev), withNext(rd(page(root, prev)), m, on)]);
     }
     let help = rd(HELP(root)).replace(waitsLine(id), '');
     if (!on) help = help.replace(new RegExp(`(        id: '${id}',[^\\n]*\\n)`), (x) => x + waitsLine(id));
     for (const [f, t] of [[HELP(root), help], [REG(root), src], [page(root, m), html], [CARDS, sims], ...out]) fs.writeFileSync(f, t);
 }
 
-module.exports = { disagreements, turn, hubWith, NOINDEX };
+module.exports = { disagreements, turn, hubWith, before, NOINDEX };

@@ -1131,7 +1131,9 @@ try {
     // `practiced` is said on the pop-up and /for-teachers/standards/ only, so it may not name a checked one.
     const tt = m.teacher || {}, tw = `registry: course "${m.id}" teacher`, keys = ['objective', 'grades', 'card', 'checked', 'practiced', 'source', 'workbooks'];
     for (const k of keys) if (!tt[k] || !tt[k].length) fail(`${tw}.${k} is missing`);
-    for (const k of Object.keys(tt)) if (!keys.includes(k)) fail(`${tw} has unknown key "${k}" (allowed: ${keys.join(', ')})`);
+    for (const k of Object.keys(tt)) if (![...keys, 'phrases'].includes(k)) fail(`${tw} has unknown key "${k}" (allowed: ${keys.join(', ')}, phrases)`);
+    // `phrases` (optional): the unit's "Say it in Spanish" page for teachers, opened by the pop-up's button.
+    if (tt.phrases && !fs.existsSync(path.join(root, 'public', tt.phrases))) fail(`${tw}.phrases: public${tt.phrases} does not exist`);
     const catalog = JSON.parse(read('public/data/skills.json')).skills, taught = [...new Set((rep.checks || []).flatMap((c) => (catalog[c.skill] || {}).standards || []))];
     for (const x of [...(tt.checked || []), ...(tt.practiced || [])]) if (!/^ACTFL \S/.test(x.code || '') || !String(x.how || '').trim()) fail(`${tw}: each standard needs a code ("ACTFL …", the name only) and how`);
     for (const x of tt.checked || []) if (!taught.includes(x.code)) fail(`${tw}.checked names "${x.code}", which no checkpoint question's skill carries`);
