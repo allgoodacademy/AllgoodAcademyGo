@@ -303,6 +303,9 @@ test('4. who never gets the opening, and addresses', { skip, timeout: 170000 }, 
                 await until(async () => { const a = await at(page); return a.world && a.hash === '#world' && !a.story; }, `${id} opens the map`);
                 assert.equal(await page.locator(`[data-m="${id}"], [data-meet="${id}"]`).count(), 0);
             }
+            // Havana has both its story and its lesson.
+            await page.locator('.pin', { hasText: 'Havana' }).evaluate((b) => b.click());
+            assert.match(await page.textContent('#card'), /Meet her[\s\S]*La Habana/);
             // With a lesson in progress, plain / goes straight to Home, and the button says so.
             const uid = await page.evaluate(() => window.agDash.uid);
             await db.doc(`artifacts/${APP}/users/${uid}/module_progress/social-intelligence`).set({ lastStep: 3, furthestStep: 3, step: 3, lastUpdated: new Date() });

@@ -495,7 +495,8 @@ test('AA-300: Learning shows how often each story of the world was opened, finis
     const row = (id) => page.$$eval(`#world-table tr[data-story="${id}"] td`, (t) => t.map((x) => x.textContent));
     assert.deepEqual(await row('fiji'), ['2', '1', '1']);
     assert.deepEqual(await row('bus'), ['1', '0', '0'], 'a test account is left out');
-    assert.match(await page.textContent('#world-table tr[data-story="cuba"] th'), /\(off\)/);
+    assert.doesNotMatch(await page.textContent('#world-table'), /\(off\)/, 'every story is on');
+    assert.deepEqual(await row('cuba'), ['0', '0', '0']);
     assert.deepEqual(errors, []);
     await ctx.close();
 });

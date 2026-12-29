@@ -4,7 +4,7 @@
 //
 //   on     true = the story can be opened. false = it is gone everywhere: no card, no "Meet" button on
 //          its place, no line in the list, and its address opens the map. Nothing says it's coming.
-//          Turning one on or off is this one word. (Cuba waits for William, 2026-12-28.)
+//          Turning one on or off is this one word. (William turned Cuba on, 2026-12-29: all 12 are on.)
 //   pic    the card's picture, s/<pic>-t.webp; pos is which part of it shows in the wide card.
 //
 // To add a story: a line here, its steps in stories.js, its pictures in s/, and `meet: '<id>'` on its
@@ -12,7 +12,7 @@
 export const CARDS = [
     { id: 'bus', on: true, title: 'The man on the bus', place: 'Cambodia', pic: 'bus-smile', pos: '50% 30%' },
     { id: 'fiji', on: true, title: 'The man with the boat', place: 'Fiji', pic: 'fiji-bula', pos: '50% 35%' },
-    { id: 'cuba', on: false, title: 'The lady by the Capitol', place: 'Cuba', pic: 'cuba-hola', pos: '50% 30%' },
+    { id: 'cuba', on: true, title: 'The lady by the Capitol', place: 'Cuba', pic: 'cuba-hola', pos: '50% 30%' },
     { id: 'paris', on: true, title: 'The bag that fell apart', place: 'Paris, France', pic: 'paris-lluvia', pos: '50% 70%' },
     { id: 'tren', on: true, title: 'Three students on the night train', place: 'Russia', pic: 'tren-risa', pos: '50% 50%' },
     { id: 'hielo', on: true, title: 'Four hours of daylight', place: 'Iceland', pic: 'hielo-coche', pos: '50% 80%' },
