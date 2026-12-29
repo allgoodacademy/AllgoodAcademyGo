@@ -12,13 +12,13 @@ const fresh = () => ({ u: '', runs: {}, used: {}, won: {}, stuck: {}, welcomed: 
 const readKey = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const writeKey = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: it plays, and forgets */ } };
 let S = Object.assign(fresh(), readKey(KEY));
-const save = () => writeKey(KEY, S);
+const save = () => { writeKey(KEY, S); if (window.FairLive) window.FairLive.pace(); };
 /* Whose place is this? The first student to be known keeps it. When someone else signs in on this device, the last
    student's place is put aside under their own id and this one's comes back. */
 function whose(uid) {
   if (!uid || S.u === uid) return;
   if (!S.u) { S.u = uid; return save(); }
-  writeKey(KEY + ':' + S.u, S); S = Object.assign(fresh(), readKey(KEY + ':' + uid), { u: uid }); save(); map();
+  writeKey(KEY + ':' + S.u, S); S = Object.assign(fresh(), readKey(KEY + ':' + uid), { u: uid }); save(); if (!(window.LabLive && window.LabLive.alone())) map();
 }
 
 /* ---------- sent ---------- */

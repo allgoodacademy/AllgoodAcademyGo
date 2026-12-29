@@ -140,3 +140,41 @@ a{color:inherit}
 @media(max-width:360px){.hoop .sgn.lg{font-size:12.5px!important}}
 .opts.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:560px){.answered .qt{--c:min(58px,17vw)!important}.answered .qwrap{grid-template-columns:auto minmax(0,1fr)}.answered .qwrap .opts:not(.w){grid-template-columns:minmax(0,1fr)}.answered .qwrap .opt svg{max-width:52px}.answered .marq{padding:12px 16px;font-size:18px;line-height:1.5}}
+
+/* Teach it live (live.js; the board and the seat are the site's: live-kit.css, lab-live.css) */
+:root{--teal-deep:var(--teal);--border:#d9c5a8;--display:var(--font-display)}
+.forclass{max-width:1180px;margin:18px auto 0;padding-top:16px;border-top:1px solid #ffffff2e}.board .forclass{border-top-color:var(--cream2);font-size:16px}.forclass .btn{min-height:44px;padding:8px 18px;font-size:16px;text-decoration:none}
+html.ab-student .forclass{display:none}   /* for a teacher; the links still work */
+html.lk-seated :is(.fbar,#app,.sky){display:none}
+html.lk-live body>#pats#pats#pats{display:block!important}   /* the drawings use its fills */
+.ll-board,.lk-seat{color:var(--ink);font-family:var(--font-ui)}
+.ll-board :is(h2,h3),.lk-seat h1{text-wrap:pretty}
+.ll-scene{display:flex;flex-direction:column;gap:18px;justify-content:safe center}.ll-scene>*{flex:none}
+.ll-body .lk-pick:has(label:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.fair-lit{justify-content:center}.fair-q{width:100%}.fair-q>.hoop:first-child{margin-top:18px}#lk-scr:focus,.ll-board h2:focus{box-shadow:none}
+.ll-scene .tower{max-height:min(320px,46vh)}.ll-scene .bal{max-height:min(330px,46vh)}.ll-scene .hoop .pt{max-width:150px}.ll-scene .seq figure{max-width:190px}
+.fair-open{display:grid;gap:14px;justify-items:center}.fair-open figure{margin:0;text-align:center}.fair-open>.seq{width:100%}.fair-open>.seq figure{max-width:112px}.fair-open>figure>svg{width:min(250px,34vh);display:block;margin:auto}
+.fair-pick{display:block}.fair-pick svg{display:block;width:4.4em;height:4.4em}
+.lk-big:has(.fair-pick){grid-template-columns:1fr 1fr}.lk-opts:has(.fair-pick){grid-template-columns:1fr 1fr}.lk-opts .fair-pick svg{width:92px;height:92px}
+.lk-you .fair-pick svg{width:84px;height:84px}
+.lk-opts button{font-size:19px}
+.fair-film .stage svg{max-height:calc(100vh - 330px)}.fair-film .say{color:var(--ink)}
+.fair-paper{color:inherit;font-weight:700}
+.lk-seat .tower,.lk-seat .bal{max-height:min(190px,30vh)}.lk-seat .fair-open>figure>svg{width:150px}.lk-seat .qt{--c:clamp(54px,11vh,84px)!important}
+.lk-seat .marq{font-size:20px;padding:12px 16px}
+@media(max-width:760px){.ll-body .lk-pick:has(label:nth-child(9)){grid-template-columns:1fr}}
+
+/* paper (paper.js) */
+.paper{max-width:1700px;margin:auto;padding:18px 16px 40px}.ptop h1{font-size:28px;flex:1}.note2{margin:8px 0 16px}.sheets{display:flex;flex-wrap:wrap;gap:22px;justify-content:safe center;overflow-x:auto}
+.ws{background:#fff;color:#000;width:8.5in;height:11in;flex:none;padding:.45in .55in;font-size:13pt;line-height:1.35;display:flex;flex-direction:column;overflow:hidden;--accent:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ws header{display:flex;justify-content:space-between;align-items:end;gap:20px;border-bottom:2px solid #000;padding-bottom:8px}.ws h2{font-size:22pt}.ws h3{font-size:14pt;margin:18px 0 6px}.ws .site{font-size:11pt}.ws header i{display:inline-block;width:2.6in;border-bottom:1.5px solid #000}
+.ws .tip{border:1.5px solid #000;border-radius:8px;padding:6px 12px;margin:12px 0}
+.ws ol,.ws ul{list-style:none;margin:0;padding:0}.ws ol{flex:1;display:grid;gap:10px;align-content:space-between}.ws ol.art{grid-template-columns:1fr 1fr;gap:7px 26px}.ws ol>li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px}.ws .no{font:700 15pt/1.2 var(--font-display)}
+.ws .big{font-size:15pt}.ws .gapx{display:inline-block;width:34px}
+.ws ul{display:grid;gap:3px 14px;margin-top:6px}.ws ul.four{grid-template-columns:repeat(4,minmax(0,1fr))}.ws ul.two{grid-template-columns:1fr 1fr}.ws ul li{display:flex;gap:7px;align-items:baseline}.ws .art ul li{flex-direction:column;align-items:center;gap:0}.ws ul svg{width:100%;max-width:.7in;display:block}
+.ws .art>li>div>p{font-size:12pt;margin-bottom:4px}.ws .seq figure{max-width:.84in;font-size:10pt}.ws .trio{display:flex;gap:10px;justify-content:center}.ws .trio svg{width:.85in}.ws .qt{--c:.54in!important;background:none;gap:0;padding:0;border:1px solid #000;border-radius:0}.ws .qt .pt{border:1px solid #000;border-radius:0;font-size:18pt}.ws .qt .pt.q0{box-shadow:none}
+.ws .talk{margin-top:12px}.ws .talk i{display:block;border-bottom:1.5px solid #000;height:30px}.ws footer{font-size:9.5pt;margin-top:10px}
+.ws.key ol{flex:none;gap:12px;margin-top:16px}.ws.key p+p{margin-top:2px}
+@media screen and (max-width:860px){.ws{zoom:.42}}
+@page{size:letter;margin:0}
+@media print{html,body{background:#fff}.fbar,.ptop,.note2,.sky,#live,#ag-rating{display:none!important}.paper{padding:0;max-width:none}.sheets{display:block;overflow:visible}.ws{break-after:page;margin:auto}.ws:last-child{break-after:auto}}

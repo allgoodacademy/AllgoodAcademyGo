@@ -44,6 +44,7 @@ export const LIVE_LESSONS = {
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
     'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
     'talking-through-conflict': { name: 'Talking Through Conflict', url: '/simulations/talking-through-conflict/' },
+    'the-figure-it-out-fair': { name: 'The Figure-It-Out Fair', url: '/simulations/the-figure-it-out-fair/' },
     'math-with-jodi': { name: 'Math with Jodi', url: '/jsh/math-with-jodi/' },
     'la-habana': { name: 'La Habana', url: '/espanol/la-habana/' },
     'la-selva': { name: 'La selva', url: '/espanol/la-selva/' },

@@ -12,6 +12,8 @@ const live = t => { const l = $('#live'); l.textContent = ''; setTimeout(() => {
 function show(html, focus) { if (stopAnim) { stopAnim(); stopAnim = null; } app.classList.remove('answered'); app.innerHTML = html + (/class="hero"/.test(html) ? '' : SKYLINE); $('#back').hidden = !!$('.hero'); $('#again').hidden = true; scrollTo(0, 0); const f = $(focus || 'h1,h2'); if (f) { if (!f.matches('button')) f.tabIndex = -1; f.focus({ preventScroll: true }); if (!f.matches('button')) f.style.outline = 'none', f.style.boxShadow = 'none'; } }
 const on = (sel, fn) => app.querySelectorAll(sel).forEach((e, i) => e.addEventListener('click', ev => fn(e, i, ev)));
 
+/* for a teacher, and never on a student's own page (fair.css); live.js and paper.js do the work */
+const forClass = id => `<div class="forclass row"><span>Teaching a class?</span><button type="button" class="btn two" data-fair-teach="${id}">Teach ${id ? 'this booth' : 'a booth'} live</button>${id ? `<a class="btn two" href="#${id}-paper">Paper sheet</a>` : ''}</div>`;
 /* ---------- the fairground ---------- */
 function map() {
   run = null; const goldLeft = BOOTHS.find(b => S.won[b.id] && !S.gold[b.id]), late = BOOTHS.find(b => due(b.id)), next = BOOTHS.find(b => b.open && !has(b.id));
@@ -20,7 +22,7 @@ function map() {
     if (!b.open) return `<div class="booth shut">${awning('#6c4a68', 1)}<div class="in"><b>${b.name}</b><span class="st">${b.part}. Opening soon</span></div></div>`;
     const r = S.runs[b.id], w = S.won[b.id], st = due(b.id) ? 'Time for a quick check' : S.polish[b.id] ? 'Ribbon needs a polish' : w ? (S.stuck[b.id] ? 'Ribbon won, and it stuck' : 'Ribbon won') : r && /ribbon/.test(r.phase) ? 'Ready for the ribbon' : b.part;
     return `<button class="booth${next === b ? ' next' : ''}" data-b="${b.id}">${awning(ACC[b.part])}<span class="in"><b>${b.name}</b>${w ? `<span class="tag">${S.gold[b.id] ? 'Gold ribbon' : 'Ribbon'}</span>` : next === b ? `<span class="tag">${r ? 'Keep going' : 'Start here'}</span>` : '<span></span>'}<span class="bl"><span class="sr">${bulbSay(r)}</span>${fills(r).map(f => bulb(f, 1)).join('')}</span><span class="st">${st}</span><span class="art">${BOOTHART[b.id]}</span><span class="st" style="grid-column:1/-1">${b.blurb}</span></span></button>`;
-  }).join('')}</div><div class="under row"><span>${wins()} of 9 cars lit on the wheel.</span><button class="btn two" id="hello">Hear the welcome again</button></div></section>`);
+  }).join('')}</div><div class="under row"><span>${wins()} of 9 cars lit on the wheel.</span><button class="btn two" id="hello">Hear the welcome again</button></div>${forClass('')}</section>`);
   window.spin = false;
   const enter = id => due(id) ? checkBack(id) : goIn(id);
   $('#go').onclick = () => { if (!late && !next && goldLeft) return gold(goldLeft.id); const id = (late || next || BOOTHS[0]).id; if (!S.welcomed) play('welcome', () => { S.welcomed = 1; save(); map(); }); else enter(id); };
@@ -33,29 +35,32 @@ const bulbSay = r => `${r ? r.lit.filter(Boolean).length : 0} of 3 bulbs lit${r 
 const frame = (b, inner, can) => `<div class="stand" style="--accent:${ACC[b.part]}">${awning(ACC[b.part])}<div class="board"><div class="top"><div><h1 class="nm">${b.name}</h1>${can ? `<div class="can">${can}</div>` : ''}</div><div class="bulbs" role="img" aria-label="${bulbSay(run)}">${fills(run).map(f => bulb(f)).join('')}</div></div>${inner}</div></div>`;
 function goIn(id) {
   const b = booth(id); run = S.runs[id] || null; const w = has(id);
-  show(frame(b, `<div class="mid"><div><p class="lead">${b.blurb}</p><ul class="cans">${b.can.map((c, i) => `<li>${bulb(fills(run)[i], 1)}<span>${c}</span></li>`).join('')}</ul><div class="row">${run && !w ? `<button class="btn" id="cont">Keep going</button><button class="btn two" id="watch">Watch how it works</button>` : `<button class="btn" id="watch">Watch how it works</button><button class="btn two" id="cont">${w ? 'Play it again' : 'Skip to the practice'}</button>${w ? '<button class="btn two" id="gold">Gold round</button>' : ''}`}</div></div>${w ? ribbonArt(ACC[b.part]) : jodi('happy')}</div>`));
+  show(frame(b, `<div class="mid"><div><p class="lead">${b.blurb}</p><ul class="cans">${b.can.map((c, i) => `<li>${bulb(fills(run)[i], 1)}<span>${c}</span></li>`).join('')}</ul><div class="row">${run && !w ? `<button class="btn" id="cont">Keep going</button><button class="btn two" id="watch">Watch how it works</button>` : `<button class="btn" id="watch">Watch how it works</button><button class="btn two" id="cont">${w ? 'Play it again' : 'Skip to the practice'}</button>${w ? '<button class="btn two" id="gold">Gold round</button>' : ''}`}</div></div>${w ? ribbonArt(ACC[b.part]) : jodi('happy')}</div>${forClass(id)}`));
   const start = () => { if (!run || w) { run = newRun(id); S.runs[id] = run; save(); } resume(); };
   if (w) $('#gold').onclick = () => gold(id); $('#cont').onclick = start; $('#watch').onclick = () => play(id, start);
 }
 function resume() { if (run.phase === 'ribbon-ready' || run.phase === 'ribbon') return ribbonIntro(); if (run.phase === 'done') return done(); ask(); }
 
 /* ---------- animated explainer ---------- */
-function play(id, then) {
+/* `box`: draw it there and not on the page (the board of a live class, live.js). */
+function play(id, then, box) {
   const I = INTROS[id], b = booth(id) || { part: 'Words', name: I.title }, n = I.lines.length; let A = AUDIO[id], au = A ? new Audio(A.src) : null, i = 0, t0 = 0, t = 0, going = !still || !!A, raf = 0, last = 0;
-  const dur = k => A ? ((A.starts[k + 1] ?? A.end) - A.starts[k]) * 1000 : 1500 + I.lines[k][0].split(' ').length * 430;
-  show(`<div class="stand" style="--accent:${ACC[b.part]}">${awning(ACC[b.part])}<div class="board play"><div class="top"><div><h1 class="nm">${I.title}</h1></div><button class="btn two" id="skip">Skip</button></div><div class="stage"></div><div class="say">${jodi('avatar')}<span></span></div><div class="row"><button class="btn two" id="prev">Back</button><button class="btn two" id="pp"></button><div class="dots" aria-hidden="true">${I.lines.map(() => '<i></i>').join('')}</div><button class="btn" id="nx">Next</button></div></div></div>`);
+  const at = box || app, dur = k => A ? ((A.starts[k + 1] ?? A.end) - A.starts[k]) * 1000 : 1500 + I.lines[k][0].split(' ').length * 430;
+  const inner = `<div class="stage"></div><div class="say">${jodi('avatar')}<span></span></div><div class="row"><button class="btn two" id="prev">Back</button><button class="btn two" id="pp"></button><div class="dots" aria-hidden="true">${I.lines.map(() => '<i></i>').join('')}</div><button class="btn" id="nx">Next</button></div>`;
+  if (box) box.innerHTML = `<div class="play fair-film" style="--accent:${ACC[b.part]}">${inner}</div>`;
+  else show(`<div class="stand" style="--accent:${ACC[b.part]}">${awning(ACC[b.part])}<div class="board play"><div class="top"><div><h1 class="nm">${I.title}</h1></div><button class="btn two" id="skip">Skip</button></div>${inner}</div></div>`);
   if (au) au.muted = !Voice.on; Voice.now = au; Voice.draw();
   /* with sound, the picture follows her words: cues are [second in the recording, how far along the picture is] */
   const along = () => { if (!A) return t / dur(i); const c = A.starts[i] + t / 1000, q = A.cues && A.cues[i]; if (!q) return (c - A.starts[i]) / Math.max(.3, A.ends[i] - A.starts[i]); const k = q.findIndex(x => x[0] > c); if (k < 0) return q[q.length - 1][1]; if (!k) return q[0][1]; const [a, u] = q[k - 1], [b2, w] = q[k]; return u + (w - u) * (c - a) / (b2 - a); };
   const stage = $('.stage'), draw = () => { stage.innerHTML = I.lines[i][1](still ? 1 : Math.max(0, Math.min(1, along()))); };
-  const line = () => { const cap = $('.say span'); cap.textContent = I.lines[i][0]; if (!au || au.muted) live(I.lines[i][0]); app.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k <= i)); $('#prev').disabled = !i; $('#nx').textContent = i === n - 1 ? (id === 'welcome' ? 'Let\u2019s go' : 'My turn') : 'Next'; t = 0; draw(); };
+  const line = () => { const cap = $('.say span'); cap.textContent = I.lines[i][0]; if (!au || au.muted) (box ? $('#ll-say').textContent = I.lines[i][0] : live(I.lines[i][0])); at.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k <= i)); $('#prev').disabled = !i; if (box) $('#nx').disabled = i === n - 1; $('#nx').textContent = i === n - 1 && !box ? (id === 'welcome' ? 'Let\u2019s go' : 'My turn') : 'Next'; t = 0; draw(); };
   const lab = () => { const b = $('#pp'); if (b) b.textContent = going ? 'Pause' : 'Play'; };
   const tick = ts => { raf = requestAnimationFrame(tick); if (!last) last = ts; const d = ts - last; if (d < 30) return; last = ts; if (!going) return; if (au) { const c = au.currentTime, k = A.starts.findLastIndex(x => x <= c + .02); if (k > i) { i = k; line(); } t = (c - A.starts[i]) * 1000; draw(); if (au.ended) { going = false; lab(); } return; } t += Math.min(d, 100); draw(); if (t > dur(i) + 700) { if (i < n - 1) { i++; line(); } else { going = false; lab(); } } };
   if (still && !au) $('#pp').hidden = true; else raf = requestAnimationFrame(tick);
   const seek = () => { if (au) { au.currentTime = A.starts[i]; if (going || au.ended) { going = true; au.play().catch(() => { if (au) { going = false; lab(); } }); lab(); } } };
   stopAnim = () => { cancelAnimationFrame(raf); if (au) au.pause(); Voice.now = null; };
   $('#pp').onclick = () => { if (!going && i === n - 1 && (au ? au.ended : t >= dur(i))) { i = 0; line(); if (au) au.currentTime = 0; } going = !going; if (au) going ? au.play().catch(() => { if (au) { going = false; lab(); } }) : au.pause(); lab(); };
-  $('#nx').onclick = () => { if (i === n - 1) return then(); i++; line(); seek(); }; $('#prev').onclick = () => { i--; line(); seek(); }; $('#skip').onclick = then;
+  $('#nx').onclick = () => { if (i === n - 1) return then(); i++; line(); seek(); }; $('#prev').onclick = () => { i--; line(); seek(); }; if (!box) $('#skip').onclick = then;
   if (au) au.addEventListener('error', () => { au = null; A = null; last = 0; Voice.now = null; Voice.broken(); if (still) { cancelAnimationFrame(raf); $('#pp').hidden = true; } else going = true; lab(); }, { once: true });
   lab(); line(); if (au) au.play().catch(() => { if (au) { going = false; lab(); } });
 }
@@ -290,7 +295,7 @@ function ribbonIntro() {
 }
 function backTo() { const b = booth(run.lesson), n = run.ribbon.got.filter(Boolean).length, off = [0, 1, 2].filter(i => !run.lit[i]), one = off.length === 1; card(b, jodi('encouraging'), n === 3 ? 'So close' : 'A little more practice first', `<p class="lead">You got ${n} of 5. ${one ? 'This bulb needs' : 'These bulbs need'} a little more, and then the ribbon round opens again:</p><ul class="cans">${off.map(i => `<li>${bulb(i === run.obj ? 1 / 3 : 0, 1)}<b>${b.can[i]}</b></li>`).join('')}</ul>`, '<button class="btn" id="a">Back to it</button>'); $('#a').onclick = ask; }
 function rest() { const b = booth(run.lesson); run.rested = true; save(); card(b, jodi('encouraging'), 'This one takes a while', `<p class="lead">You\u2019ve stuck with it, and that counts. A break really does help with this kind of thinking. Everything you\u2019ve done is saved.</p>`, '<button class="btn" id="a">Take a break</button><button class="btn two" id="w">Watch it again</button><button class="btn two" id="k">Keep trying</button>'); $('#a').onclick = map; $('#k').onclick = ask; $('#w').onclick = () => play(run.lesson, ask); }
-const showed = (r, i) => `${r.own[i]} of ${r.tries[i]} right on your own`;
+const showed = (r, i) => r.tries[i] ? `${r.own[i]} of ${r.tries[i]} right on your own` : 'You did this one with your class';
 function done() {
   const b = booth(run.lesson), first = !S.won[run.lesson]; S.won[run.lesson] = now(); delete S.stuck[run.lesson]; delete S.polish[run.lesson]; if (!S.rec[run.lesson] || run.q) S.rec[run.lesson] = { own: run.own.slice(), tries: run.tries.slice(), got: run.ribbon ? run.ribbon.got.filter(Boolean).length : 0, on: now() }; save(); if (first) ribbonWon(run.lesson); window.spin = true;
   card(b, ribbonArt(ACC[b.part]), 'You won the ribbon!', `<ul class="cans">${b.can.map((c, i) => `<li>${bulb(1, 1)}<span><b>${c}</b><br><span class="note">${showed(run, i)}</span></span></li>`).join('')}</ul><p>Your ribbon lit a car on the Ferris wheel. Come back in a couple of days and we\u2019ll see what stuck.</p>`, '<button class="btn" id="a">See the wheel</button><button class="btn two" id="g">Try the gold round</button>'); $('#a').onclick = map; $('#g').onclick = () => gold(b.id);
@@ -364,4 +369,4 @@ function checkDone() {
   card(b, jodi('encouraging'), got.filter(Boolean).length ? 'Most of it stuck' : 'Let\u2019s warm this back up', `<p class="lead">That happens to everybody. Let\u2019s top up ${got.filter(g => !g).length > 1 ? 'these bulbs' : 'this bulb'} so your ribbon shines again. It\u2019s still yours, and so is your light on the wheel.</p><ul class="cans">${b.can.map((c, i) => got[i] ? '' : `<li>${bulb(i === miss ? 1 / 3 : 0, 1)}<b>${c}</b></li>`).join('')}</ul>`, '<button class="btn" id="a">Top it up</button><button class="btn two" id="m">Later</button>'); $('#a').onclick = ask; $('#m').onclick = map;
 }
 
-$('#back').onclick = map; $('#again').onclick = () => play(run.lesson, ask); window.spin = false; map();
+$('#back').onclick = () => { if (/-paper$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); map(); }; $('#again').onclick = () => play(run.lesson, ask); window.spin = false; map();
