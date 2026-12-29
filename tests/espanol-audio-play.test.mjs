@@ -27,7 +27,7 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const STORIES = ['el-amanecer'];   // La Habana V2, La selva V2, El Mundial V2 and El Viaje V2 have their own test below
-const VOICES = { 'nivel-1': 'nivel-1-hola' };
+const VOICES = { 'nivel-1': 'nivel-1-hola', 'nivel-1/unidad-2': 'nivel-1-numeros' };
 const FILMS = { 'la-habana': ['la-habana-v2', 'lh2'], 'la-selva': ['la-selva-v2', 'ls2'], 'el-mundial': ['el-mundial-v2', 'em2'], 'el-viaje': ['el-viaje-v2', 'ev2'] };   // their voices' folder and file prefix
 const CHROMEBOOK = { width: 1366, height: 768 };
 
@@ -169,13 +169,14 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
         }
 
         // Español, Level 1 (AA-268): its lines are looked up as "speaker|text". The first story, with no session to save to.
-        for (const refuse of [false, true]) {
-            await t.test(`nivel-1: ${refuse ? 'play() refused: the words stay and Seguir is never locked' : 'the first three lines play their own MP3s'}, never the browser voice`, async () => {
-                const { ctx, page, errors } = await open(browser, base, 'nivel-1', { refuse });
-                await page.waitForSelector('#m [data-start]', { timeout: 15000 });
+        for (const [slug, file] of [['nivel-1', /\/assets\/audio\/espanol\/nivel-1-hola\/n1-[\w-]+\.mp3$/], ['nivel-1/unidad-2', /\/assets\/audio\/espanol\/nivel-1-numeros\/n2-[\w-]+\.mp3$/]]) for (const refuse of [false, true]) {
+            await t.test(`${slug}: ${refuse ? 'play() refused: the words stay and Seguir is never locked' : 'the first three lines play their own MP3s'}, never the browser voice`, async () => {
+                const { ctx, page, errors } = await open(browser, base, slug, { refuse });
+                await page.waitForSelector(slug === 'nivel-1' ? '#m [data-start]' : '#m .tvc', { timeout: 15000 });
                 assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
                 await page.mouse.click(5, 300);
                 await page.evaluate(() => { P.tr = 'jose'; P.hi = 1; P.auto = false; useT(); go('e1'); });
+                if (slug !== 'nivel-1') await page.click('#m [data-ok]');   // Unit 2's story opens on its own title
                 const lines = [];
                 for (let i = 0; i < 3; i++) {
                     lines.push((await page.innerText('.sy h1')).trim());
@@ -184,7 +185,7 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 }
                 assert.equal(new Set(lines).size, 3, JSON.stringify(lines)); assert.ok(lines.every(Boolean));
                 const plays = await page.evaluate(() => window.__plays);
-                assert.ok(plays.length >= 3); for (const u of plays) assert.match(u, /\/assets\/audio\/espanol\/nivel-1-hola\/n1-[\w-]+\.mp3$/);
+                assert.ok(plays.length >= 3); for (const u of plays) assert.match(u, file);
                 assert.equal(await page.evaluate(() => window.__voice), 0, 'the browser voice was used');
                 assert.deepEqual(errors, []);
                 await ctx.close();

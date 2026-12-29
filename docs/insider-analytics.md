@@ -193,7 +193,7 @@ which is what every figure on Insider is computed from. A module that passes `st
 
 **Español, Level 1** (`/espanol/nivel-1/`, AA-268) rides the same stream. It is a course, not a story: a `step` is a stop of
 its path finished (25, counted, in whatever order), so `step` can be the same number on two students for different stops.
-`module_complete` is the stamp after the checkpoint. It has no Puertas and no mastery rule yet. While its registry row is
+`module_complete` is the stamp after the checkpoint. **Unit 2** (`/espanol/nivel-1/unidad-2/`, `espanol-n1-u2`) is a module of its own with 31 stops, and works the same way. A course has no Puertas and no mastery rule yet. While its registry row is
 `hidden`, only admins and test accounts reach it.
 
 **Español stories** (`/espanol/*`, 2026-11-27) report on one stream, `espanol`, loaded by
@@ -327,6 +327,7 @@ the moments that matter. Steps per module:
 | La Habana | sections reached | 6 |
 | El amanecer | sections reached | 7 |
 | Español, Level 1 · Unidad 1: ¡Hola! | sections reached | 25 |
+| Español, Level 1 · Unidad 2: Números y fechas | sections reached | 31 |
 | Estampas · Heredia, Nivel 1 | sections reached | 7 |
 | Estampas · Heredia, Nivel 2 | sections reached | 8 |
 | Estampas · Heredia, Nivel 3 | sections reached | 7 |

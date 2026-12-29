@@ -54,7 +54,7 @@ test('every Español story and every simulation in the registry qualifies, but f
         await maybeOffer({ module: m.id });
         assert.equal(shown.length, m.saveOffer === false ? 0 : 1, m.id);   // the Español course never asks a student to sign in (AA-268)
     }
-    assert.deepEqual(REGISTRY.modules.filter((m) => m.saveOffer === false).map((m) => m.id), ['espanol-n1-u1']);
+    assert.deepEqual(REGISTRY.modules.filter((m) => m.saveOffer === false).map((m) => m.id), ['espanol-n1-u1', 'espanol-n1-u2']);
 });
 
 test('never after a game, Pattern Lab included', async () => {

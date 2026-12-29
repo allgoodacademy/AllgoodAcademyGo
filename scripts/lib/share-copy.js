@@ -47,7 +47,11 @@ function contentHash(root, row) {
   const dir = path.join(root, 'public', row.url);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return null;
   const h = crypto.createHash('sha256');
-  for (const f of filesUnder(dir)) {
+  // Not a page inside it that is another module's own (Español Unit 2 is inside Unit 1's folder).
+  const reg = path.join(root, 'public/data/modules-registry.json');
+  const inside = (fs.existsSync(reg) ? JSON.parse(fs.readFileSync(reg, 'utf8')).modules : [])
+    .filter((m) => m.url && m.url !== row.url && m.url.startsWith(row.url)).map((m) => path.join(root, 'public', m.url));
+  for (const f of filesUnder(dir).filter((x) => !inside.some((d) => x.startsWith(d)))) {
     const rel = path.relative(dir, f).split(path.sep).join('/');
     const src = ownText(fs.readFileSync(f, 'utf8'));
     h.update(`${rel}\n${src}\n\0`);

@@ -41,6 +41,8 @@ on:
       - 'tests/nivel-1-walk.test.mjs'
       - 'tests/nivel-1-live-walk.test.mjs'
       - 'tests/helpers/nivel-1-play.mjs'
+      - 'tests/nivel-1-u2-walk.test.mjs'
+      - 'tests/helpers/nivel-1-u2-play.mjs'
       - 'tests/helpers/la-habana-play.mjs'
       - 'public/js/story-tracking.js'
       - 'public/mission-control/espanol-report.js'
@@ -67,6 +69,10 @@ jobs:
           - { lesson: nivel-1-walk, only: '^small' }
           - { lesson: nivel-1-walk, only: '^phone' }
           - { lesson: nivel-1-walk, only: 'rules|teacher|hidden' }
+          - { lesson: nivel-1-u2-walk, only: '^laptop' }
+          - { lesson: nivel-1-u2-walk, only: '^small' }
+          - { lesson: nivel-1-u2-walk, only: '^phone' }
+          - { lesson: nivel-1-u2-walk, only: 'rules|teacher|hidden' }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

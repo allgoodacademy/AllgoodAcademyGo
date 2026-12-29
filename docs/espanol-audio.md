@@ -5,7 +5,8 @@ instead of the browser's speech voice: El Viaje (`el-viaje-v2`, 2026-12-27), La 
 El Mundial (`el-mundial-v2`, 2026-12-27), La Habana (`la-habana`, 2026-11-28) and El amanecer
 (`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
 (`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles). Español, Level 1
-(`nivel-1-hola`, 2026-12-28, AA-268) came with its clips already approved; see "Level 1" below.
+(`nivel-1-hola`, 2026-12-28, AA-268) came with its clips already approved, and so did
+its Unit 2 (`nivel-1-numeros`, 2026-12-29); see "Level 1" below.
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
 Students' browsers never talk to ElevenLabs. `<story>` below is the story's folder name.
 
@@ -149,6 +150,15 @@ there is no queued line, so no `sayQ()`.
 - **`files: "approved"` makes `scripts/render-espanol-audio.mjs` refuse**, so nobody pays to render them again by accident. Some speakers have no known voice id (`null` in `cast`). To change a line, ask William for a new clip, add it under its own name, and update the lines file and the manifest together. William's own film lines (`host`) also need their sounds in `public/espanol/nivel-1/js/sonidos.js`, which his mouth is drawn from. Eight of his lines were changed that way on 2026-12-29, to mix in Spanish.
 
 Coverage: `tests/helpers/nivel-1.mjs` `spoken()` lists every line the course can say (every question, practice sentence, film line and traveler), and `tests/espanol-audio.test.mjs` holds the lines file and the manifest to exactly that list.
+
+### Español, Level 1, Unit 2 (`nivel-1-numeros`, AA-268)
+
+955 clips, delivered approved, with Unit 1's three rules above (`speaker|text` keys, files named by their own bytes with the prefix `n2`, `files: "approved"`). Clips are fetched one at a time, as they are needed. Two things are its own:
+
+- **A birthday is put together from two clips**, `voz|dia:<1-31>` and `voz|mes:<1-12>`. All 43 are fetched before a student picks, always in the same order, so nothing on the network says which date it was.
+- **`guia|…`** is the teacher's sentence on the "Say it in Spanish" page (`js/maestra.js`), which only a signed-in teacher's page fetches.
+
+William's film lines need their sounds in `public/espanol/nivel-1/unidad-2/js/sonidos.js`, and the films' times are in `js/tiempos.js`. Coverage: `tests/helpers/nivel-1-u2.mjs` `spoken()`.
 
 ### El amanecer
 

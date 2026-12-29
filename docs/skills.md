@@ -87,6 +87,7 @@ An Español course (a story row with `course`) is weeks of short pieces. Only it
 
 - **Key:** `cp:<id>`, a question of the course's checkpoint (`U.checkpoint` in `public/espanol/nivel-1/js/u1.js`). Read from `curso_check` with `firstTry: true`, which the page sends once per student and question, for good. A second go is sent with `firstTry: false` and is read by nothing.
 - **Skills of Level 1, Unit 1:** `es.greet.names`, `es.greet.day`, `es.feeling.estar`, `es.sound.vowels` and `es.register.tu-usted` (which El Mundial's first version already used; its id and words are unchanged). Each question carries the skill of its own Can-Do line.
+- **Skills of Level 1, Unit 2:** `es.number.1-10` (Estampas' own; its id and words are unchanged), `es.number.11-31`, `es.age.tener`, `es.date.calendar` and `es.date.days`. Two questions each, keys `cp:k1`…`cp:k10`.
 - **On the card:** `teach` names the piece that teaches it ("Semana 2, ¿Cómo está?"), so a teacher is sent there and not to the checkpoint.
 - **Not yet:** badges count no course, as with the historias (`skipsBadges`).
 

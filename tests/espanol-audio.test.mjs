@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { course, spoken } from './helpers/nivel-1.mjs';
+import * as unit2 from './helpers/nivel-1-u2.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const norm = t => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim();
@@ -20,7 +21,7 @@ const STORIES = fs.readdirSync(path.join(ROOT, 'scripts/espanol-audio'))
 const SERIES = { 'estampas-heredia': { series: 'estampas', place: 'heredia' } };
 
 // A story whose page is at another story's address, and one whose page has been replaced by it.
-const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial', 'el-viaje-v2': 'el-viaje', 'nivel-1-hola': 'nivel-1' };
+const FOLDER = { 'la-habana-v2': 'la-habana', 'la-selva-v2': 'la-selva', 'el-mundial-v2': 'el-mundial', 'el-viaje-v2': 'el-viaje', 'nivel-1-hola': 'nivel-1', 'nivel-1-numeros': 'nivel-1/unidad-2' };
 const REPLACED = new Set(['la-habana']);
 
 // Where a line is in the manifest: by its words, or, when many people say the same words (Español, Level 1), "speaker|words".
@@ -51,7 +52,7 @@ function load(story) {
   // Español, Level 1 (AA-268) keeps its scripts in js/: app.js speaks, site.js reads the manifest.
   const course1 = path.join(ROOT, 'public/espanol', slug, 'js/app.js');
   if (fs.existsSync(course1)) {
-    const js = ['app.js', 'site.js', 'u1.js', 'video.js'].map(f => fs.readFileSync(path.join(path.dirname(course1), f), 'utf8')).join('\n');
+    const js = ['app.js', 'site.js', 'u1.js', 'video.js', 'u2.js', 'numeros.js', 'maestra.js'].filter(f => fs.existsSync(path.join(path.dirname(course1), f))).map(f => fs.readFileSync(path.join(path.dirname(course1), f), 'utf8')).join('\n');
     return { src, dir, manifest, html: fs.readFileSync(page, 'utf8') + js, js, prefix: src.prefix };
   }
   const parts = path.join(ROOT, 'public/espanol', slug, 'player.js');
@@ -66,7 +67,7 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje-v2', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia', 'nivel-1-hola'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje-v2', 'la-selva-v2', 'el-mundial-v2', 'la-habana', 'la-habana-v2', 'el-amanecer', 'estampas-heredia', 'nivel-1-hola', 'nivel-1-numeros'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
 // Lines with no page that says them: recorded ahead of their page, or left from a version the page has replaced. Each one is exempt only from the
@@ -215,7 +216,22 @@ const NIVEL1_SITES = [
   "w,c.es",
   "w,q",
 ];
+// The same for Unit 2's app.js.
+const UNIT2_SITES = [
+  "'daniela',b.dataset.a||w", "'marisol','¡Hasta luego!'", "'marisol','¡Muy bien!'", "'marisol',t", "'valeria',c.q", "'valeria',q", "'voz','¡Bingo!'", "'voz','¡Muy bien!'",
+  "'voz',DL(k)", "'voz',DL(m)", "'voz',F.ask", "'voz',ML(k)", "'voz',ML(m)", "'voz',NL(k)", "'voz',NL(n)", "'voz',U.lugares[+b.dataset.i][0]+'.'", "'voz',a", "'voz',cap1(X.NW[+b.dataset.n])+'.'",
+  "'voz',cnt(n)", "'voz',o.es", "'voz',say1", "'voz',sent(h,a)", "'voz',t", "'yo',Q.o[0]", "...au", "Q.w,Q.q", "Q.w,q", "Q.w||'voz',q", "c.aw||'valeria',c.a", "g.w,g.es", "id,`¡Hola! Me llamo ${v.n}.`",
+  "s.dataset.sw,s.dataset.st", "vo,l.es",
+];
 const EXTRACT = {
+  // Español, Level 1, Unit 2 (AA-268): the same, from its own data (tests/helpers/nivel-1-u2.mjs).
+  'nivel-1-numeros': ({ js }) => {
+    const c = unit2.course();
+    const sites = [...new Set([...c.app.matchAll(/\b(?:talk|play|hear|blip)\(((?:[^()]|\([^()]*\))+)\)/g)].map(m => m[1]))].filter(a => a !== 'w,t').sort();
+    assert.deepEqual(sites, [...UNIT2_SITES].sort(), 'app.js speaks something this test does not know how to read: add it to tests/helpers/nivel-1-u2.mjs');
+    assert.match(js, /const MANIFEST = '\/assets\/audio\/espanol\/nivel-1-numeros\/manifest\.json'/);
+    return new Set([...unit2.spoken(c)].map(norm));
+  },
   // Español, Level 1, Unit 1 (AA-268): every line for every traveler, from the course's own data (tests/helpers/nivel-1.mjs,
   // the approved course's need.js). Keyed "speaker|words". A new way of speaking in app.js fails here until it is read too.
   'nivel-1-hola': ({ js }) => {

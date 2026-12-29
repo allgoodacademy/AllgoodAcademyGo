@@ -1287,8 +1287,9 @@ function drawCourse(i, dlg, sk) {
     const skills = [...new Set(items.flatMap((x) => x.skills || []))].map((id) => (sk[id] || {}).canDo).filter(Boolean);
     const weeks = i.course.weekNames;
     const std = (x, tag, cls) => `<li><span class="tag${cls}">${tag}</span><b>${esc(x.code.replace(/^ACTFL /, ''))}</b><span>${esc(x.how)}</span></li>`;
-    const books = tt ? tt.workbooks.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">Week ${k + 1}<span class="sr"> workbook (PDF, opens in a new tab)</span></a>`).join(' ') : '';
-    const inside = [...(tt ? [['Print', `A workbook for each week<span class="wb">${books}</span>`]] : []), ['Videos', 'One a week, about 2 minutes'], ['Practice', 'Four short days a week']];
+    const books = tt && tt.workbooks ? tt.workbooks.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">Week ${k + 1}<span class="sr"> workbook (PDF, opens in a new tab)</span></a>`).join(' ') : '';
+    const say = tt && tt.phrases ? `<button class="sc-btn ghost" type="button" data-phrases="${esc(tt.phrases)}">Say it in Spanish</button>` : '';
+    const inside = [...(books ? [['Print', `A workbook for each week<span class="wb">${books}</span>`]] : []), ['Videos', 'One a week, about 2 minutes'], ['Practice', 'Four short days a week']];
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head sc-c-head">
             <div class="sc-d-txt">
@@ -1298,7 +1299,7 @@ function drawCourse(i, dlg, sk) {
                 <p>${esc(tt ? tt.objective : i.blurb)}</p>
                 <p class="sc-tmeta">${esc([tt ? `Grades ${tt.grades}` : '', estimate(i.minutes)].filter(Boolean).join(' · '))}</p>
                 ${t ? '' : `<p class="sc-eprog">${p && p.state === 'go' && p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(p ? p.line : 'Not started')}</span></p>`}
-                <div class="sc-btns">${TCH && t ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
+                <div class="sc-btns">${TCH && t ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}${say}</div>
                 ${TCH && t ? TCH.detailAfter(i) : ''}
             </div>
             <div class="sc-art" aria-hidden="true">${courseArt(i)}</div>
@@ -1316,6 +1317,14 @@ function drawCourse(i, dlg, sk) {
             </div>
         </div>
         <div class="sc-d-more">${row('Más cursos', of('story').filter((x) => isCourse(x) && x.id !== i.id), { lang: 'es' })}</div>`;
+    // "Say it in Spanish" (AA-268): the unit's phrase page, for teachers. Its file is fetched on the first press.
+    const sayBtn = dlg.querySelector('[data-phrases]');
+    if (sayBtn) sayBtn.onclick = () => {
+        if (window.MAESTRA) { window.MAESTRA.open(); return; }
+        const s = document.createElement('script');
+        s.src = sayBtn.dataset.phrases; s.onload = () => window.MAESTRA.open(); s.onerror = () => s.remove();
+        document.head.append(s);
+    };
     wireRows(dlg);
 }
 function drawEstampa(i, dlg, sk) {

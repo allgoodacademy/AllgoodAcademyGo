@@ -41,7 +41,7 @@ const fade=`<path d="M-97 -14 C-106 -50 -106 -98 -88 -128 L-74 -92 C-84 -70 -88 
 const under=`<path d="M-66 -92 C-72 -76 -62 -60 -44 -64 C-50 -72 -46 -82 -36 -86 C-30 -68 -10 -60 6 -66 C-2 -74 0 -84 8 -88 C16 -70 36 -62 50 -70 C42 -78 46 -88 56 -92 Z" fill="${H}"/>`;
 const W={
  /* William: the picture he chose, untouched. The smile and the closed eyes are layers on top, so his mouth can move and he can look tired. */
- william:(p,m)=>{const im=f=>`<image href="img/${f}.webp" x="-271" y="-217.700" width="548" height="548"/>`,z=/^(cansado|hablac)$/.test(m),h=/^habla/.test(m),
+ william:(p,m)=>{const im=f=>`<image href="/espanol/nivel-1/img/${f}.webp" x="-271" y="-217.700" width="548" height="548"/>`,z=/^(cansado|hablac)$/.test(m),h=/^habla/.test(m),
   op=(rx,ry,cy)=>`<path d="M${-rx} ${cy-ry*.35} Q0 ${cy-ry*1.05} ${rx} ${cy-ry*.35} Q${rx*.8} ${cy+ry} 0 ${cy+ry} Q${-rx*.8} ${cy+ry} ${-rx} ${cy-ry*.35} Z" fill="#5D1F18" stroke="#4A1F17" stroke-width="4" stroke-linejoin="round"/>`,
   yawn='<ellipse cy="72" rx="20" ry="22" fill="#5D1F18" stroke="#4A1F17" stroke-width="4"/><path d="M-13 57 Q0 62 13 57 L10 64 Q0 68 -10 64Z" fill="#FBF9F4"/><path d="M-12 84 Q0 74 12 84 Q7 91 0 91 Q-7 91 -12 84Z" fill="#D2604F"/>',q0=z?yawn:im('yo-sonrisa');
   return im('yo')+(z?im('yo-ojos')+L('M-74 -14 Q-47 0 -20 -14 M16 -15 Q42 -1 70 -15',6,'#3A1D14'):'')+(h?`<g class="q q0">${q0}</g><g class="q q1">${L('M-32 66 Q0 76 32 66',5,'#4A1F17')}</g><g class="q q2">${op(28,8,70)}</g><g class="q q3">${op(31,18,72)}<path d="M-21 63 Q0 58 21 63 L18 69 Q0 66 -18 69Z" fill="#FBF9F4"/><path d="M-14 84 Q0 74 14 84 Q0 91 -14 84Z" fill="#D2604F"/></g><g class="mth" transform="translate(-271 -217.7) scale(.437)"></g>`:q0)},

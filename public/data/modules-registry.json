@@ -2394,7 +2394,7 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:3ad2f2e86604"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:efb4eebbc553"},
       "course": {
         "level": 1,
         "unit": 1,
@@ -2543,6 +2543,177 @@
           "teach": "Semana 2, ¿Cómo está?"
         }
       },
+      "status": "reviewed"
+    },
+    {
+      "id": "espanol-n1-u2",
+      "name": "Español, Level 1 · Unidad 2: Números y fechas",
+      "shareCopy": { "what": "you'll spend four weeks at a summer camp in Arizona, all in Spanish.", "lookFor": "how people say a date. The day comes first.", "shareQuestion": "How old are you in Spanish? And when is a birthday you know?", "reviewedFor": "sha256:6e87acd215eb" },
+      "course": {
+        "level": 1,
+        "unit": 2,
+        "weeks": 4,
+        "weekNames": [
+          "¿Cuántos hay?",
+          "¿Cuántos años tienes?",
+          "Mi cumpleaños",
+          "¿Qué día es hoy?"
+        ]
+      },
+      "teacher": {
+        "objective": "Students count to 31, say how old they are, and give a birthday and the day of the week.",
+        "grades": "3–8",
+        "card": "Students spend four weeks at a summer camp in Arizona. They count, trade ages and birthdays, and plan the week.",
+        "checked": [
+          {
+            "code": "ACTFL Interpretive Communication",
+            "how": "Understanding Spanish they hear"
+          }
+        ],
+        "practiced": [
+          {
+            "code": "ACTFL Interpersonal Communication",
+            "how": "Asking a partner their age, their birthday and what day it is"
+          },
+          {
+            "code": "ACTFL Making Connections",
+            "how": "Counting and reading a calendar, in Spanish"
+          },
+          {
+            "code": "ACTFL Language Comparisons",
+            "how": "English says “I am twelve.” Spanish says “I have twelve years.”"
+          },
+          {
+            "code": "ACTFL Relating Cultural Practices to Perspectives",
+            "how": "A birthday with a piñata and Las Mañanitas"
+          },
+          {
+            "code": "ACTFL School and Global Communities",
+            "how": "Finding Spanish near home"
+          }
+        ],
+        "source": "ACTFL World-Readiness Standards for Learning Languages. Aimed at Novice Low. This is our own match; ACTFL hasn't reviewed it.",
+        "phrases": "/espanol/nivel-1/unidad-2/js/maestra.js"
+      },
+      "gates": 0,
+      "stepLabel": "sections reached",
+      "type": "story",
+      "classFormat": "solo",
+      "icon": "calendar",
+      "thumb": "/assets/thumbs/espanol-n1-u2-v1.svg",
+      "pack": "espanol",
+      "url": "/espanol/nivel-1/unidad-2/",
+      "gameNames": [
+        "Español, Level 1 · Unidad 2: Números y fechas"
+      ],
+      "stream": "espanol",
+      "stepsTotal": 31,
+      "durationMinutes": 240,
+      "minutes": "1 hour a week, 4 weeks",
+      "saveOffer": false,
+      "events": [
+        "curso_answer",
+        "curso_check",
+        "curso_fork",
+        "curso_gloss",
+        "curso_open",
+        "curso_practice",
+        "curso_traveler",
+        "curso_turn",
+        "curso_video",
+        "module_complete",
+        "module_open",
+        "step"
+      ],
+      "mastery": null,
+      "evidence": [
+        {
+          "claim": "Understands a number from one to ten (checkpoint questions 1 and 6)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Understands a number from eleven to thirty-one (checkpoint questions 2 and 7)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Understands how old someone is (checkpoint questions 3 and 8)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Finds a date they hear on a calendar page (checkpoint questions 4 and 9)",
+          "event": "curso_check"
+        },
+        {
+          "claim": "Tells which day of the week someone said (checkpoint questions 5 and 10)",
+          "event": "curso_check"
+        }
+      ],
+      "skillTags": [],
+      "items": {
+        "cp:k1": {
+          "skills": [
+            "es.number.1-10"
+          ],
+          "teach": "Semana 1, Los números"
+        },
+        "cp:k3": {
+          "skills": [
+            "es.number.11-31"
+          ],
+          "teach": "Semana 3, Números y meses"
+        },
+        "cp:k5": {
+          "skills": [
+            "es.age.tener"
+          ],
+          "teach": "Semana 2, La fogata"
+        },
+        "cp:k7": {
+          "skills": [
+            "es.date.calendar"
+          ],
+          "teach": "Semana 3, El calendario"
+        },
+        "cp:k9": {
+          "skills": [
+            "es.date.days"
+          ],
+          "teach": "Semana 4, Los días"
+        },
+        "cp:k2": {
+          "skills": [
+            "es.number.1-10"
+          ],
+          "teach": "Semana 1, Los números"
+        },
+        "cp:k4": {
+          "skills": [
+            "es.number.11-31"
+          ],
+          "teach": "Semana 2, Los números"
+        },
+        "cp:k6": {
+          "skills": [
+            "es.age.tener"
+          ],
+          "teach": "Semana 2, La fogata"
+        },
+        "cp:k8": {
+          "skills": [
+            "es.date.calendar"
+          ],
+          "teach": "Semana 3, El calendario"
+        },
+        "cp:k10": {
+          "skills": [
+            "es.date.days"
+          ],
+          "teach": "Semana 4, Los días"
+        }
+      },
+      "hidden": true,
+      "hiddenSince": "2026-12-29",
+      "hiddenReason": "AA-268: Unit 2 ships hidden, is walked on the live site, then opens.",
       "status": "reviewed"
     },
     {

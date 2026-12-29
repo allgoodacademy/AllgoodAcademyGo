@@ -140,7 +140,7 @@ test('a UAT-TEST teacher finds it with ?live=preview, assigns it, and reads the 
     await until(async () => { const c = await cls(); return [...(c.assignedSims || []), ...(c.assignedModules || []), ...(c.assignedStories || [])].includes(ID); }, 'it is assigned');
     // Its card, first on the Español tab, says so, and opens the same page (AA-268 L1U1-B).
     await t.locator('#sc-assign button', { hasText: /^Done$/ }).click(); await t.waitForSelector('#sc-assign[open]', { state: 'detached' });
-    await t.evaluate(() => { const d = document.querySelector('#sc-detail'); if (d.open) d.close(); location.hash = '#espanol'; }); const card = t.locator('#sc-es-cursos .sc-curso'); await card.waitFor(); await until(async () => /✓ Assigned/.test(await card.innerText()), 'the card says it is assigned');
+    await t.evaluate(() => { const d = document.querySelector('#sc-detail'); if (d.open) d.close(); location.hash = '#espanol'; }); const card = t.locator('#sc-es-cursos .sc-curso', { hasText: '¡Hola!' }); await card.waitFor(); await until(async () => /✓ Assigned/.test(await card.innerText()), 'the card says it is assigned');
     await axe(t, 'the Español tab'); await shot(t, 'teacher-tab'); await card.locator('[data-open]').click(); await t.waitForSelector('#sc-detail[open] .sc-c-std'); assert.equal(await t.locator('.sc-c-std li').count(), 4); await axe(t, 'the pop-up, assigned'); await shot(t, 'teacher-popup');
     const s = await member(CODE, LAPTOP), p = s.page; await clock(s.ctx);
     const items = await p.evaluate(async ([c, u]) => (await (await import('/js/classroom-join.js')).loadAssignedItems(c, u)).items.map((i) => [i.id, i.url]), [CODE, s.uid]);
