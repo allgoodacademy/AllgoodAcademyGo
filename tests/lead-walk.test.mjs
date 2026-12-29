@@ -4,13 +4,13 @@
 //   npm run test:teacher-preview   (starts the emulators, runs this and teacher-preview-walk)
 //
 // For each lead and size:
-//   new student       nothing is counted behind the welcome card; then the lead is first, with no
-//                     second line, the other lead is on no slide, search names it, "shown" counts
-//                     once (a reload adds none), Play counts "pressed" once and its launch has
-//                     place 'lead'.
+//   new student       nothing is counted behind the welcome card, or behind the view from space that
+//                     follows it (AA-300); then the lead is the second button under "Where to
+//                     today?", search names it, "shown" counts once (a reload adds none), pressing
+//                     it counts "pressed" once and its launch has place 'lead'.
 //   teacher preview   the same lead, Try it first and white, the card's new words; after Try it,
 //                     Assign to a class is the main button again. Her launch says preview.
-//   returning student Keep going is first and no lead is counted.
+//   returning student that button is Keep going, and no lead is counted.
 // And ?lead= shows a lead without remembering, counting or marking it.
 // LEAD_SHOTS=<dir> saves a screenshot of each. Skips without Playwright or the emulator.
 import { test, before, after } from 'node:test';
@@ -97,9 +97,8 @@ const hero = (page) => page.evaluate(() => {
     const slides = [...document.querySelectorAll('#sc-hero-in .sc-slide')];
     return {
         titles: slides.map((s) => s.querySelector('h1, h2').textContent),
-        eyebrow: words(slides[0].querySelector('.sc-eyebrow')),
-        line: !!slides[0].querySelector('.sc-hline'),
-        btns: [...slides[0].querySelectorAll('.sc-btns a')].map((a) => ({ text: words(a), main: a.classList.contains('go'), h: a.getBoundingClientRect().height })),
+        
+        btns: [...slides[0].querySelectorAll('.sc-btns a, .sc-btns [data-world]')].map((a) => ({ text: words(a).replace(/\s+/g, ' '), main: a.classList.contains('go'), h: a.getBoundingClientRect().height })),
         overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
 });
@@ -120,20 +119,21 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         await page.waitForTimeout(1300);
         assert.deepEqual(counts, [], 'nothing is counted behind the welcome card');
         await page.click('#welcome [data-role="student"]');
+        await page.waitForSelector('#space', { state: 'visible', timeout: 15000 });
+        await page.waitForTimeout(1300);
+        assert.deepEqual(counts, [], 'nothing is counted behind the view from space');
+        await page.click('#sp-dash');
         await until(() => counts.length, 'the lead is counted once it is on screen');
         const h = await hero(page);
-        assert.equal(h.eyebrow, 'Start here');
-        assert.equal(h.titles[0], lead.name);
-        assert.deepEqual(h.btns.map((b) => [b.text, b.main]), [[`Play ${lead.name}`, true]]);
-        assert.equal(h.line, false, 'no second line');
-        assert.equal(h.titles.length, 3);
-        assert.ok(!h.titles.includes(other.name), `the other lead is on no slide: ${h.titles}`);
+        assert.deepEqual(h.titles, ['Where to today?']);
+        assert.deepEqual(h.btns.map((b) => [b.text, b.main]), [['Step into the world', true], [`Start here: ${lead.name}`, false]]);
+        assert.ok(h.btns.every((b) => b.h >= 44), JSON.stringify(h.btns));
         assert.equal(h.overflow, false, 'no sideways scroll');
         await shot(page, `${id}-${size.width}-student`);
         await page.reload();
         await settled(page);
         await page.waitForTimeout(1300);
-        assert.equal((await hero(page)).titles[0], lead.name, 'the same lead after a reload');
+        assert.equal((await hero(page)).btns[1].text, `Start here: ${lead.name}`, 'the same lead after a reload');
         assert.deepEqual(counts, [shown], 'shown once per visit');
         await page.keyboard.press('/');
         await page.waitForSelector('[data-sugg="start-here"]', { timeout: 10000 });
@@ -142,7 +142,7 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
         const uid = await page.evaluate(() => window.agDash.uid);
-        await page.click('#sc-hero-in .sc-slide:not([hidden]) a.sc-btn.go');
+        await page.click('#sc-hero-start');
         await page.waitForURL(`**${lead.url}`);
         await until(async () => (await launchesOf(uid)).length, 'the launch is recorded');
         const [l] = await launchesOf(uid);
@@ -182,8 +182,9 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         assert.equal(h.titles[0], lead.name);
         // See it as a student: the same lead.
         await page.evaluate(() => document.getElementById('sc-asstu').click());
-        await page.waitForFunction(() => /^Play /.test((document.querySelector('#sc-hero-in .sc-slide:not([hidden]) .sc-btns a') || {}).textContent || ''));
-        assert.equal((await hero(page)).titles[0], lead.name);
+        await page.waitForFunction(() => /^Start here: /.test((document.querySelector('#sc-hero-start') || {}).textContent || ''));
+        assert.equal((await hero(page)).btns[1].text, `Start here: ${lead.name}`);
+        assert.equal(await page.evaluate(() => !!document.getElementById('space')), false, 'no opening from space for a teacher');
         assert.deepEqual(errors, []);
         await ctx.close();
     });
@@ -193,6 +194,7 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         await page.goto(`${base}/`);
         await page.click('#welcome [data-role="student"]');
         await settled(page);
+        await page.click('#sp-dash');
         await until(() => counts.length, 'the first visit counts the lead');
         const uid = await page.evaluate(() => window.agDash.uid);
         await db.doc(`artifacts/${APP}/users/${uid}/module_progress/social-intelligence`).set({ lastStep: 3, furthestStep: 3, step: 3, lastUpdated: new Date() });
@@ -201,8 +203,8 @@ for (const [id, lead] of Object.entries(LEADS)) for (const size of SIZES) {
         await settled(page);
         await page.waitForTimeout(1300);
         const h = await hero(page);
-        assert.equal(h.eyebrow, 'Keep going');
-        assert.ok(!h.titles.includes(other.name), `${h.titles}`);
+        assert.match(h.btns[1].text, /^Keep going: /);
+        assert.ok(!h.btns.some((b) => b.text.includes(other.name)), JSON.stringify(h.btns));
         assert.deepEqual(counts, [shown], 'the second visit showed no lead, so it counts none');
         await shot(page, `${id}-${size.width}-returning`);
         assert.deepEqual(errors, []);
@@ -216,10 +218,10 @@ test('?lead= shows that lead without remembering, counting or marking it', { ski
     await page.click('#welcome [data-role="student"]');
     await settled(page);
     await page.waitForTimeout(1300);
-    assert.equal((await hero(page)).titles[0], LEADS['start-it'].name);
+    assert.equal((await hero(page)).btns[1].text, `Start here: ${LEADS['start-it'].name}`);
     assert.equal(await page.evaluate(() => localStorage.getItem('aa_lead_v1')), 'the-dig');
     const uid = await page.evaluate(() => window.agDash.uid);
-    await page.click('#sc-hero-in .sc-slide:not([hidden]) a.sc-btn.go');
+    await page.click('#sc-hero-start');
     await page.waitForURL(`**${LEADS['start-it'].url}`);
     await until(async () => (await launchesOf(uid)).length, 'the launch is recorded');
     assert.equal((await launchesOf(uid))[0].place, undefined);

@@ -58,7 +58,7 @@ async function open({ w = 1366, h = 768, teacher = null, student = false, js = t
     });
     await ctx.route('**/js/auth-core*.js', (r) => { asked.push('auth-core.js'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }); });
     await ctx.route('**/js/pageview*.js', (r) => r.abort());
-    if (student) await ctx.addInitScript(() => localStorage.setItem('ag_role', 'student'));
+    if (student) await ctx.addInitScript(() => (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     if (teacher) {

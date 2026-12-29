@@ -145,7 +145,7 @@ async function axe(page, selector, label) {
 async function signInAs(page, who, { role = 'teacher', ns = null } = {}) {
     await page.addInitScript(({ role, ns }) => {
         try {
-            localStorage.setItem('ag_role', role);
+            localStorage.setItem('ag_role', role); localStorage.setItem('ag_space_seen', '1');
             if (role === 'teacher') localStorage.setItem('ag_account', '1');
             if (ns) localStorage.setItem('aa_ns_v1', JSON.stringify(ns));
         } catch (e) { /* */ }

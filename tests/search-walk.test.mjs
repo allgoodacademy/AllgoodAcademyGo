@@ -147,6 +147,7 @@ const settled = (page) => page.waitForFunction(() => window.agDash && window.agD
 const signedIn = (page) => page.waitForFunction(() => window.agDash && window.agDash.teacherMode === 'signed-in' && window.agDash.settled && window.agTeacher && window.agTeacher.ready && document.getElementById('sc-srch-q') && document.getElementById('sc-srch').dataset.fit, null, { timeout: 25000 });
 
 async function asStudent(page) {
+    await page.addInitScript(() => { try { localStorage.setItem('ag_space_seen', '1'); } catch (e) { /* */ } });   // no opening from space (AA-300) over what this walk presses
     await page.goto(`${base}/`);
     await page.waitForSelector('#welcome [data-role="student"]', { state: 'visible', timeout: 15000 });
     await page.click('#welcome [data-role="student"]');

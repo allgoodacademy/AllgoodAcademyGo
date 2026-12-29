@@ -107,7 +107,7 @@ async function student({ width = 1366, height = 768, reducedMotion = 'reduce' } 
     await ctx.route('**/js/auth-core.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
     await ctx.route('**/js/student-save.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: studentSave }));
     await ctx.route('**/js/pageview*.js', (r) => r.abort());
-    await ctx.addInitScript(() => { try { localStorage.setItem('ag_role', 'student'); } catch (e) { /* about:blank */ } });
+    await ctx.addInitScript(() => { try { (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')); } catch (e) { /* about:blank */ } });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));

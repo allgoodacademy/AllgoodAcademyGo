@@ -116,6 +116,9 @@ before(async () => {
     for (let k = 0; k < 12; k++) sess(`pp1_s0_game${k}`, 'pp1_s0', GAME, 'core', NOW - 3 * DAY + k * 600e3, { maxStep: 10, stepsTotal: 10, activeMs: 4 * 60e3, ...(k === 11 ? { completed: true } : {}) });
     w.set(root.collection('users').doc('pp1_s0').collection('game_scores').doc('pp1_s0_game11'), { gameName: 'Read the Signal', percentage: 90, completed: true, lastUpdated: T(NOW - 3 * DAY + 11 * 600e3 + 300e3) });
     w.set(root.collection('events').doc('pp1_help1'), { uid: 'pp1_s0', module: 'help', stream: 'help', event: 'help_open', meta: { from: 'dashboard' }, ts: T(NOW - DAY + 3600e3) });
+    // AA-300: the world on Home. Two students and a test account; Fiji opened twice, finished once.
+    [['pp1_s0', 'world_open'], ['pp1_s0', 'world_story_open', 'fiji'], ['pp1_s0', 'world_story_finish', 'fiji'], ['pp1_s0', 'world_lesson_open', 'fiji'], ['pp1_s1', 'world_open'], ['pp1_s1', 'world_story_open', 'fiji'], ['pp1_s1', 'world_story_open', 'bus'], ['pp1_w_test', 'world_story_open', 'bus', true]]
+        .forEach(([uid, event, item, isTest], i) => w.set(root.collection('events').doc(`pp1_world${i}`), { uid, role: 'student', module: 'world', stream: 'world', event, meta: item ? { item } : {}, ts: T(NOW - DAY + i * 60e3), ...(isTest ? { isTest: true } : {}) }));
     // The teacher's own preview of The Dig (a teacher session: never learner activity).
     sess('pp1_t_preview', TEACHER.uid, 'the-dig', 'dig', NOW - 4 * DAY, { classroomCode: null });
     // A message the teacher sent (the Inbox), under the nickname the portal stamped on it.
@@ -482,6 +485,18 @@ test('BI1: every Insider tab and the new pages open with no console error', { sk
     await settle(page);
     await page.waitForSelector('#class-grid');
     assert.match(await text(page, '#class-grid'), /The Dig[\s\S]*La Habana/);
+    await ctx.close();
+});
+
+test('AA-300: Learning shows how often each story of the world was opened, finished and led to a lesson', { skip, timeout: 60000 }, async () => {
+    const { ctx, page, errors } = await insider('#/modules');
+    await page.waitForSelector('#world-table', { timeout: 30000 });
+    assert.equal(await page.textContent('#world-opens'), '2');
+    const row = (id) => page.$$eval(`#world-table tr[data-story="${id}"] td`, (t) => t.map((x) => x.textContent));
+    assert.deepEqual(await row('fiji'), ['2', '1', '1']);
+    assert.deepEqual(await row('bus'), ['1', '0', '0'], 'a test account is left out');
+    assert.match(await page.textContent('#world-table tr[data-story="cuba"] th'), /\(off\)/);
+    assert.deepEqual(errors, []);
     await ctx.close();
 });
 

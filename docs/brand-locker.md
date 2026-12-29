@@ -380,7 +380,7 @@ Other styles (watercolor, block print, stitched patch, two-ink print, cut paper,
 
 ## Photos
 
-Real photos are rare and purposeful: the orbit background (`assets/Backgrounds/orbit.jpg`) behind the student dashboard, and the founder's own photos on the About page. No stock photos of smiling students. Never use photos of real public figures.
+Real photos are rare and purposeful: the orbit background (`assets/Backgrounds/orbit.jpg`) behind the teacher dashboard and in the view from space (AA-300; student Home now shows the drawn world), and the founder's own photos on the About page. No stock photos of smiling students. Never use photos of real public figures.
 
 ## Avoid
 

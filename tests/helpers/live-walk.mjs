@@ -75,7 +75,7 @@ export async function device(size, { role = 'student', light = false } = {}) {
         return r.abort();
     });
     await ctx.route('**/js/auth-core.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
-    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); if (!localStorage.getItem('walk-quiet')) { localStorage.setItem('walk-quiet', '1'); localStorage.setItem('aa_jodi_voice', 'read'); } if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
+    await ctx.addInitScript((r) => { try { localStorage.setItem('ag_role', r); localStorage.setItem('ag_space_seen', '1'); if (!localStorage.getItem('walk-quiet')) { localStorage.setItem('walk-quiet', '1'); localStorage.setItem('aa_jodi_voice', 'read'); } if (r === 'teacher') localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } }, role);
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(String(e)));

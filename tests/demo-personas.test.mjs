@@ -128,7 +128,9 @@ const CHECKS = {
         await page.fill('#cc-code', 'BELL3P');
         await page.click('[data-a="ccjoin"]');
         await see(page, 'From Mr. Bell');
-        await see(page, 'Jada B.');
+        // Her name is on her profile (AA-300: the world hero on Home doesn't carry it).
+        await page.evaluate(() => { location.hash = '#profile'; });
+        await page.locator('#sc-prof-t', { hasText: 'Jada B.' }).waitFor({ state: 'visible', timeout: WAIT });
         const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs
             .filter(([path]) => /\/classroom_members\/BELL3P_/.test(path)).map(([path, d]) => d.uid));
         assert.equal(rows.filter((uid) => uid === 'mk_s09').length, 1, 'Jada joined BELL3P once, as herself');

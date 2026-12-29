@@ -101,7 +101,7 @@ async function context(width = 1366, height = 768) {
     await ctx.route('**/js/auth-core.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
     await ctx.route('**/js/pageview*.js', (r) => r.abort());
     // No voice, so no lab waits on a clip; the student role, as a student who picked it.
-    await ctx.addInitScript(() => { try { localStorage.setItem('ag_role', 'student'); if (window.speechSynthesis) window.speechSynthesis.speak = () => {}; } catch (e) { /* */ } });
+    await ctx.addInitScript(() => { try { (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')); if (window.speechSynthesis) window.speechSynthesis.speak = () => {}; } catch (e) { /* */ } });
     return ctx;
 }
 function watchErrors(page) {

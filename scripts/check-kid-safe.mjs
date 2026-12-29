@@ -10,7 +10,7 @@ import { linesOf, mathLines, scan } from './lib/kid-safe.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 // Where students go. Pages only grown-ups open (Insider, Mission Control, Help, articles) are not in it.
-export const PLACES = ['public/jsh', 'public/educational-games', 'public/simulations', 'public/espanol', 'public/videos', 'public/pattern-lab', 'public/join', 'public/dashboard', 'public/js', 'public/data'];
+export const PLACES = ['public/jsh', 'public/educational-games', 'public/simulations', 'public/espanol', 'public/videos', 'public/pattern-lab', 'public/join', 'public/dashboard', 'public/world', 'public/js', 'public/data'];
 const NOT = /\.min\.js$|\/vendor\/|public\/data\/(how-i-build-articles|search-synonyms)\.json$/;
 export function sources() {
     const files = PLACES.flatMap((p) => readdirSync(join(root, p), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(html?|js|mjs|json)$/.test(f.name)).map((f) => relative(root, join(f.parentPath || f.path, f.name)))).filter((f) => !NOT.test(f)).sort();

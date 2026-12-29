@@ -243,7 +243,7 @@ for (const vp of [{ width: 1366, height: 650 }, { width: 390, height: 780 }]) {
         const kctx = await context(vp);
         const kp = await kctx.newPage();
         const kerr = watchErrors(kp);
-        await kp.addInitScript(() => localStorage.setItem('ag_role', 'student'));
+        await kp.addInitScript(() => (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')));
         await kp.goto(`${base}/join/`);
         await kp.waitForFunction(() => window.AuthCore && window.AuthCore.auth, null, { timeout: 15000 });
         await kp.evaluate(async ({ e, pw }) => {

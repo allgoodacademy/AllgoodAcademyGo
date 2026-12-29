@@ -370,6 +370,7 @@ test('TR1: Save your progress (a student) still passes', { skip, timeout: 120000
     const ctx = await context();
     const page = await ctx.newPage();
     const errors = watchErrors(page);
+    await page.addInitScript(() => { try { localStorage.setItem('ag_space_seen', '1'); } catch (e) { /* */ } });   // no opening from space (AA-300) over what this walk presses
     await page.goto(`${base}/`);
     await page.waitForSelector('#welcome [data-role="student"]', { state: 'visible', timeout: 15000 });
     await page.click('#welcome [data-role="student"]');
@@ -459,6 +460,7 @@ test('TR1: the top bar fits at every width, in all four faces, with and without 
     // A student.
     ctx = await context();
     page = await faces(ctx);
+    await page.addInitScript(() => { try { localStorage.setItem('ag_space_seen', '1'); } catch (e) { /* */ } });   // no opening from space (AA-300) over what this walk presses
     await page.goto(`${base}/`);
     await page.waitForSelector('#welcome [data-role="student"]', { state: 'visible', timeout: 15000 });
     await page.click('#welcome [data-role="student"]');

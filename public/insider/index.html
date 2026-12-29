@@ -336,6 +336,7 @@
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
+        import { CARDS as WORLD_STORIES } from '/world/cards.js';
         import { teacherActivity } from './registry.js';
         import { questionSplits, answerNotes, attemptsByStep, skillSplits, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
         import { MODULE_DATA } from '/mission-control/module-data.js';
@@ -891,7 +892,7 @@
             switch (page) {
                 case 'totals': return TOTALS_KEYS;
                 case 'today': return [M, S('today'), ...DAYS_KEYS(), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', 'teacher_checkins', ...(rangeChoice.today.kind === 'all' ? ALLTIME_KEYS : [])];
-                case 'modules': return [M, S('modules'), ...(RG.fixedKey(rangeChoice.learning) ? [] : DAYS_KEYS()), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
+                case 'modules': return [M, S('modules'), evOf('stream', 'world'), ...(RG.fixedKey(rangeChoice.learning) ? [] : DAYS_KEYS()), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
                 case 'module': { const pa = parseModuleArg(arg); return pa.answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : pa.tile ? [M, S('modules'), S('learners'), 'users', 'classrooms'] : [M, S('modules'), S('learners'), 'users', 'classrooms', 'teacher_checkins']; }
@@ -1083,6 +1084,7 @@
                 sims: Object.fromEntries(SIMS.map(sim => [sim.stream, { sessions: L(ssOf('stream', sim.stream)), events: L(evOf('stream', sim.stream)) }])),
                 espanol: { sessions: L(ssOf('stream', 'espanol')), events: L(evOf('stream', 'espanol')), scores: scores.filter(x => ESPANOL.some(st => st.gameNames.includes(x.gameName))) },
                 help: R(evOf('module', 'help')),
+                world: L(evOf('stream', 'world')),
                 games: Object.fromEntries(GAMES.filter(g => g.module !== 'take-the-bait').map(g => [g.module, L(ssOf('module', g.module))])),
                 // Every game_scores row whose gameName is a game's, core or off-funnel, for the Games page only.
                 gameScores: scores.filter(s => gameNameSet.has(s.gameName)).map(s => ({ ...s, ms: toMs(s.lastUpdated) })),
@@ -1098,7 +1100,7 @@
             D.teacherStream = Object.fromEntries(store.keys().filter(k => k.startsWith('events@teacher=')).map(k => { const list = R(k); stampEvents(list); return [k.slice('events@teacher='.length), list]; }));
             stampSessions(D.ttb.sessions); stampEvents(D.ttb.events);
             Object.values(D.sims).forEach(x => { stampSessions(x.sessions); stampEvents(x.events); });
-            stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help);
+            stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help); stampEvents(D.world);
             Object.values(D.games).forEach(stampSessions);
             // Teacher rows left out above (every L() call has run by now).
             D.teacherHidden = { users: T.uids.size, sessions: hiddenSessions.size };
@@ -1822,7 +1824,7 @@
                 <label class="text-sm font-bold v2-ink">Lab Pack<select id="learn-pack" class="fselect">${opt('all', 'Every pack', learnView.pack)}${packs.map(p => opt(p, esc(packName(p)), learnView.pack)).join('')}</select></label>
                 <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · all time</p></div>`;
             return `${errorStrip()}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module · all time</h2>${filters}${table}
-                <p class="text-xs v2-soft mt-3">All time: the kept totals, including students whose records were deleted after 2 years with no learning action (counts only). Learners: students with a learning action on the module; Finished: of those, how many reached its last screen; Plays: visits with a learning action. Updated ${fmtDateTime(x.asOf)}. Test accounts and teachers are never counted. Mastered, median time and drop-off are not kept after deletion, so they are only in the ranged views.</p></section>`;
+                <p class="text-xs v2-soft mt-3">All time: the kept totals, including students whose records were deleted after 2 years with no learning action (counts only). Learners: students with a learning action on the module; Finished: of those, how many reached its last screen; Plays: visits with a learning action. Updated ${fmtDateTime(x.asOf)}. Test accounts and teachers are never counted. Mastered, median time and drop-off are not kept after deletion, so they are only in the ranged views.</p></section><div class="mt-4">${worldCard()}</div>`;
         }
         // The same key functions/retention.js files a module or game name under.
         const safeKeyOf = (k) => String(k == null ? '' : k).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80) || 'unknown';
@@ -3299,6 +3301,20 @@
                 <p class="text-[10px] text-slate-400 mt-2">"Shown" counts each page load of allgoodacademy.com that showed the welcome screen (a new device; a device with a remembered role goes straight to its dashboard and is not counted). Cookie-free counters, no user id; counted since AA-45. The old homepage, /home/, was retired on Dec 27, 2026: its address now opens allgoodacademy.com, and its earlier numbers stay in the history.</p>`);
         }
 
+        // AA-300: the world on Home, from the world's own events (stream 'world'): which stories get
+        // opened, finished, and lead to a lesson. Times, not people. Story ids only, never an answer.
+        function worldCard(b = null) {   // b: { from, to }, the days of This week or a custom range
+            const [from, to] = b ? [Date.parse(`${b.from}T00:00:00Z`), Date.parse(`${b.to}T00:00:00Z`) + DAY] : [rangeStart(), Infinity];
+            const evs = D.world.filter(e => (e.ms || 0) >= from && (e.ms || 0) < to);
+            const n = (event, id) => evs.filter(e => e.event === event && (!id || (e.meta || {}).item === id)).length;
+            const title = `The world on Home · ${b ? RG.spanLabel(b.from, b.to) : rangeLabel()}`;
+            if (!evs.length) return card(title, emptyMsg('Nobody has opened the world in this range yet.'));
+            const th = 'text-right font-bold py-1 px-2', td = 'text-right px-2';
+            return card(title, `<p class="text-sm text-slate-700 mb-3"><strong id="world-opens">${n('world_open').toLocaleString()}</strong> times the world was opened.</p>
+                <table class="w-full text-xs" id="world-table"><thead class="text-slate-500 uppercase tracking-wide text-[10px]"><tr><th scope="col" class="text-left font-bold py-1">Story</th><th scope="col" class="${th}">Opened</th><th scope="col" class="${th}">Finished</th><th scope="col" class="${th}">Lesson opened</th></tr></thead><tbody>${WORLD_STORIES.map(s => `<tr class="border-t border-slate-50" data-story="${esc(s.id)}"><th scope="row" class="text-left py-1.5 font-semibold text-slate-700">${esc(s.title)}${s.on ? '' : ' <span class="font-normal text-slate-500">(off)</span>'}</th><td class="${td}">${n('world_story_open', s.id)}</td><td class="${td}">${n('world_story_finish', s.id)}</td><td class="${td}">${n('world_lesson_open', s.id)}</td></tr>`).join('')}</tbody></table>
+                <p class="text-[10px] text-slate-500 mt-2">Students and guests only, each time counted. Finished: they reached the last screen. Lesson opened: they pressed the lesson button there. Which answers they picked is never recorded. Students with activity tracking off aren't counted.</p>`);
+        }
+
         // AA-174: the landing lead ("Start here"), 50/50 by device. Every figure is the rollup's
         // (functions/rollups.js, insider_summary/sources), so this card reads nothing of its own.
         function leadCard(roll) {
@@ -4674,7 +4690,7 @@
             const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Every figure here counts students, not plays. Rating rate: students who rated the module in the range ÷ solo finishers, the students who finished it on their own in the range (a finished play that was not class mode or Present mode); "—" under ${MIN_RATE_FINISHES} solo finishers. Only a whole 1 to 5 star rating counts; a comment with no star never does. Plays are on each module's own page. Definitions: <span class="font-mono">docs/data-dictionary.md</span> §10. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
             const dayNote = byDays ? `<p class="text-xs v2-soft mt-2" id="learn-days-note">${esc(RG.spanLabel(b.from, b.to))} is added up from the rollup's figures by day. Learners, Finished and the ratings are exact. Median time on screen is approximate (≈): the median of each day's median. Mastered and Biggest drop-off are not kept by day; pick 7, 30 or 90 days for them.</p>`
                 : b ? '<p class="text-xs v2-soft mt-2">This range needs figures by day, which arrive with the next rollup: showing the fixed range that holds it.</p>' : '';
-            return `${errorStrip()}${learnHead({ table: true })}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}${dayNote}</section>`;
+            return `${errorStrip()}${learnHead({ table: true })}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}${dayNote}</section><div class="mt-4">${worldCard(b)}</div>`;
         }
 
         // #/module/<id>[/<question>[/<answer>]]

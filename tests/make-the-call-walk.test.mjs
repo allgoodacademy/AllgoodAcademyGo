@@ -84,7 +84,7 @@ async function open(width, height, role = 'student') {
     await ctx.route('**/*', (r) => (r.request().url().startsWith(base) || ok.has(new URL(r.request().url()).host) ? r.continue() : r.abort()));
     await ctx.route('**/js/auth-core.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
     await ctx.route('**/js/pageview*.js', (r) => r.abort());
-    await ctx.addInitScript((r) => { localStorage.setItem('ag_role', r); if (r === 'teacher') localStorage.setItem('ag_account', '1'); localStorage.setItem('aa_jodi_voice', 'read'); }, role);
+    await ctx.addInitScript((r) => { localStorage.setItem('ag_role', r); localStorage.setItem('ag_space_seen', '1'); if (r === 'teacher') localStorage.setItem('ag_account', '1'); localStorage.setItem('aa_jodi_voice', 'read'); }, role);
     const page = await ctx.newPage();
     page.errors = [];
     page.on('pageerror', (e) => page.errors.push(String(e)));

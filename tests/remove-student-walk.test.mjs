@@ -303,7 +303,7 @@ test('RM1: a student in two classes keeps the other one, live and after a reload
     const sctx = await context();
     const kid = await sctx.newPage();
     const kerr = watchErrors(kid);
-    await kid.addInitScript(() => localStorage.setItem('ag_role', 'student'));
+    await kid.addInitScript(() => (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')));
     await signIn(kid, 'rm1_both@example.com');
     await kid.goto(`${base}/#home`);
     await homeReady(kid, 2);
@@ -345,7 +345,7 @@ test('RM1: removed, then back on a new device with her save code: same student, 
     const nctx = await context();
     const dev = await nctx.newPage();
     const errors = watchErrors(dev);
-    await dev.addInitScript(() => localStorage.setItem('ag_role', 'student'));
+    await dev.addInitScript(() => (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')));
     await signIn(dev, saveEmail(SAVE), SAVE);   // what "I have a save code" does with the code
     await dev.goto(`${base}/#home`);
     await homeReady(dev, 0);

@@ -86,7 +86,7 @@ async function device(size = SIZES[0], { role = 'student', lead = 'the-dig' } = 
     await ctx.route('**/js/auth-core.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
     await ctx.addInitScript(([r, l]) => { try {
         if (r && !localStorage.getItem('ag_role')) localStorage.setItem('ag_role', r);
-        localStorage.setItem('aa_lead_v1', l); localStorage.setItem('aa_jodi_voice', 'read');
+        localStorage.setItem('aa_lead_v1', l); localStorage.setItem('ag_space_seen', '1'); localStorage.setItem('aa_jodi_voice', 'read');
     } catch (e) { /* */ } }, [role, lead]);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -103,11 +103,11 @@ const home = async (page) => {
     await page.goto(`${base}/`);
     await settled(page);
     return page.evaluate(() => {
-        const s = document.querySelector('#sc-hero-in .sc-slide');
-        const txt = (q) => ((s.querySelector(q) || {}).textContent || '').trim();
+        // The hero's lesson button (AA-300): "Start here: The Dig" or "Keep going: The Dig".
+        const [eyebrow, title] = (document.getElementById('sc-hero-start') || { textContent: '' }).textContent.split(':').map((x) => x.trim());
         const going = [...document.querySelectorAll('#sc-home-rows .sc-card')].filter((c) => (c.querySelector('.w') || {}).textContent === 'Keep going');   // in Up next (AA-206)
         const tile = document.querySelector('.sc-card[data-id="the-dig"]');
-        return { eyebrow: txt('.sc-eyebrow'), title: txt('h1'), prog: txt('.sc-hprog'), btn: txt('.sc-btns a.go span:not(.sr)'),
+        return { eyebrow, title,
             shelf: going.map((c) => c.dataset.id),
             tile: tile ? ((tile.querySelector('.sc-badge') || {}).textContent || '') : null, tileLine: tile ? (tile.querySelector('.sc-cap .s') || {}).textContent : '',
             overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
@@ -142,7 +142,7 @@ for (const size of SIZES) test(`${size.width}: leave after Case 2, Keep going, R
     const { ctx, page, errors } = await device(size);
     let h = await home(page);
     assert.equal(h.eyebrow, 'Start here');
-    await page.click('#sc-hero-in .sc-slide:not([hidden]) a.sc-btn.go');
+    await page.click('#sc-hero-start');
     await page.waitForURL(`**${DIG}`);
     await page.click('#skip');
     const uid = await uidOf(page);
@@ -155,14 +155,14 @@ for (const size of SIZES) test(`${size.width}: leave after Case 2, Keep going, R
     assert.deepEqual(await placeOf(uid), { v: '1', step: 2, stepsTotal: 7, state: { level: 'mixed', picks: { meet: 'same', first: 'bottom' }, sat: 0 }, completed: undefined, keys: ['lastUpdated', 'state', 'step', 'stepsTotal', 'v'] });
 
     h = await home(page);
-    assert.deepEqual([h.eyebrow, h.title, h.prog, h.btn], ['Keep going', 'The Dig', '2 of 7 steps done', 'Resume']);
+    assert.deepEqual([h.eyebrow, h.title], ['Keep going', 'The Dig']);
     assert.equal(h.shelf[0], 'the-dig');
     assert.equal(h.tileLine, '2 of 7 steps done');
     assert.equal(h.overflow, false);
     await shot(page, `home-keep-going-${size.width}`);
 
     // Resume: Case 3, not the intro. Opening it is not a step; the first thing she does is.
-    await page.click('#sc-hero-in .sc-slide:not([hidden]) a.sc-btn.go');
+    await page.click('#sc-hero-start');
     await page.waitForURL(`**${DIG}`);
     await onCase(page, 3);
     assert.match(await page.textContent('.pickup'), /Welcome back\. You finished 2 of 6 cases\./);
@@ -211,7 +211,7 @@ test('another device signed in as the same student opens at the same Case', opts
     await uidOf(page);
     assert.equal(await page.evaluate((e) => window.__signIn(e, 'walk-password-1'), email), uid);
     const h = await home(page);
-    assert.deepEqual([h.eyebrow, h.title, h.prog], ['Keep going, Rae', 'The Dig', '2 of 7 steps done']);
+    assert.deepEqual([h.eyebrow, h.title], ['Keep going', 'The Dig']);
     await page.goto(base + DIG);
     await onCase(page, 3);
     await guess(page, 'log');
