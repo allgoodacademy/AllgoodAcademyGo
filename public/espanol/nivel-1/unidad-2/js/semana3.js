@@ -38,7 +38,7 @@ U.primeros.p3={
  fecha:[[[11,5],[[11,5],[11,3],[5,11]]],[[1,1],[[1,1],[11,1],[1,6]]],[[23,7],[[23,7],[23,6],[3,7]]]]};
 U.calen=[[11,5],[23,7],[1,1],[28,2],[15,9],[21,12]];
 U.talk.t3={lines:[['valeria','¿Cuándo es tu cumpleaños?'],['voz','Es el once de mayo.'],['voz','¿Y tu cumpleaños?'],['voz','¡Feliz cumpleaños!']],need:'You need: one other person. Use a real birthday or a made-up one. Either is fine.',steps:['Tap each line and listen. Then ask your partner: ¿Cuándo es tu cumpleaños?','They answer: Es el… de… Day first, then the month. Then they ask you.','Ask two more people. Who has the next birthday?']};
-U.notes.n3={intro:'Make a birthday page, on paper. For you, a pet or somebody you made up.',steps:['Print the page, or fold a sheet of paper like a card.','Draw the party. A cake, a piñata, anything you like.','Write the date under it: Es el once de mayo.']};
+U.notes.n3={intro:'Make a birthday page, on paper. For you, a pet or somebody you made up.',steps:['Fold a sheet of paper like a card, or use a page in your notebook.','Draw the party. A cake, a piñata, anything you like.','Write the date under it: Es el once de mayo.']};
 for(const d in DW)U.practice.who['d'+d]={t:['es','el',DW[d]],g:'m'};MES.forEach((m,i)=>U.practice.act['m'+(i+1)]={t:['de',m]});
 U.practice.sets.h3={who:['d1','d5','d11','d15'],act:['m1','m2','m3','m4'],q:['¿Qué día es?','¿Qué mes es?'],h:'¿Cuándo es?',oye:1};
 U.words3=[...N3.map((w,i)=>[w,E3[i]]),...MES.map((w,i)=>[w,MEN[i]]),['Hoy','Today'],['cumpleaños','birthday'],['cuándo','when'],['primero','the first'],['piñata','piñata'],['pastel','cake'],['familia','family'],['Feliz cumpleaños','Happy birthday']];

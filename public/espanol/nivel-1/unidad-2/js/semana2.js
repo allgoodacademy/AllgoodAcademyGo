@@ -41,7 +41,7 @@ U.primeros={p1:U.primero,p2:{
  edad:[[12,[12,2,20]],[15,[15,5,13]],[17,[17,7,16]],[19,[19,9,20]]]}};
 U.talk.t2={lines:[['valeria','¿Cuántos años tienes?'],['voz','Tengo doce años.'],['voz','¿Y tú?'],['voz','¿Cuántos años tiene usted?']],need:'You need: one other person. Use a real age or a made-up one. Either is fine.',steps:['Tap each line and listen. Then ask your partner: ¿Cuántos años tienes?','They answer: Tengo… años. Then they ask you.','Do it again with silly ages. You can be a horse, a dog or a grandparent.']};
 U.notes.n1.intro='What’s in your backpack? Draw it and count it, on paper.';
-U.notes.n2={intro:'Draw three friends around a campfire, on paper. Real or made up.',steps:['Print the page, or draw a big fire.','Draw three friends around it. Add a pet if you like.','Write a speech bubble for each one: Tengo doce años.']};
+U.notes.n2={intro:'Draw three friends around a campfire, on paper. Real or made up.',steps:['Draw a big fire in your notebook.','Draw three friends around it. Add a pet if you like.','Write a speech bubble for each one: Tengo doce años.']};
 Object.assign(U.practice.who,Object.fromEntries([['perro',['el','perro']],['gato',['el','gato']],['caballo',['el','caballo']],['nina',['la','niña']]].map(([k,t])=>[k,{t,g:'m'}])));
 N2.forEach((w,i)=>U.practice.act['a'+(i+11)]={t:['tiene',w,'años']});
 Object.assign(U.practice.sets.h1,{q:['¿Cuántos?','¿Qué hay?'],h:'¿Cuántos hay?'});

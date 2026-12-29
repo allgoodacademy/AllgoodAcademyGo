@@ -64,7 +64,7 @@ window.U = {
   talk: { t1: { lines: [['voz', 'Uno, dos, tres, cuatro, cinco.'], ['voz', 'Seis, siete, ocho, nueve, diez.'], ['valeria', '¿Cuántos hay?'], ['tomas', 'Hay tres.']],
     need: 'You need: one other person. No one around? Ask and answer both parts.',
     steps: ['Tap each line and listen. Count out loud together, up to ten.', 'Point at something in the room, like shoes or books. Ask: ¿Cuántos hay? Your partner counts and says Hay…', 'Trade jobs. Try to find something with cero.'] } },
-  notes: { n1: { steps: ['Print the page, or draw a big open backpack.', 'Draw three things inside. Silly is fine: two horses, seven mangos.', 'Write how many under each one: Hay dos caballos.'] } },
+  notes: { n1: { steps: ['Draw a big open backpack in your notebook.', 'Draw three things inside. Silly is fine: two horses, seven mangos.', 'Write how many under each one: Hay dos caballos.'] } },
   practice: {
     who: Object.fromEntries(['dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'].map((w, i) => ['n' + (i + 2), { t: ['hay', w], g: 'm' }])),
     act: { caballos: { t: ['caballos'] }, perros: { t: ['perros'] }, mangos: { t: ['mangos'] }, gatos: { t: ['gatos'] } },

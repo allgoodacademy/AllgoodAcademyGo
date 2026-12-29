@@ -18,8 +18,8 @@ const next = (page, st) => page.evaluate(({ miss, missed, know, last }) => {
         q('.tlb').length ? 'tile' : '', document.querySelector('#m .ido') ? 'ido' : '', q('.nfe').length ? `nfe${q('.nfe').length}` : '', q('.bb.y').length ? 'said' : '', q('[data-k]').length ? '' : (AT[0] === 'p' || AT[0] === 'h' ? '' : (($('#m h1') || {}).textContent || '').slice(0, 40)), $('.vid.ask') ? $('.vqh h1').textContent : ''].join(' ');
     const x = { key, at: AT, text: $('#m').innerText, row: $('.lr-row').innerText, right: q('.ok').length + document.querySelectorAll('#m .ok').length > 0 };
     const go = (e, o = {}) => { e.setAttribute('data-walk', ''); return { press: true, ...x, ...o }; }, any = (L) => L[Math.floor(Math.random() * L.length)];
-    // one question, told apart by what was heard, what it says and its picture
-    const id = `${AT}|${window.__clip || ''}|${($('.sayq h1') || $('#m h1') || {}).textContent}|${document.querySelectorAll('#m button[data-k]').length}|${($('.nfs') || $('.shw') || { innerHTML: '' }).innerHTML.length}`;
+    // one question, told apart by its own spoken line, what was heard, what it says and its picture
+    const id = `${AT}|${(($('#m .sayq [data-st]') || $('#m .top [data-st]') || { dataset: {} }).dataset.st) || ''}|${window.__clip || ''}|${($('.sayq h1') || $('#m h1') || {}).textContent}|${document.querySelectorAll('#m button[data-k]').length}|${($('.nfs') || $('.shw') || { innerHTML: '' }).innerHTML.length}`;
     const hint = q('.hint:not([disabled])')[0];
     if (hint) return go(hint, hint.dataset.k ? { id, k: hint.dataset.k, sure: true } : {});
     if (q('.vbig').length) return go(q('.vbig')[0]);

@@ -1,11 +1,11 @@
-/* "SAY IT IN SPANISH" (AA-268), for teachers only: Spanish to say on day one, even if you don't speak it. The same page is printed in each week's
-   workbook. [Spanish, English, say it like, what to do]
+/* "SAY IT IN SPANISH" (AA-268), for teachers only: Spanish to say on day one, even if you don't speak it.
+   [Spanish, English, say it like, what to do]
    Fetched only for a signed-in teacher, by the lesson's path (app.js) and by the course's pop-up (/dashboard/showcase.js).
    MAESTRA.open(clips): clips is the list of recordings the page already has, or nothing, and then it is read here. */
 (function(g){
 const SIEMPRE=[['Escuchen.','Listen.','es-KOO-chen','Hand to your ear'],['Miren.','Look.','MEE-ren','Point at the board'],['Repitan.','Repeat.','reh-PEE-tahn','Open your hand to the class'],['Otra vez.','One more time.','OH-trah behs','Draw a circle in the air'],['Con un compañero.','With a partner.','kohn oon kohm-pah-NYEH-roh','Point to two students'],['¡Muy bien!','Very good!','mwee byen','Thumbs up']];
 const SEM={
-1:{n:[['Cuenten.','Count.','KWEN-ten','Count on your fingers'],['Saquen el cuaderno.','Take out your notebook.','SAH-ken el kwah-DEHR-noh','Hold up a workbook']],m:'How many libros are on this table? ¿Cuántos hay?',h:'Hold up a few books.'},
+1:{n:[['Cuenten.','Count.','KWEN-ten','Count on your fingers'],['Saquen el cuaderno.','Take out your notebook.','SAH-ken el kwah-DEHR-noh','Hold up a notebook']],m:'How many libros are on this table? ¿Cuántos hay?',h:'Hold up a few books.'},
 2:{n:[['Levanten la mano.','Raise your hand.','leh-BAHN-ten lah MAH-noh','Raise yours'],['Ahora, ustedes.','Now, all of you.','ah-OH-rah oos-TEH-dehs','Open both hands to the class']],m:"La semana pasada, last week, we counted to diez. Esta semana, we're going to veinte.",h:'Point to 10 and 20 on the board.'},
 3:{n:[['¿Qué mes es?','What month is it?','keh mehs ehs','Point to the calendar'],['¡Vamos a comer!','Let’s go eat!','BAH-mohs ah koh-MEHR','Say it on the way to lunch']],m:'I need doce personas on this side of the room.',h:'Count them out loud as they move.'},
 4:{n:[['¿Qué día es hoy?','What day is it today?','keh DEE-ah ehs oy','Point to today'],['Hasta mañana.','See you tomorrow.','AHS-tah mah-NYAH-nah','Wave at the door']],m:'Hoy es lunes. Mañana, tomorrow, we start with the workbook.',h:'Use the real day.'}};

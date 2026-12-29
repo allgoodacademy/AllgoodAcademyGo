@@ -1129,16 +1129,17 @@ try {
     if (JSON.stringify(m.course.weekNames) !== JSON.stringify(names)) fail(`registry: course "${m.id}" course.weekNames must be its weeks' own names: ${names.join(', ')}`);
     // teacher (AA-268): what its dashboard card and pop-up say to a teacher. `checked` is exactly what its checkpoint can show;
     // `practiced` is said on the pop-up and /for-teachers/standards/ only, so it may not name a checked one.
-    const tt = m.teacher || {}, tw = `registry: course "${m.id}" teacher`, keys = ['objective', 'grades', 'card', 'checked', 'practiced', 'source', 'workbooks'];
+    const tt = m.teacher || {}, tw = `registry: course "${m.id}" teacher`, keys = ['objective', 'grades', 'card', 'checked', 'practiced', 'source'];
     for (const k of keys) if (!tt[k] || !tt[k].length) fail(`${tw}.${k} is missing`);
-    for (const k of Object.keys(tt)) if (![...keys, 'phrases'].includes(k)) fail(`${tw} has unknown key "${k}" (allowed: ${keys.join(', ')}, phrases)`);
+    for (const k of Object.keys(tt)) if (![...keys, 'phrases', 'workbooks'].includes(k)) fail(`${tw} has unknown key "${k}" (allowed: ${keys.join(', ')}, phrases, workbooks)`);
     // `phrases` (optional): the unit's "Say it in Spanish" page for teachers, opened by the pop-up's button.
     if (tt.phrases && !fs.existsSync(path.join(root, 'public', tt.phrases))) fail(`${tw}.phrases: public${tt.phrases} does not exist`);
     const catalog = JSON.parse(read('public/data/skills.json')).skills, taught = [...new Set((rep.checks || []).flatMap((c) => (catalog[c.skill] || {}).standards || []))];
     for (const x of [...(tt.checked || []), ...(tt.practiced || [])]) if (!/^ACTFL \S/.test(x.code || '') || !String(x.how || '').trim()) fail(`${tw}: each standard needs a code ("ACTFL …", the name only) and how`);
     for (const x of tt.checked || []) if (!taught.includes(x.code)) fail(`${tw}.checked names "${x.code}", which no checkpoint question's skill carries`);
     for (const x of tt.practiced || []) if ((tt.checked || []).some((y) => y.code === x.code)) fail(`${tw}: "${x.code}" is both checked and practiced`);
-    if ((tt.workbooks || []).length !== m.course.weeks) fail(`${tw}.workbooks: one PDF for each of its ${m.course.weeks} weeks`);
+    // `workbooks` (optional): free ones, one for each week. A unit without them leaves the key out, and the pop-up has no Print row.
+    if ('workbooks' in tt && (tt.workbooks || []).length !== m.course.weeks) fail(`${tw}.workbooks: one PDF for each of its ${m.course.weeks} weeks`);
     for (const w of tt.workbooks || []) if (!fs.existsSync(path.join(root, 'public', w))) fail(`${tw}.workbooks: public${w} does not exist`);
     // Only the checkpoint is evidence: every question tagged with its own Can-Do's skill, and nothing else tagged.
     const want = new Map((rep.checks || []).map((c) => [`cp:${c.id}`, c.skill]));

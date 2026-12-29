@@ -2547,7 +2547,7 @@
     {
       "id": "espanol-n1-u2",
       "name": "Español, Level 1 · Unidad 2: Números y fechas",
-      "shareCopy": { "what": "you'll spend four weeks at a summer camp in Arizona, all in Spanish.", "lookFor": "how people say a date. The day comes first.", "shareQuestion": "How old are you in Spanish? And when is a birthday you know?", "reviewedFor": "sha256:96a5a6a19730" },
+      "shareCopy": { "what": "you'll spend four weeks at a summer camp in Arizona, all in Spanish.", "lookFor": "how people say a date. The day comes first.", "shareQuestion": "How old are you in Spanish? And when is a birthday you know?", "reviewedFor": "sha256:9753e9c9d182" },
       "course": {
         "level": 1,
         "unit": 2,
@@ -2592,12 +2592,6 @@
           }
         ],
         "source": "ACTFL World-Readiness Standards for Learning Languages. Aimed at Novice Low. This is our own match; ACTFL hasn't reviewed it.",
-        "workbooks": [
-          "/espanol/nivel-1/unidad-2/print/spanish1-unit2-week1-workbook.pdf",
-          "/espanol/nivel-1/unidad-2/print/spanish1-unit2-week2-workbook.pdf",
-          "/espanol/nivel-1/unidad-2/print/spanish1-unit2-week3-workbook.pdf",
-          "/espanol/nivel-1/unidad-2/print/spanish1-unit2-week4-workbook.pdf"
-        ],
         "phrases": "/espanol/nivel-1/unidad-2/js/maestra.js"
       },
       "gates": 0,

@@ -213,6 +213,17 @@ test('the kid-safe scan reads every new line, the teacher\'s phrases too', () =>
     for (const f of ['u2.js', 'semana2.js', 'semana3.js', 'semana4.js', 'numeros.js', 'app.js', 'maestra.js']) assert.ok((seen.get(`public${URL_}js/${f}`) || []).length > 8, f);
 });
 
+test('its workbooks are not on the site: no file, no link, no row, and the paper steps need only a notebook', () => {
+    const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    assert.deepEqual(walk('public').filter((f) => /unit2.*\.pdf$|unidad-2\/.*\.pdf$/.test(f)), []);
+    assert.ok(!('workbooks' in ROW.teacher)); assert.doesNotMatch(at('public/data/search-index.json') + at('public/help/help-data.js'), /unit2-week/);
+    const page = ['index.html', 'js/app.js', 'js/u2.js', 'js/semana2.js', 'js/semana3.js', 'js/semana4.js'].map(read).join('\n').replace(/<!-- BEGIN GENERATED NAV -->[\s\S]*?<!-- END GENERATED NAV -->/g, '');
+    assert.doesNotMatch(page, /\.pdf|workbook|imprimir|print the page/i);
+    assert.ok(app.includes('Now the paper part: write two sentences from today in your notebook, and draw one of them. About 5 minutes.'));
+    assert.ok(app.includes('Draw one thing you find, in your notebook.'));
+    assert.equal(REG.find((m) => m.id === 'espanol-n1-u1').teacher.workbooks.length, 4, 'Unit 1 keeps its four');
+});
+
 test('nobody can pay to render the approved clips again', async () => {
     const { spawnSync } = await import('node:child_process');
     const env = { ...process.env }; delete env.HTTPS_PROXY; delete env.https_proxy;
