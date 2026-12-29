@@ -176,6 +176,7 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 assert.deepEqual(await page.evaluate(() => window.__plays), [], 'nothing played before a tap');
                 await page.mouse.click(5, 300);
                 await page.evaluate(() => { P.tr = 'jose'; P.hi = 1; P.auto = false; useT(); go('e1'); });
+                if (slug !== 'nivel-1') await page.click('#m [data-ok]');   // Unit 2's story opens on its own title
                 const lines = [];
                 for (let i = 0; i < 3; i++) {
                     lines.push((await page.innerText('.sy h1')).trim());
