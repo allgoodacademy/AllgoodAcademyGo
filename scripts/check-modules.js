@@ -387,6 +387,7 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
       const mRow = REGISTRY.find((m) => m.id === st.id) || {}, ser = mRow.series;
       if (ser) continue;
       if (mRow.hidden) { if (hub.includes(st.url) || hub.includes(st.art)) fail(`public/espanol/index.html: shows "${st.id}", which is hidden (scripts/lesson-switch.mjs puts it there when it opens)`); continue; }
+      if (mRow.course && mRow.course.unit > 1) continue;   // a course has ONE card, with its first unit's picture (AA-268); hubWith above holds its units
       if (st.art && !hub.includes(`src="${st.art}"`)) fail(`public/espanol/index.html: the "${st.id}" postcard does not use ${st.art} (the hub and the dashboard share one card picture)`);
     }
     const places = new Map();

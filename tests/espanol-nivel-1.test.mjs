@@ -176,11 +176,12 @@ test('while it is hidden, no surface names it; only a preview sees it in Assign'
 test('one step opens it everywhere, one step hides it, and a round trip changes nothing', () => {
     const { turn, disagreements } = require('../scripts/lib/lesson-switch.js');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'switch-'));
-    const F = ['public/data/modules-registry.json', 'public/data/simulations.json', 'public/data/espanol.json', 'public/espanol/index.html', 'public/espanol/nivel-1/index.html', 'public/help/help-data.js'];
+    const F = ['public/data/modules-registry.json', 'public/data/simulations.json', 'public/data/espanol.json', 'public/espanol/index.html', 'public/espanol/nivel-1/index.html', 'public/help/help-data.js', 'public/espanol/nivel-1/unidad-2/index.html'];
     for (const f of F) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(dir, f)); }
     const is = (f) => fs.readFileSync(path.join(dir, f), 'utf8'), reg = () => JSON.parse(is(F[0])).modules, row = () => reg().find((m) => m.id === ID);
     const card = () => JSON.parse(is(F[2])).stories.find((s) => s.id === ID);
     const off = { today: '2027-01-01', reason: 'It waits for William to open it, which he does from chat.' };
+    turn(dir, 'espanol-n1-u2', false, off);   // Unit 2 shares the card on the hub; its own switch is tested in espanol-n1-u2.test.mjs
     turn(dir, ID, false, off);
     const hidden = F.map(is);
     assert.deepEqual([row().hidden, card().added, disagreements(dir, reg())], [true, '', []]);
