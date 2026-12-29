@@ -213,9 +213,12 @@ body:has(.tv) #pb{left:12px;transform:none}@media(min-width:701px){.tvc .pp{heig
 .jp{animation:jp 1.5s infinite alternate cubic-bezier(.5,0,.5,1)}@keyframes jp{from{transform:translateY(-260px)}to{transform:translateY(300px)}}
 .pen2{animation:pn2 1.2s .8s both ease-out}@keyframes pn2{from{transform:translate(1500px,1100px)}to{transform:translate(900px,674px)}}
 .hgl{animation:hgl .7s both ease-out}@keyframes hgl{from{transform:translateX(-420px)}}.hgr{animation:hgr .7s both ease-out}@keyframes hgr{from{transform:translateX(420px)}}
-.vid .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:50% 50%}@keyframes stp{from{transform:scale(2.4);opacity:0}}
+svg .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:50% 50%}@keyframes stp{from{transform:scale(2.4);opacity:0}}
 
 #nxt:disabled{opacity:.38;cursor:default}.hoy{display:flex;align-items:center;justify-content:space-between;gap:calc(20*var(--s));width:calc(100% - calc(64*var(--s)));margin:calc(24*var(--s)) calc(32*var(--s));border:0;border-radius:18px;background:var(--Y);color:var(--k);padding:calc(18*var(--s)) calc(28*var(--s));text-align:left;cursor:pointer;font:700 calc(28*var(--s))/1.2 var(--D)}.hoy small{display:block;font:600 max(14px,calc(19*var(--s)))/1.3 var(--F);margin-top:4px}.hoy .b{background:var(--N);color:#fff;pointer-events:none}.hoy:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 /* the site's own: shown while the saved place loads; the star rating under the stamp */
 .wait{margin:auto;font:700 20px var(--F)}
+
+/* William's mouth, drawn from the sounds in each line (boca.js) */
+.wh.nm .q{display:none!important}.wh .mth{display:none}.wh.nm .mth{display:block}
