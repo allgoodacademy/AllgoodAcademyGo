@@ -1,0 +1,27 @@
+/* THE VIEW FROM SPACE (AA-300) and the flight down. Loaded by space.js, the first time it is needed. */
+#space{position:fixed;inset:0;z-index:80;overflow:hidden;background:#060B12;color:#fff}
+#space[hidden]{display:none}
+#sp-pl{position:absolute;inset:0;transform-origin:var(--ox) var(--oy);--ox:58%;--oy:55%}
+#sp-pl i{position:absolute;inset:0;background:url(../assets/dashboard/orbit.jpg) 100% 0/cover no-repeat;animation:sp-drift 40s ease-in-out infinite alternate;transform-origin:58% 55%}
+@keyframes sp-drift{to{transform:scale(1.06) rotate(-.6deg)}}
+#space::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(70deg,rgba(6,11,18,.92) 0,rgba(6,11,18,.66) 30%,rgba(6,11,18,0) 56%);transition:opacity .5s}
+#space.go::after{opacity:0}
+#sp-dot{position:absolute;left:58%;top:55%;transform:translate(-50%,-22px);z-index:2;padding:0;border:0;background:none;color:#17272C;font:700 16px/1.35 var(--font-ui);cursor:pointer;text-align:center}
+#sp-dot::before{content:"";display:block;width:26px;height:26px;margin:9px auto 14px;border-radius:50%;background:#F4B52E;border:3px solid #fff;box-shadow:0 0 0 11px #FFE08A66}
+#sp-dot span{display:block;padding:4px 13px;border-radius:10px;background:#FFFBF2;box-shadow:0 2px 8px #0007;white-space:nowrap}
+#sp-sayhi{position:absolute;z-index:2;left:clamp(20px,4vw,60px);bottom:clamp(28px,8vh,84px);width:min(480px,calc(100% - 40px))}
+#sp-sayhi img{width:34px;height:auto;display:block;margin:0 0 18px}
+#sp-sayhi h1{margin:0 0 10px;font:400 clamp(38px,5vw,64px)/1.05 var(--font-display);letter-spacing:-.02em}
+#sp-sayhi p{margin:0 0 22px;font:400 19px/1.5 var(--font-ui);color:#E3EAEE}
+#sp-sayhi div{display:flex;flex-wrap:wrap;gap:12px}
+#sp-sayhi button{min-height:52px;padding:10px 24px;border-radius:13px;border:1px solid #ffffff66;background:rgba(15,25,35,.72);color:#fff;font:700 17px/1.3 var(--font-ui);cursor:pointer}
+#sp-sayhi button.a{background:#fff;color:#17272C;border-color:#fff}
+#space button:focus-visible{outline:4px solid #F4B52E;outline-offset:3px}
+#space.go #sp-dot,#space.go #sp-sayhi{opacity:0;pointer-events:none;transition:opacity .35s}
+@media(max-width:700px){#sp-pl{--ox:50%;--oy:44%}#sp-pl i{background-position:92% 0}#sp-dot{left:50%;top:44%}#space::after{background:linear-gradient(0deg,rgba(6,11,18,.95) 0,rgba(6,11,18,.8) 34%,rgba(6,11,18,0) 58%)}#sp-sayhi{bottom:30px}}
+.sp-cl{position:fixed;inset:-30%;z-index:85;pointer-events:none;opacity:0;background:url(cloud.webp) center/100% 100% no-repeat}
+#sp-wh{position:fixed;inset:0;z-index:86;background:#F3F8FA;opacity:0;pointer-events:none}
+/* a short window: the words and the buttons stay clear of the edges */
+@media(max-height:560px){#sp-sayhi{bottom:20px}#sp-sayhi img{margin-bottom:8px}#sp-sayhi p{margin-bottom:12px}}
+html.ag-motion-less #sp-pl i{animation:none}
+@media(prefers-reduced-motion:reduce){html:not(.ag-motion-full) #sp-pl i{animation:none}}

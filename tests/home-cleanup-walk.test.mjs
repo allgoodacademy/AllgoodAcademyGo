@@ -61,7 +61,9 @@ for (const id of ['s-new', 's-return', 't-preview']) {
             await page.waitForTimeout(350);
             const where = `${id} ${width}x${height}`;
             const slides = await page.locator('.sc-dot').count();
-            assert.ok(slides > 1, `${where}: Home has slides to move between`);
+            // A student's hero is the world (AA-300): one picture, no slides. A teacher's still has them.
+            if (id[0] === 't') assert.ok(slides > 1, `${where}: Home has slides to move between`);
+            else assert.equal(slides, 0, `${where}: a student's hero has no slides`);
             for (let k = 0; k < slides; k++) {
                 await page.locator('.sc-dot').nth(k).evaluate((e) => e.click());
                 const hit = await page.evaluate(() => {

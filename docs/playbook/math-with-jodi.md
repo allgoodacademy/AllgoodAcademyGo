@@ -15,7 +15,7 @@ Math with Jodi is math practice by skill: 73 short lessons in 10 levels, free, n
 
 The math topic is the name: "Level 2: Fractions", "Equivalent fractions and simplest form". Say that to teachers. A level's farm name is only decoration, small under the topic.
 
-It is the first subject in **Jodi's Schoolhouse**, the row for core subjects: right after Up next on a student's Home, right after what's assigned on a teacher's, and first on the Labs page. It is no longer in Skills Labs. The lab packs are just called Labs.
+It is the first subject in **Jodi's Schoolhouse**, the row for core subjects: right after Up next (and People you'll meet) on a student's Home, right after what's assigned on a teacher's, and first on the Labs page. It is no longer in Skills Labs. The lab packs are just called Labs.
 
 ## Steps
 

@@ -130,7 +130,8 @@ const dash = (page) => page.evaluate((sel) => {
     const vis = (el) => !!el && !el.hidden && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
     const pill = document.querySelector(sel);
     const assign = [...document.querySelectorAll('#sc a, #sc button')].filter((b) => vis(b) && /\bAssign\b/.test(b.textContent));
-    const heroBtn = [...document.querySelectorAll('#sc-hero-in .sc-slide:not([hidden]) .sc-btns a, #sc-hero-in .sc-slide:not([hidden]) .sc-btns button')].find(vis);
+    // A student's hero (AA-300) has the lesson as its second button; a teacher's first button is hers.
+    const heroBtn = document.getElementById('sc-hero-start') || [...document.querySelectorAll('#sc-hero-in .sc-slide:not([hidden]) .sc-btns a, #sc-hero-in .sc-slide:not([hidden]) .sc-btns button')].find(vis);
     return {
         pill: vis(pill) ? pill.textContent.trim() : null,
         pillTag: pill ? pill.tagName : '',
@@ -211,12 +212,12 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     assert.equal(await page.evaluate((sel) => document.querySelector(sel).matches(':focus-visible'), PILL), true, 'keyboard focus shows on the pill');
     await page.keyboard.press('Enter');
     await page.waitForFunction((sel) => /Back to teacher view/.test(document.querySelector(sel).textContent), PILL, { timeout: 10000 });
-    await page.waitForFunction(() => /^Play /.test((document.querySelector('#sc-hero-in .sc-slide:not([hidden]) .sc-btns a') || {}).textContent || ''), null, { timeout: 10000 });
+    await page.waitForFunction(() => /^Start here: /.test((document.querySelector('#sc-hero-start') || {}).textContent || ''), null, { timeout: 10000 });
     s = await dash(page);
     assert.equal(s.assign, 0, 'no Assign button anywhere in the student view');
     assert.equal(s.mkclass, false);
     const lead = s.hero;
-    assert.ok(['Play The Dig', 'Play Start It, Plan It, Finish It'].includes(lead), lead);
+    assert.ok(['Start here: The Dig', 'Start here: Start It, Plan It, Finish It'].includes(lead), lead);
     assert.equal(s.pill, 'Back to teacher view');
     assert.equal(s.live, 'Showing exactly what a student sees.');
     assert.deepEqual([s.role, s.flag], ['student', '1']);

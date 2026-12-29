@@ -65,6 +65,7 @@ import { dueLabel } from '/js/due-date.js';
 import { count as wlCount, preload as wlPreload, SIGN_UP } from '/dashboard/welcome-core.js';
 import { LEADS, firstThisVisit } from '/dashboard/lead-core.js';
 import { KEY as NS_KEY } from '/dashboard/nextstep-core.js';
+import { cards as people, isOn as personOn, FIRST as PEOPLE_FIRST } from '/world/cards.js';
 import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-core.js';
 
 const html = document.documentElement;
@@ -601,8 +602,11 @@ function frame() {
         list.querySelectorAll('.hub-home, h1, h1 + p').forEach((e) => e.remove());
         plain.remove(); view.querySelector('.sc-page-h').after(list);
     }
-    if (html.classList.contains('ag-welcome')) root.inert = true;
+    behindCard = html.classList.contains('ag-welcome');
+    if (behindCard) root.inert = true;
 }
+
+let behindCard = false;   // held still behind the welcome card (its going lets go: wire())
 
 // ---------------------------------------------------------------- views --------------------
 // Each tab has an address (hubs.js): /jsh/, /educational-games/ and /simulations/ for three of them,
@@ -610,10 +614,10 @@ function frame() {
 // and Forward go tab by tab; ?query stays. replace: the move wasn't the person's own press.
 const BASE = new URL('..', import.meta.url).pathname;   // where the site starts: hubs.js
 const addr = (v) => addressOf(v, BASE);
-function go(v, { replace = false, ...opts } = {}) {
+function go(v, { replace = false, state = null, ...opts } = {}) {
     const [path, hash] = addr(v).split('#');
     const to = path + location.search + (hash ? `#${hash}` : '');
-    if (to !== location.pathname + location.search + location.hash) history[replace ? 'replaceState' : 'pushState'](null, '', to);
+    if (to !== location.pathname + location.search + location.hash) history[replace ? 'replaceState' : 'pushState'](state, '', to);
     show(v, opts);
 }
 let AT = '';   // the view asked for last, so one move is shown once
@@ -623,6 +627,10 @@ function show(v, { focus = false, scroll = true } = {}) {
     // #live), as they were in Mission Control; for a student they are just Home.
     let sub = null;
     if (CLASS_VIEWS.includes(v)) { if (isT()) { sub = v; v = 'class'; } else v = 'home'; }
+    // The world (#world, #world/fiji) opens over Home, which stays as it was underneath.
+    const story = worldAt(v);
+    if (SPACE && SPACE.isOpen() && !flying) SPACE.hide();
+    if (story === null) closeWorld(); else if (VIEW === 'home') scroll = false;
     VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) && (v !== 'badges' || !isT()) ? v : 'home';
     root.querySelectorAll('.sc-view').forEach((s) => { s.hidden = s.dataset.v !== VIEW; });
     root.querySelectorAll('.sc-tab').forEach((t) => {
@@ -639,7 +647,8 @@ function show(v, { focus = false, scroll = true } = {}) {
     // teacher.js reads tabTitle, and leaves the class's own title in classTitle.
     if (HUBS[VIEW]) html.dataset.tabTitle = '1'; else delete html.dataset.tabTitle;
     document.title = HUBS[VIEW] ? HUBS[VIEW].title : html.dataset.classTitle || HOME_TITLE;
-    if (focus) {
+    if (story !== null) { document.title = WORLD_TITLE; openWorld(story); }
+    else if (focus) {
         const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
         if (h) h.focus({ preventScroll: true });
     }
@@ -652,6 +661,122 @@ function viewFromHash() {
     if (h === 'skills') { history.replaceState(null, '', '#badges'); return 'badges'; }
     return { save: 'profile', packs: 'labs' }[h] || h;
 }
+
+// ---------------------------------------------------------------- the world (AA-300) -------
+// /#world is the map and /#world/fiji one story. They open over Home, so the Home tab stays lit and
+// Back returns to the same card. The world's code, map and pictures load here, the first time somebody
+// opens it, and the view from space the first time it is due or asked for: never with Home.
+const WORLD_TITLE = 'The Allgood Academy world';
+const worldAt = (v) => { const m = /^world(?:\/([a-z0-9-]*))?$/.exec(v || ''); return m ? m[1] || '' : null; };   // null: not the world; '': the map
+let WORLD = null, worldLoading = null, worldUp = false, worldSeen = false;
+let SPACE = null, spaceLoading = null, flying = false;
+let opener = '';         // the id of the Home button that opened it
+// The four counts: one event each, with the story's id and nothing else (/js/telemetry.js note()).
+// Never for a teacher, a teacher looking around, or a student whose activity is off (note() checks).
+function worldNote(what, id) {
+    if (isT() || asStudentFlag()) return Promise.resolve(false);
+    const T = () => window.Telemetry;
+    const send = () => (what === 'open' ? T().note('world_open', {}, 'world')
+        : what === 'story' ? T().note('world_story_open', { item: id }, 'world')
+        : what === 'finish' ? T().note('world_story_finish', { item: id }, 'world')
+        : T().note('world_lesson_open', { item: id }, 'world'));
+    return (T() && T().note ? send() : import('/js/telemetry.js').then(send)).catch(() => false);
+}
+function loadWorld() {
+    if (!worldLoading) {
+        worldLoading = import('/world/world.js').then((m) => m.mount({
+            base: BASE,
+            go: (id) => go(`world/${id}`, { state: 'map' }),
+            back: leaveStory,
+            space: () => openSpace(),
+            count: worldNote,
+        })).then((w) => { WORLD = w; return w; }, (e) => { worldLoading = null; throw e; });
+    }
+    return worldLoading;
+}
+async function openWorld(id) {
+    if (id && !personOn(id)) { go('world', { replace: true, state: history.state }); return null; }   // no such story, or it is off
+    let w;
+    try { w = await loadWorld(); } catch (e) {
+        console.error('[Showcase] the world', e);
+        if (worldAt(AT) !== null) { go('home', { replace: true }); backToOpener(); }
+        return null;
+    }
+    if (worldAt(AT) !== id) return null;   // they moved on while it loaded
+    const fresh = !worldUp;
+    worldUp = true;
+    html.classList.add('ag-world');
+    $('sc-main').inert = true;
+    w.open();
+    if (id) w.story(id, fresh);
+    else {
+        if (!worldSeen) { worldSeen = true; worldNote('open'); }
+        if (!w.shut() && !flying) w.top();
+    }
+    return w;
+}
+function closeWorld() {
+    if (!worldUp) return;
+    worldUp = worldSeen = false;
+    WORLD.close();
+    html.classList.remove('ag-world');
+    $('sc-main').inert = false;
+}
+// × or "Back to the map": back to what opened the story (a card on Home, or the map). A story opened
+// from a link has nothing behind it, so it opens the map.
+function leaveStory() {
+    if (history.state === 'home' || history.state === 'map') history.back();
+    else go('world', { replace: true });
+}
+function backToOpener() {
+    const el = opener && $(opener);
+    const to = el && el.getClientRects().length ? el : $('sc-hero-title');
+    opener = '';
+    if (to) to.focus({ preventScroll: true });
+}
+function loadSpace() {
+    if (!spaceLoading) {
+        spaceLoading = import('/world/space.js').then((m) => m.mount({
+            toWorld: async () => { flying = true; try { go('world', { state: 'home' }); return await loadWorld(); } finally { flying = false; } },
+            toHome: (focus) => {
+                if (focus) { const h = $('sc-hero-title'); if (h) h.focus({ preventScroll: true }); return; }
+                flying = true;
+                go('home');
+                flying = false;
+            },
+        })).then((s) => { SPACE = s; return s; }, (e) => { spaceLoading = null; throw e; });
+    }
+    return spaceLoading;
+}
+function openSpace() { loadSpace().then((s) => s.show(true)).catch((e) => console.error('[Showcase] the view from space', e)); }
+// THE OPENING: the view from space fills the screen once on a device, and only for a student who came to
+// plain / with no class, nothing assigned and nothing in progress. The welcome card goes first when it is
+// due. Never on a class link, a code, a lesson's or a tab's address, never in the persona demo and never for a
+// teacher. Storage blocked: it could not be remembered, so it is not shown.
+const SPACE_KEY = 'ag_space_seen';
+let spaceOff = false;     // decided for this page load
+const plainHome = () => location.pathname === '/' && !location.hash && [...new URLSearchParams(location.search).keys()].every((k) => k === 'src' || /^utm_/.test(k));
+function spaceDue() {
+    const d = D();
+    if (spaceOff || !d || !d.settled) return;
+    const ls = (() => { try { const was = localStorage.getItem(SPACE_KEY); localStorage.setItem(`${SPACE_KEY}_t`, '1'); localStorage.removeItem(`${SPACE_KEY}_t`); return was === '1' ? 'seen' : 'ok'; } catch (e) { return ''; } })();
+    const sheet = $('save-modal');
+    const no = ls !== 'ok' || !plainHome() || isT() || d.teacher || asStudentFlag() || d.foundSave
+        || (d.classes || []).length || d.classInfo || (d.live || []).length || (d.profile || {}).classroomCode || keepGoing().length
+        || (sheet && !sheet.hidden && sheet.getClientRects().length) || $('sc-detail').open;
+    if (no) { spaceOff = ls !== 'ok' || !html.classList.contains('ag-welcome'); return; }
+    if (html.classList.contains('ag-welcome')) { loadSpace().catch(() => {}); return; }   // behind the card, ready for its answer
+    if (readLS('ag_role') !== 'student') return;
+    try { if (sessionStorage.getItem('ag_join_restore')) { spaceOff = true; return; } } catch (e) { /* storage blocked */ }
+    spaceOff = true;
+    loadSpace().then((s) => {
+        if (touched || AT !== 'home' || isT()) return;   // already busy on Home: leave them to it
+        try { localStorage.setItem(SPACE_KEY, '1'); } catch (e) { /* storage blocked */ }
+        s.show(false);
+    }).catch((e) => console.warn('[Showcase] the view from space', e));
+}
+let touched = false;      // pressed, typed or scrolled on Home itself (the welcome card's own press aside)
+['pointerdown', 'keydown', 'wheel'].forEach((k) => window.addEventListener(k, () => { if (!html.classList.contains('ag-welcome')) touched = true; }, { passive: true, capture: true }));
 
 // ---------------------------------------------------------------- home ---------------------
 let HERO = [];
@@ -744,9 +869,38 @@ function watchLead() {
         if (mine) countLead('shown');
     }, 500);
 }
+// A STUDENT'S HERO (AA-300): the world, and one button for a lesson. That button does what the slides'
+// first one did: the lesson in progress, or this device's landing lead with the same mark and counts.
+function renderWorldHero() {
+    const inEl = $('sc-hero-in'), nav = $('sc-hero-nav');
+    if (!D().ready) { inEl.innerHTML = '<h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1>'; nav.innerHTML = ''; return; }
+    heroAt = 0;
+    HERO = pickHero().slice(0, 1).filter((h) => h.lead || h.eyebrow === 'Keep going');
+    const h = HERO[0], i = h && h.i;
+    const es = i && (i.type === 'story' || i.type === 'estampa') ? ' lang="es"' : '';
+    const out = `<div class="sc-slide"><div class="sc-hero-txt"><h1 id="sc-hero-title" tabindex="-1">Where to today?</h1>
+        <p class="sc-blurb">Lessons, games and people to meet, all in one world.</p>
+        <div class="sc-btns"><button class="sc-btn go" type="button" id="sc-world-go" data-world>Step into the world</button>${i ? `<a class="sc-btn ghost" id="sc-hero-start" href="${esc(i.url)}" data-name="${esc(i.type === 'estampa' ? i.startName : i.name)}"${h.lead && !D().start.forced ? ' data-place="lead"' : ''}>${h.lead ? 'Start here' : 'Keep going'}: <span${es}>${esc(i.name)}</span></a>` : ''}</div></div></div>`;
+    if (inEl.dataset.now !== out || !inEl.querySelector('#sc-world-go')) { inEl.dataset.now = out; inEl.innerHTML = out; }
+    if (!nav.querySelector('[data-space]')) nav.innerHTML = '<button class="sc-orb" type="button" id="sc-space-go" data-space>See it from space</button>';
+    watchLead();
+}
+// PEOPLE YOU'LL MEET (AA-300): the world's short true stories, from /world/cards.js. A teacher's row also
+// has the way in to the world itself, which a student's hero has.
+let everyone = false;
+function peopleRow({ enter = false } = {}) {
+    const all = people();
+    if (!all.length) return '';
+    const more = all.length > PEOPLE_FIRST;
+    return `<section class="ppl" aria-labelledby="ppl-h"><div class="ppl-h"><h2 id="ppl-h">People you’ll meet<span>Short true stories</span></h2>
+        <div>${enter ? '<button type="button" id="ppl-world" data-world>Step into the world</button>' : ''}${more ? `<button type="button" id="ppl-all" data-everyone aria-expanded="${everyone}">${everyone ? 'Show fewer' : `See all ${all.length}`}</button>` : ''}</div></div>
+        <div class="g${everyone ? ' every' : ''}">${all.map((c) => `<button type="button" id="ppl-${c.id}" data-meet="${c.id}"><img src="/world/s/${c.pic}-t.webp" alt="" width="640" height="480" loading="lazy" decoding="async" style="object-position:${c.pos}"><b>${esc(c.title)}</b><span>${esc(c.place)}</span></button>`).join('')}</div></section>`;
+}
 function renderHero() {
+    if (!isT()) { renderWorldHero(); return; }
     const inEl = $('sc-hero-in');
     const nav = $('sc-hero-nav');
+    delete inEl.dataset.now;
     if (!D().ready) { inEl.innerHTML = '<h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1>'; nav.innerHTML = ''; return; }
     HERO = pickHero();
     if (heroAt >= HERO.length) heroAt = 0;
@@ -825,10 +979,17 @@ function renderHome() {
     // SEVERAL CLASSES (AA-151, MC1): one "From <teacher>" row per class, each under its own teacher,
     // never mixed, with that teacher's focus skills in its heading. One class or none: "Up next".
     if (classes.length > 1) {
+        const given = classes.some(asked);
+        if (!given) out += peopleRow();
         classes.forEach((ci, k) => { out += teacherRow(ci, k); });
+        if (given) out += peopleRow();
         out += row('Keep going', keepGoing());
         out += row('New on Allgood Academy', freshItems());
-    } else out += upNext(classes[0]);
+    } else {
+        // AA-300: her teacher's work comes before the people; with none, the people come first.
+        const given = asked(classes[0]);
+        out += given ? upNext(classes[0]) + peopleRow() : peopleRow() + upNext(classes[0]);
+    }
     out += schoolhouseRow({ all: 'labs', where: 'home' });
     for (const p of d.packs) {
         const items = packItems(p.id);
@@ -926,6 +1087,8 @@ function upNext(ci) {
     done.forEach((x) => add(x.i, why(x)));
     return row('Up next', items, { note: ci ? `Your class: ${ci.name}` : '', opts, hid: 'sc-upnext-h', lead: focusLead(ci) });
 }
+// Her teacher asked for something: work, or the skills to work on. Then that row is the first on Home (AA-300).
+const asked = (ci) => classItems(ci).length > 0 || hasFocus(ci);
 // Several classes: one row per teacher. "From Ms. Rivera \u00B7 Math" when the class has a name.
 function teacherRow(ci, k) {
     const who = ci.teacher ? `From ${ci.teacher}` : 'From your teacher';
@@ -1490,6 +1653,7 @@ function render() {
             }
             if (el && el !== document.activeElement) el.focus({ preventScroll: true });
         }
+        spaceDue();
         if (d.ready && window.Comms) window.Comms.setBadges(d.badges().filter((b) => b.earned).map((b) => ({ id: badgeId(b), name: b.name })));
     });
 }
@@ -1519,10 +1683,20 @@ function wire() {
         // Mission Control's own markup (the Class tab) has its own clicks; only its section
         // links (data-sc-view) are ours.
         if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;
-        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill, #sc-asstu');
+        const t = e.target.closest('[data-world], [data-meet], [data-space], [data-everyone], [data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill, #sc-asstu');
         if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
             // A help tour's card (help.js) can sit beside an open menu without closing it.
             if (!e.target.closest('#sc-acct, #sc-av, .agh-tcard')) closeAcct(false);
+            return;
+        }
+        if (t.dataset.world !== undefined) { opener = t.id; go('world', { state: 'home' }); return; }
+        if (t.dataset.meet) { opener = t.id; go(`world/${t.dataset.meet}`, { state: 'home' }); return; }
+        if (t.dataset.space !== undefined) { openSpace(); return; }
+        if (t.dataset.everyone !== undefined) {
+            everyone = !everyone;
+            t.textContent = everyone ? 'Show fewer' : `See all ${people().length}`;
+            t.setAttribute('aria-expanded', everyone);
+            t.closest('.ppl').querySelector('.g').classList.toggle('every', everyone);
             return;
         }
         if (t.dataset.scView) {
@@ -1595,8 +1769,10 @@ function wire() {
     // Back, Forward, or a hash typed or linked: a hash change fires both events, so AT keeps it to one.
     const moved = () => {
         const v = viewFromHash();
-        if (v === AT || !(VIEWS.includes(v) || CLASS_VIEWS.includes(v))) return;
+        if (v === AT || !(VIEWS.includes(v) || CLASS_VIEWS.includes(v) || worldAt(v) !== null)) return;
         const dlg = $('sc-detail'); if (dlg.open) dlg.close();
+        // Out of the world and back to Home: the page is where it was, on the card or button that opened it.
+        if (v === 'home' && worldAt(AT) !== null) { show(v, { scroll: false }); backToOpener(); return; }
         show(v, { focus: true });
     };
     window.addEventListener('popstate', moved);
@@ -1619,12 +1795,17 @@ function wire() {
         html.classList.toggle('ag-sc-teacher', teacher);
         html.classList.remove('ag-sc-out');
         rolePicked = true;
+        // The code row's own join sheet comes next, so the space view waits for another day.
+        if (teacher || (e.detail || {}).via === 'join') spaceOff = true;
         render();
     });
     // The welcome screen: Showcase sits behind it, inert, until it goes; then focus lands on Home.
     new MutationObserver(() => {
         if (!root || html.classList.contains('ag-welcome')) return;
-        if (root.inert) {
+        spaceDue();
+        // Only the welcome card's own hold: a story or the view from space (AA-300) holds it for itself.
+        if (behindCard) {
+            behindCard = false;
             root.inert = false;
             skillBar();
             if (rolePicked) {
@@ -1750,7 +1931,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, coursesFirst, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
+            m.init({ D, estimate, peopleRow, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, coursesFirst, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

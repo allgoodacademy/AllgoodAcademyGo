@@ -440,7 +440,7 @@ test('ES1b: one Estampas tile; each nivel opened from Continuar and played to âœ
             const ctx2 = await context();
             const other = await ctx2.newPage();
             const oErr = watchErrors(other);
-            await other.addInitScript(() => { try { localStorage.setItem('ag_role', 'student'); } catch (e) { /* */ } });
+            await other.addInitScript(() => { try { (localStorage.setItem('ag_role', 'student'), localStorage.setItem('ag_space_seen', '1')); } catch (e) { /* */ } });
             await other.goto(`${base}/`);
             await other.waitForFunction(() => window.AuthCore && window.agDash && window.agDash.settled, null, { timeout: 20000 });
             const opened = await other.evaluate(async (c) => (await import('/js/student-save.js')).openWithCode(c), code);

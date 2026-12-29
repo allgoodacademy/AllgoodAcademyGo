@@ -283,6 +283,7 @@ export function homeRows() {
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
     out += C.row('Historias en español', C.coursesFirst(C.of('story')), { all: 'espanol', wide: true });
     out += C.row('Videos', C.of('video'), { note: 'Stops to answer, or present to the class', all: 'videos', wide: true });
+    out += C.peopleRow({ enter: true });   // AA-300: the world's stories, and the way in to it
     return out;
 }
 // Cards elsewhere (Labs, Games…) carry the same "Assigned" badge.

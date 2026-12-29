@@ -893,8 +893,13 @@ function complete(meta) {
  * (a visit, a learning action, a module's learners) can ever count it; Insider reads these events
  * by name for the Happy path (functions/rollups.js happyPath). Only for a signed-in account (every
  * student has one, auth-core.js); with none, nothing is written. On a module page, use track(). */
-const NOTE_STREAM = 'skills';
-async function note(event, meta) {
+const NOTES = {
+    skills: { module: 'my-skills', gameName: 'My skills', stream: 'skills' },
+    // The world on Home (AA-300): world_open, and world_story_open / world_story_finish /
+    // world_lesson_open with meta.item, the story's id. Never which answer was picked.
+    world: { module: 'world', gameName: 'The world', stream: 'world' },
+};
+async function note(event, meta, as = 'skills') {
     try {
         const c = core();
         const user = c && c.auth && c.auth.currentUser;
@@ -911,9 +916,7 @@ async function note(event, meta) {
             role: 'student',
             isGuest: !!user.isAnonymous || !!(acct && acct.isGuest),
             ...(acct && acct.isTest === true ? { isTest: true } : {}),
-            module: 'my-skills',
-            gameName: 'My skills',
-            stream: NOTE_STREAM,
+            ...(NOTES[as] || NOTES.skills),
             event: String(event).slice(0, 60),
             meta: clean,
             device: detectDevice(),

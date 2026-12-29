@@ -1,0 +1,149 @@
+/* THE WORLD (AA-300): the map, its cards, the list and the story player. Loaded by world.js into a shadow
+   root, so nothing here reaches the dashboard and nothing there reaches in (the site's fonts do, through
+   --font-ui and --font-display). Ported from the approved version (Dec 28, 2026): keep the look as it is.
+   --bt is where the world's own bar sits: under the dashboard's top bar (world.js measures it). */
+/* the world itself is the page: sky above, pasture below, one gold for "you can go here" */
+:host{--ink:#17272C;--paper:#FFFBF2;--teal:#2C6373;--gold:#F4B52E;--clay:#B5472A}
+*{box-sizing:border-box;min-width:0}
+.w{position:absolute;inset:0;background:linear-gradient(#4A78AE 0 55%,#4A793E 55%);color:var(--ink);font:17px/1.5 var(--font-ui);text-align:left;overflow:hidden}
+h1,h2{font-family:var(--font-display);line-height:1.12;margin:0;text-wrap:balance}
+button,.btn{font:inherit;color:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;text-decoration:none}
+.btn.quiet{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #B9C6C8}
+.btn:hover{filter:brightness(1.08)}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 3px var(--ink)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:host(.calm) *,:host(.calm) *::before,:host(.calm) *::after{animation:none!important;transition:none!important}
+
+#view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#view.drag{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;width:13000px;height:1560px;transform-origin:0 0;transition:transform 1.5s cubic-bezier(.6,.02,.2,1)}
+#view.drag #stage,#view.jump #stage{transition:none}
+#tiles{position:absolute;inset:0;display:flex;pointer-events:none}#tiles img{display:block;flex:none;width:1300px;height:1560px;margin-right:-1px;padding-right:1px;box-sizing:content-box;user-select:none}
+.pin{position:absolute;padding:0;border:0;background:none;transform:translate(-50%,-50%) scale(var(--iz,1));transition:opacity .4s}
+.pin i{display:block;width:26px;height:26px;margin:9px auto;border-radius:50%;border:3px solid #fff;background:#7D8C90;box-shadow:0 2px 6px #0007}
+.pin b{display:block;padding:3px 11px;border-radius:9px;background:var(--paper);font-size:15px;line-height:1.35;white-space:nowrap;box-shadow:0 2px 6px #0005}
+.pin.soon i{width:16px;height:16px;margin:14px auto;background:#FFFBF2;border-color:#2C6373}
+.pin.soon b{opacity:0;transition:opacity .15s}
+.pin.soon:hover b,.pin.soon:focus-visible b{opacity:1}
+.pin.on i{width:34px;height:34px;margin:5px auto;background:var(--gold);position:relative}
+.pin.on i::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:#FFE08A;opacity:.38}
+.pin.on b{font-weight:700}
+.pin.meet i{background:var(--clay)}
+.home .pin{opacity:0;visibility:hidden}
+
+#bar{position:fixed;z-index:3;left:16px;right:16px;top:14px;display:flex;gap:10px;justify-content:space-between;pointer-events:none}
+#bar>*{pointer-events:auto}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--paper);box-shadow:0 3px 12px #0004}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+#nav{position:fixed;z-index:3;left:0;right:0;top:50%;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;transform:translateY(-50%)}
+#nav button{pointer-events:auto;width:52px;height:52px;border:0;border-radius:50%;background:var(--paper);box-shadow:0 3px 12px #0005;font-size:24px;line-height:1}
+#nav button:disabled{visibility:hidden}
+
+#hello{position:fixed;z-index:4;left:50%;bottom:4vh;width:min(560px,calc(100% - 32px));transform:translateX(-50%);display:flex;gap:20px;align-items:center;padding:20px 24px;border-radius:20px;background:var(--paper);box-shadow:0 8px 30px #0006}
+#hello p{margin:0;font-size:20px;line-height:1.4}
+#globe{flex:none;width:104px;height:104px;padding:0;border:0;border-radius:50%;background:none;animation:bob 2.6s ease-in-out infinite}
+#globe svg{display:block;width:100%;height:100%}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#card{position:fixed;z-index:4;left:24px;bottom:24px;width:min(400px,calc(100% - 32px));padding:22px 24px 24px;border-radius:20px;background:var(--paper);box-shadow:0 8px 30px #0006}
+#card h2{font-size:30px;padding-right:44px}
+#card .l{margin:16px 0 0;padding-top:14px;border-top:2px solid #E6DCC6}
+#card .l:first-of-type{margin-top:12px}
+#card .l strong{display:block;font-size:19px}
+#card .l p{margin:2px 0 12px}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:none;font-size:28px;line-height:1}
+.x:hover{background:#EFE6D2}
+@media(max-width:560px){#card{left:16px;bottom:16px}#hello{padding:16px;gap:14px;bottom:auto;top:84px}#hello p{font-size:18px}#globe{width:84px;height:84px}}
+
+#list{position:fixed;z-index:2;inset:0;overflow-y:auto;background:var(--paper);padding:92px 20px 60px}
+#list>div{max-width:1040px;margin:auto}
+#list h2{font-size:32px;margin:0 0 14px}
+#list ul{list-style:none;margin:0 0 40px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:4px 32px}
+#list li{padding:14px 0;border-bottom:2px solid #E6DCC6}
+#list a,#list li>button{padding:0;border:0;background:none;color:var(--teal);font-weight:700;font-size:20px;text-align:left;text-decoration:underline;text-underline-offset:4px;min-height:32px}
+#list li span{display:block}
+
+/* a story: the picture is the whole screen, and the words come one breath at a time */
+#story{position:fixed;z-index:6;inset:0;overflow:hidden;background:#20313A}
+#story .bg,#story .pic{position:absolute;transition:opacity .5s}
+#story .bg{inset:0;width:100%;height:100%;object-fit:cover}
+#story .fr{position:absolute;left:0;top:0;height:100%;width:max(133.4vh,72%);overflow:hidden}
+#story .pic{inset:0;width:100%;height:100%;object-fit:cover;object-position:0 40%;transform-origin:42% 60%;animation:push 14s ease-out both}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.05)}}
+#story .out{opacity:0}
+#bar2{position:absolute;z-index:3;left:18px;right:18px;top:16px;display:flex;align-items:center;gap:14px}
+#pl2{padding:9px 16px;border-radius:12px;background:var(--paper);font-weight:700;font-size:16px;box-shadow:0 2px 8px #0004;white-space:nowrap}
+#pg{flex:1;height:7px;border-radius:9px;background:#0F192366;overflow:hidden}#pg i{display:block;height:100%;border-radius:9px;background:#FFFBF2;transform-origin:0 50%;transition:transform .5s}
+#story .x{position:static;flex:none;background:var(--paper);box-shadow:0 2px 8px #0004}
+#say{position:absolute;z-index:2;right:max(28px,4vw);top:50%;transform:translateY(-46%);width:min(470px,38vw);padding:30px 32px 26px;border-radius:24px;background:var(--paper);box-shadow:0 18px 50px #0007}
+#line{margin:0;font:600 clamp(24px,2.25vw,33px)/1.34 var(--font-display);letter-spacing:-.005em;min-height:4.1em;outline:0!important;box-shadow:none!important}
+#line span{display:inline-block;white-space:pre;animation:wd .42s both cubic-bezier(.2,.8,.3,1)}
+@keyframes wd{from{opacity:0;transform:translateY(9px)}}
+#line.sh{font-size:clamp(28px,2.7vw,40px);line-height:1.26;min-height:3.4em}
+#line em{font-style:normal;color:#A63C1F}
+#acts{display:grid;gap:11px;margin-top:20px}
+#acts.pop>*{animation:wd .4s both}
+/* every answer looks the same, on purpose */
+.ans{display:flex;align-items:center;min-height:58px;padding:12px 20px;border:2px solid #C9BEA6;border-radius:16px;background:#fff;color:var(--ink);font:700 19px/1.3 var(--font-ui);text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+#acts.live .ans:hover{border-color:var(--clay);transform:translateY(-2px)}
+.ans.say{border-radius:20px 20px 20px 5px}
+.nav2{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nav2 .nx{display:inline-flex;align-items:center;gap:12px;min-height:54px;margin-left:auto;padding:10px 22px 10px 24px;border:0;border-radius:27px;background:var(--teal);color:#fff;font-weight:700;font-size:18px;cursor:pointer}
+.nav2 .nx::after{content:"";width:9px;height:9px;border:solid #fff;border-width:3px 3px 0 0;transform:rotate(45deg)}
+.nav2 .nx:hover{filter:brightness(1.12)}
+.nav2 .bk{min-height:48px;padding:8px 6px;border:0;background:none;font-weight:700;color:#4A5C62;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* things that land on the picture */
+#prop{position:absolute;z-index:1;left:0;top:0;height:100%;width:max(133.4vh,72%);pointer-events:none}
+.tk{position:absolute;left:5%;top:15%;display:flex;align-items:center;gap:16px;padding:16px 26px;background:#FFF6DE;border-radius:12px;box-shadow:0 10px 26px #0006;font:700 21px/1.2 var(--font-display);transform:rotate(-3deg);animation:drop .55s .35s both cubic-bezier(.3,1.5,.5,1)}
+.tk::before,.tk::after{content:"";position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#4C6F78}.tk::before{left:-10px}.tk::after{right:-10px}
+.tk i{width:44px;height:0;border-top:3px dashed var(--clay)}.tk small{padding-left:16px;border-left:2px dashed #CDBB8F;font:700 15px/1.2 var(--font-ui);color:#6A5A33}
+.tag{position:absolute;left:52%;top:52%;padding:12px 24px 12px 34px;background:var(--clay);color:#fff;font:700 40px/1 var(--font-display);clip-path:polygon(16% 0,100% 0,100% 100%,16% 100%,0 50%);transform:rotate(-7deg);animation:drop .55s .35s both cubic-bezier(.3,1.5,.5,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-34px) rotate(5deg)}}
+.wrd{margin:0 0 18px;padding:16px 20px 18px;border-radius:16px;background:#21505F;color:#fff;text-align:center}
+.wrd b{display:block;font:700 clamp(44px,4.6vw,64px)/1.25 Gelasio,"Khmer OS","Noto Serif Khmer","Leelawadee UI",Georgia,serif}.wrd span{font-weight:700;font-size:19px;color:#FFD77A}.wrd small{display:block;font-size:16px;margin-top:2px}
+.pcs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pc{position:relative;aspect-ratio:5/7;border:2px solid #C9BEA6;border-radius:14px;background:#fff;font:700 clamp(56px,6vw,84px)/1 var(--font-display);color:#1F2A30;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .16s,border-color .15s;box-shadow:0 4px 12px #0002}
+#acts.live .pc:hover{transform:translateY(-6px) rotate(-1.5deg);border-color:var(--clay)}.pc:nth-child(3){color:#B3261E}
+.his{display:grid;gap:12px}
+.hi{display:flex;align-items:baseline;justify-content:space-between;gap:14px;min-height:62px;padding:13px 20px;border:2px solid #C9BEA6;border-radius:20px 20px 20px 5px;background:#fff;color:var(--ink);text-align:left;cursor:pointer;transition:transform .16s,border-color .15s}
+.hi b{font:700 23px/1.3 var(--font-display)}.hi span{font-weight:700;color:#4A5C62}
+#acts.live .hi:hover{transform:translateX(5px);border-color:var(--clay)}
+.res{margin:0 0 18px}.res .pc{cursor:default;font-size:44px;aspect-ratio:1}.res .hi{cursor:default;min-height:0;padding:9px 16px}.res .hi b{font-size:18px}
+.res .off{opacity:.55}.res .yes{border-color:#1F7A4D;background:#E9F6EE;opacity:1}.res .was{border-style:dashed;border-color:#6C5B3C;opacity:1}
+.res mark{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);padding:2px 10px;border-radius:9px;background:#1F7A4D;color:#fff;font:700 14px/1.4 var(--font-ui);white-space:nowrap}.res .was mark{background:#6C5B3C}
+.res .hi mark{position:static;transform:none}
+/* the last screen slows down */
+#story.end .bg{opacity:1}#story.end::after{content:"";position:absolute;inset:0;z-index:1;background:#0F1923b8;pointer-events:none}
+#story.end #say{right:50%;top:52%;transform:translate(50%,-50%);width:min(680px,calc(100% - 40px));padding:44px 48px 36px;background:none;box-shadow:none;color:#fff}
+#story.end #line{font-size:clamp(28px,3.4vw,46px);text-align:center;min-height:3.9em}#story.end #line em{color:#FFD77A}#story.end .nav2{justify-content:center}#story.end .nav2 .nx{margin:0;background:#fff;color:var(--ink)}#story.end .nav2 .nx::after{border-color:var(--ink)}#story.end .bk{color:#DDE5E9}
+#story.end .ans{justify-content:center;border-color:transparent}
+@media(max-width:859px),(max-aspect-ratio:1/1){
+ #story .fr,#prop{width:100%;height:58%}#story .pic{width:auto;min-width:100%;max-width:none;object-position:var(--f,40%) 30%;object-fit:cover}
+ #story .fr img{width:100%}
+ #say{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;min-height:46%;max-height:74%;overflow-y:auto;padding:24px 20px 22px;border-radius:26px 26px 0 0;display:flex;flex-direction:column}
+ #line{font-size:25px;min-height:3.2em}#line.sh{font-size:32px;line-height:1.25}#acts{margin-top:auto;padding-top:16px}
+ .tk{left:16px;top:86px;padding:12px 20px;font-size:17px;gap:10px}.tk i{width:22px}.tk small{padding-left:10px;font-size:14px}.tag{font-size:32px}
+ .pcs{gap:10px}.pc{aspect-ratio:1;font-size:54px}.wrd{padding:10px 16px 12px}.wrd b{font-size:42px}
+ #story.end .fr{height:100%}
+ #story.end #say{right:0;left:0;top:auto;bottom:8%;transform:none;width:auto;padding:20px;border-radius:0}
+}
+@media(max-height:640px) and (min-width:860px){#say{padding:22px 26px 20px}#line{font-size:23px;min-height:3.4em}.pc{aspect-ratio:1}}
+
+/* ---- on the site: the world is a box under the dashboard's bar, not the whole window ---- */
+:host{position:fixed;inset:0;z-index:5;display:block;overflow:hidden;transform:translateZ(0);--bt:90px}
+/* --aa-bar is the demo's "Viewing as" bar (0 on the site): the world ends above it, like every fixed box there. */
+:host{margin-bottom:var(--aa-bar,0px)}
+:host(.off){visibility:hidden;pointer-events:none}
+:host(.story){z-index:60;bottom:0!important}
+#bar{top:var(--bt)}
+#bar>div:first-child{display:flex;gap:10px}
+#stage{will-change:transform}
+#acts a{text-decoration:none;text-align:center}
+#card{max-height:calc(100% - var(--bt) - 84px);overflow-y:auto}
+#card .say{margin:10px 0 0}#card .say+.say{margin-bottom:14px}#card .to{display:flex;flex-wrap:wrap;gap:8px}
+#list{padding-top:calc(var(--bt) + 80px)}
+#list li .at{color:#5A6B70}
+#say{max-height:calc(100% - 100px);overflow-y:auto}
+@media(max-width:560px){.seg button,#bar .btn{padding:0 12px;font-size:16px}#bar{left:12px;right:12px}#hello{top:calc(var(--bt) + 60px)}}

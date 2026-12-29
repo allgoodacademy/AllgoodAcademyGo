@@ -576,6 +576,18 @@ export const ARTICLES = [
         words: 'sign out log out shared computer leave',
     },
     {
+        id: 'world', who: 'student', group: 'More', read: '20-second read',
+        title: 'Step into the world',
+        steps: [
+            'On **Home**, press **Step into the world**. Drag the map or use the arrows, then press a place to see what\'s there.',
+            'Rather read a list? Press **List**. Everything on the map is in it.',
+            'Short true stories are under **People you\'ll meet** on Home and on the map. Pick what you\'d do or say. There\'s no score, and nobody sees what you pick.',
+            'Want the view from space? Press **See it from space** on Home.',
+        ],
+        words: 'world map space globe earth stories people meet true story travel places schoolhouse list fly',
+        dynamic: ['Step into the world', 'See it from space', 'List'],
+    },
+    {
         id: 'badges', who: 'student', group: 'More', read: '15-second read',
         title: 'Earn badges',
         steps: [

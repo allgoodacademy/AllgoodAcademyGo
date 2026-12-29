@@ -1,0 +1,37 @@
+# The world walk (AA-300): student Home's world, from space to a story's last screen and back, on the
+# real dashboard against the LOCAL auth + Firestore emulators. What it covers: tests/world-walk.test.mjs.
+name: World walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/world/**'
+      - 'public/dashboard/**'
+      - 'public/js/telemetry.js'
+      - 'public/js/auth-core.js'
+      - 'firestore.rules'
+      - 'tests/world-walk.test.mjs'
+      - '.github/workflows/world-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:world-walk
