@@ -29,12 +29,12 @@ const plain = (x) => JSON.parse(JSON.stringify(x)), wait = (n = 20) => new Promi
 
 /* js/site.js running for real, with the site around it stood in for. `one` is Unit 1's saved state. */
 async function site({ saved = null, one = null, readFails = false } = {}) {
-    const sent = [], saves = [], calls = [], logged = [];
+    const sent = [], saves = [], calls = [], logged = [], here = {};
     const TM = { init: (o) => calls.push(['init', o]), track: (e, m) => sent.push([e, m]), step: (n) => calls.push(['step', n]), complete: (o) => calls.push(['complete', o]) };
     const core = { auth: { currentUser: { uid: 'kid' } }, db: {}, appId: 'app', saveModuleProgress: (id, d) => saves.push([id, JSON.parse(JSON.stringify(d))]) };
     const say = (...a) => logged.push(a);
     const box = {
-        console: { warn: say, log: say, error: say, info: say }, setTimeout, clearTimeout, Date, JSON, Promise, location: {},
+        console: { warn: say, log: say, error: say, info: say }, setTimeout, clearTimeout, Date, JSON, Promise, location: here,
         fetch: async () => ({ ok: true, json: async () => ({}) }), document: { hidden: false, addEventListener() {} }, addEventListener() {},
     };
     box.window = box; box.StoryTrack = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(false), holdSteps() {}, logCompletion: (...a) => calls.push(['log', ...a]) };
@@ -43,7 +43,7 @@ async function site({ saved = null, one = null, readFails = false } = {}) {
     box.__fs = { doc: (...a) => a.at(-1), getDoc: async (id) => { if (readFails) throw Object.assign(new Error('x'), { code: 'unavailable' }); const s = id === ID ? saved : id === 'espanol-n1-u1' ? one : null; return { exists: () => !!s, data: () => ({ state: JSON.stringify(s) }) }; } };
     vm.createContext(box); vm.runInContext(src, box);
     await box.N1.ready; await wait();
-    return { N1: box.N1, sent, saves, calls, core, logged };
+    return { N1: box.N1, here, sent, saves, calls, core, logged };
 }
 
 test('mifecha: the birthday a student picks is never saved, never sent, never logged', async () => {
@@ -100,6 +100,12 @@ test('its own saved place: a first try stands, the traveler and the stamp come f
     bad.N1.P.done.v1 = 1; bad.N1.save(true); await wait(); assert.deepEqual(bad.saves, []);
     const other = await site({ saved });   // another student signs in on this page
     other.core.auth.currentUser = { uid: 'someone-else' }; other.N1.save(true); await wait(); assert.deepEqual(other.saves, []);
+});
+
+test('leaving for Unit 1 waits for the save, and not for long', async () => {
+    const s = await site(); let done; s.core.saveModuleProgress = () => new Promise((r) => { done = r; });
+    s.N1.P.tr = 'jose'; s.N1.save(); s.N1.leave('/u1/'); await wait(60); assert.equal(s.here.href, undefined, 'it is still saving'); done(); await wait(); assert.equal(s.here.href, '/u1/');
+    const slow = await site(); slow.core.saveModuleProgress = () => new Promise(() => {}); slow.N1.save(); slow.N1.leave('/u1/'); await wait(1700); assert.equal(slow.here.href, '/u1/');
 });
 
 test('a skip or a drag in a film sends where, never what, and never counts as watching', async () => {

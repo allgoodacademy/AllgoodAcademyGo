@@ -64,7 +64,7 @@
     }
     const count = () => Math.min(STOPS, Object.keys(P.done).length);
 
-    let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null;
+    let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null, going = null;
     /* Read here, not with loadModuleProgress: a failed read must not look like "nothing saved" and be written over. Until
        one read works nothing is written, and every save tries the read again first. */
     function fetchPlace() {
@@ -91,7 +91,7 @@
         const user = core.auth.currentUser;
         if (!user || user.uid !== uid) return;   // someone else signed in on this page: their place is not ours to write
         dirty = false;
-        core.saveModuleProgress(ID, { v: V, step: count(), stepsTotal: STOPS, state: JSON.stringify(tidy(P)), ...(P.done.cp ? { finished: true } : {}) });
+        going = core.saveModuleProgress(ID, { v: V, step: count(), stepsTotal: STOPS, state: JSON.stringify(tidy(P)), ...(P.done.cp ? { finished: true } : {}) });
     }
     function save(now) { dirty = true; if (now) write(); else if (!timer) timer = setTimeout(write, 1500); }
 
@@ -108,8 +108,8 @@
     let open;
     const N1 = window.N1 = {
         P, save, track, moved() {}, u1: { done: false }, teacher: ST.teacher,
-        /* To Unit 1, with what is waiting saved first. */
-        leave(url) { write(); location.href = url; },
+        /* To Unit 1, once what is waiting is saved: leaving at once would cancel it. On a slow connection, a second and a half at most. */
+        leave(url) { const go = () => { location.href = url; }; Promise.race([write().then(() => going), new Promise((r) => setTimeout(r, 1500))]).then(go, go); },
         /* A checkpoint answer. Only the first try ever is the graded one; a second go is sent as such and counts toward nothing. */
         check(item, ok) {
             const one = !P.first[item];
