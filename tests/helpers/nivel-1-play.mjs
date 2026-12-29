@@ -23,6 +23,8 @@ const next = (page, missed) => page.evaluate(([done, letters]) => {
     if (AT === 'path') return { end: true };
     const key = `${AT} ${($('#m').firstElementChild || {}).className || ''} ${($('#m h1') || {}).className || ''} ${q('[data-k]').length ? 'ask' : ''}${q('.wb').length ? 'wb' : ''}${q('.g4').length ? 'g4' : ''}${q('.o3').length ? 'o3' : ''}${q('.mio').length ? 'mio' : ''}${q('.clue').length ? 'clue' : ''}${q('.vq').length ? 'vq' : ''}`;
     const x = { key, text: $('#m').innerText, row: $('.lr-row').innerText };
+    // what they thought (/js/opina.js): Me gusta, but No me gusta for g1 and Saltar for n1
+    const op = q('.opi button'); if (op.length || document.querySelector('.opi')) return document.querySelector('.opi.did') ? { ...x, wait: true } : go(op[{ g1: 1, n1: 2 }[AT] || 0], x);
     if (q('.vbig').length) return go(q('.vbig')[0], x);
     const n = $('#nxt'); if (!n.hidden && !$('#nav').hidden) return n.disabled ? { ...x, wait: true } : go(n, x);
     const tv = q('.tvc'); if (tv.length && !q('.tvc.on').length) return go(tv.find((b) => b.dataset.t === 'jose'), x);
@@ -38,6 +40,23 @@ const next = (page, missed) => page.evaluate(([done, letters]) => {
     const pins = document.querySelectorAll('#m .mw .pin').length, c = q('[data-c]'); if (c.length && pins < letters.length) return go(c.find((b) => b.dataset.c === letters[pins]), x);
     const ok = q('[data-ok]').pop(); return ok ? go(ok, x) : { ...x, wait: true };
 }, [missed, LETTERS]);
+
+/* The stars under the stamp, tapped and changed, and what was saved: one ratings row and one row of thumbs (docs/ratings.md).
+   row(id) reads course_feedback/{id}; look(page) looks at the box. Both units' walks. */
+export async function thoughts(page, { uid, unit, stops, row, until, look }) {
+    const box = page.locator('#rate .ops'), star = (n) => box.locator(`[data-n="${n}"]`).click(), why = (k) => box.locator(`[data-w="${k}"]`).click();
+    await box.waitFor(); assert.equal(await page.locator('.story-rating, #ag-rating').count(), 0, 'one ask, not three');
+    await star(2); await why('hard'); await why('long'); await why('boring');   // a third pick takes the place of the first
+    assert.deepEqual(await box.locator('[data-w][aria-pressed="true"]').evaluateAll((L) => L.map((b) => b.dataset.w)), ['long', 'boring']);
+    await box.scrollIntoViewIfNeeded(); await look(page);
+    const id = await page.evaluate(([u, n]) => window.AuthCore.feedbackDocId(u, n), [uid, `Español, Level 1 · ${unit === 'espanol-n1-u1' ? 'Unidad 1: ¡Hola!' : 'Unidad 2: Números y fechas'}`]);
+    await until(async () => { const r = await row(id); return r && r.rating === 2 && r.kind === 'fix' && r.why.join() === 'long,boring'; }, 'the stars and the reasons are saved');
+    await star(5); await why('games');
+    await until(async () => { const r = await row(id); return r.rating === 5 && r.kind === 'best' && r.why.join() === 'games'; }, 'and changed on the same row');
+    const t = await row(`${uid}_${unit}-thumbs`), want = Object.fromEntries(stops.filter((s) => s !== 'cp' && s !== 'n1').map((s) => [s, s === 'g1' ? 0 : 1]));
+    assert.deepEqual(t.thumbs, want, 'one thumb for every activity but the one skipped'); assert.deepEqual(Object.keys(t).sort(), ['thumbs', 'timestamp', 'uid', 'unit', 'updatedAt']);
+    await page.evaluate(() => { go('path'); }); await page.waitForSelector('.end.got'); await page.waitForTimeout(300); assert.equal(await box.count(), 0, 'answered: not asked again');
+}
 
 /* One stop, from the path back to the path. `stop(x)` ends it early (the walk leaves in the middle). */
 export async function play(page, id, { miss = 0, look, stop } = {}) {

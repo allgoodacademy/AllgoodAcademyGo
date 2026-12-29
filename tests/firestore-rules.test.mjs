@@ -757,6 +757,57 @@ await it('a signed-out visitor CANNOT write a rating', async () => {
   await assertFails(setDoc(FB(anon, 'student_1_x'), fbRow('student_1'), { merge: true }));
 });
 
+// WHAT STUDENTS THOUGHT (2026-12-29, /js/opina.js, docs/ratings.md): the reasons on a rating, and a thumb per activity.
+console.log('\nTHUMBS AND REASONS: fixed values only, your own only, read by nobody but an admin');
+const U1_NAME = 'Español, Level 1 · Unidad 1: ¡Hola!', U1_STARS = 'student_1_espanol-level-1-unidad-1-hola';
+await it('a rating CAN carry its reasons, and they change with the star', async () => {
+  await assertSucceeds(setDoc(FB(student, U1_STARS), fbRow('student_1', { gameName: U1_NAME, rating: 5, kind: 'best', why: [] }), { merge: true }));
+  const up = (x) => setDoc(FB(student, U1_STARS), { uid: 'student_1', gameName: U1_NAME, source: 'lesson', updatedAt: serverTimestamp(), ...x }, { merge: true });
+  await assertSucceeds(up({ rating: 5, kind: 'best', why: ['videos', 'talking'] }));
+  await assertSucceeds(up({ rating: 2, kind: 'fix', why: ['hard'] }));
+  for (const bad of [{ rating: 5, kind: 'fix', why: ['hard'] }, { rating: 3, kind: 'best', why: ['games'] }, { rating: 3, kind: 'fix', why: ['games'] }, { rating: 3, kind: 'fix', why: ['it was sad'] },
+    { rating: 3, kind: 'fix', why: ['hard', 'long', 'easy'] }, { rating: 3, kind: 'fix', why: ['hard', 'hard'] }, { rating: 3, kind: 'fix', why: 'hard' }, { rating: 3, kind: 'other', why: [] }, { rating: 3, kind: 'fix', why: [], note: 'hi' }]) await assertFails(up(bad));
+});
+await it('a new rating with only half of a reason, or a made-up one, is refused', async () => {
+  for (const bad of [{ kind: 'best' }, { why: ['hard'] }, { kind: 'fix', why: [1] }]) await assertFails(setDoc(FB(student, 'student_1_half'), fbRow('student_1', bad)));
+});
+const THUMBS = 'student_1_espanol-n1-u1-thumbs';
+const thumbRow = (thumbs, x = {}) => ({ uid: 'student_1', unit: 'espanol-n1-u1', thumbs, timestamp: serverTimestamp(), updatedAt: serverTimestamp(), ...x });
+const thumbMore = (thumbs, x = {}) => ({ uid: 'student_1', unit: 'espanol-n1-u1', thumbs, updatedAt: serverTimestamp(), ...x });
+await it('a thumb that is not a known item, not 0 or 1, or carries anything else is refused', async () => {
+  for (const t of [{ cp: 1 }, { p1: 1 }, { nope: 1 }, { v1: 2 }, { v1: -1 }, { v1: 'yes' }, { v1: true }, { v1: null }, { v1: { a: 1 } }, {}, 'v1', { v1: 1, note: 'hi' }]) await assertFails(setDoc(FB(student, THUMBS), thumbRow(t)));
+  for (const x of [{ note: 'hi' }, { rating: 5 }, { gameName: 'x' }, { unit: 'espanol-n1-u2' }, { unit: 'ddc' }, { timestamp: 'today' }]) await assertFails(setDoc(FB(student, THUMBS), thumbRow({ v1: 1 }, x)));
+  await assertFails(setDoc(FB(student, 'student_1_ddc-thumbs'), thumbRow({ v1: 1 }, { unit: 'ddc' })));
+});
+await it('a student CAN save a thumb and add more, and sending the same one again is fine', async () => {
+  await assertSucceeds(setDoc(FB(student, THUMBS), thumbRow({ v1: 1 }), { merge: true }));
+  await assertFails(setDoc(FB(student, THUMBS), thumbRow({ e1: 0 }), { merge: true }));   // a new timestamp: AuthCore goes again without one
+  await assertSucceeds(setDoc(FB(student, THUMBS), thumbMore({ e1: 0 }), { merge: true }));
+  await assertSucceeds(setDoc(FB(student, THUMBS), thumbMore({ e1: 0 }), { merge: true }));
+  await assertSucceeds(setDoc(FB(student, 'student_1_espanol-n1-u2-thumbs'), thumbRow({ p1: 1 }, { unit: 'espanol-n1-u2' }), { merge: true }));
+});
+await it('a saved thumb CANNOT be changed, taken back or turned into something else', async () => {
+  await assertFails(setDoc(FB(student, THUMBS), thumbMore({ v1: 0 }), { merge: true }));
+  await assertFails(setDoc(FB(student, THUMBS), thumbMore({ v1: 0, g1: 1 }), { merge: true }));
+  await assertFails(updateDoc(FB(student, THUMBS), { thumbs: { g1: 1 } }));
+  await assertFails(updateDoc(FB(student, THUMBS), { 'thumbs.v1': deleteField() }));
+  await assertFails(setDoc(FB(student, THUMBS), { rating: 5 }, { merge: true }));
+  await assertFails(setDoc(FB(student, THUMBS), { uid: 'student_1', unit: 'espanol-n1-u2', updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(deleteDoc(FB(student, THUMBS)));
+});
+await it('nobody writes another student\'s thumbs, and a rating can\'t sit where thumbs go', async () => {
+  await assertFails(setDoc(FB(student, 'guest_1_espanol-n1-u1-thumbs'), thumbRow({ v1: 1 }, { uid: 'guest_1' })));
+  await assertFails(setDoc(FB(student, 'guest_1_espanol-n1-u1-thumbs'), thumbRow({ v1: 1 })));
+  await assertFails(setDoc(FB(env.unauthenticatedContext().firestore(), THUMBS), thumbMore({ g1: 1 }), { merge: true }));
+  await assertFails(setDoc(FB(student, 'student_1_x-thumbs'), fbRow('student_1')));
+});
+await it('a student and a teacher CANNOT read thumbs or reasons; an admin can', async () => {
+  for (const who of [student, teacher]) for (const id of [THUMBS, U1_STARS]) await assertFails(getDoc(FB(who, id)));
+  await assertFails(getDocs(query(collection(teacher, 'artifacts', APP, 'course_feedback'), where('unit', '==', 'espanol-n1-u1'))));
+  const t = (await assertSucceeds(getDoc(FB(admin, THUMBS)))).data().thumbs;
+  if (JSON.stringify(Object.entries(t).sort()) !== '[["e1",0],["v1",1]]') throw new Error(JSON.stringify(t));
+});
+
 // TOPIC SELECTIONS (Comms pass one). Same shape as course_feedback: a student may file a
 // selection for THEMSELVES and read none of them back. Not student-readable is the point,
 // not an oversight — a list of what a child says they are bad at is a behavioural record
@@ -2641,6 +2692,7 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
     ['launch', () => setDoc(A(kid, 'users', 'off_1', 'launches', `lo_${n}`), { courseName: 'x' })],
     ['answer', () => setDoc(A(kid, 'users', 'off_1', 'game_scores', 'g1', 'scenario_attempts', `ao_${n}`), { score: 1 })],
     ['rating', () => setDoc(A(kid, 'course_feedback', `off_1_m${n}`), { uid: 'off_1', gameName: 'The Dig', rating: 5 })],
+    ['thumb', () => setDoc(A(kid, 'course_feedback', `off_1_espanol-n1-u${1 + (n % 2)}-thumbs`), { uid: 'off_1', unit: `espanol-n1-u${1 + (n % 2)}`, thumbs: { [['v1', 'v1', 'e1'][n]]: 1 }, ...(n < 2 ? { timestamp: serverTimestamp() } : {}), updatedAt: serverTimestamp() }, { merge: true })],
   ];
   const progress = () => Promise.all([
     assertSucceeds(setDoc(PROGRESS(kid, 'off_1', 'ddc'), { highestUnlocked: 3 }, { merge: true })),

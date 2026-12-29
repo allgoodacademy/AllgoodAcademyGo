@@ -31,6 +31,8 @@
    "sfx": null
  },
  "lines": [
+  {"text":"Me gusta.","speaker":"voz"},
+  {"text":"No me gusta.","speaker":"voz"},
   {"text":"¡Hola, Christian! ¡Vamos al campamento!","speaker":"ana"},
   {"text":"¡Hola, Katy! ¡Vamos al campamento!","speaker":"ana"},
   {"text":"¡Hola, José! ¡Vamos al campamento!","speaker":"ana"},

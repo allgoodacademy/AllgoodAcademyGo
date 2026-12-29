@@ -31,13 +31,13 @@
          num    { 7: 1 }                 the numbers up on the wall: right on the first try
          vid    { v1: [0, 1, …] }        the parts of each film that were really heard, by position
          tr, hi, auto                    the traveler, the welcome seen, the story moving on by itself */
-    const blank = () => ({ done: {}, miss: {}, cans: {}, par: {}, days: [], w: {}, days2: [], w2: {}, days3: [], w3: {}, days4: [], w4: {}, cp: {}, first: {}, num: {}, vid: {} });
+    const blank = () => ({ done: {}, miss: {}, cans: {}, par: {}, days: [], w: {}, days2: [], w2: {}, days3: [], w3: {}, days4: [], w4: {}, cp: {}, first: {}, ask: {}, num: {}, vid: {} });
     const P = blank();
     const short = (s) => typeof s === 'string' && /^[\wáéíóúñü]{1,16}$/i.test(s);
     // Only these fields, and only in these shapes, are ever saved or read back.
     function tidy(d) {
         const o = blank(); d = obj(d); delete o.miss;
-        for (const k of ['done', 'cans']) for (const i of Object.keys(obj(d[k]))) if (short(i) && d[k][i]) o[k][i] = 1;
+        for (const k of ['done', 'cans', 'ask']) for (const i of Object.keys(obj(d[k]))) if (short(i) && d[k][i]) o[k][i] = 1;
         for (const i of Object.keys(obj(d.par))) if (short(i) && ['help', 'alone'].includes(d.par[i])) o.par[i] = d.par[i];
         for (const k of DAYS) o[k] = [...new Set((Array.isArray(d[k]) ? d[k] : []).filter((x) => typeof x === 'string' && Date.parse(x)))];
         for (const k of WORDS) for (const i of Object.keys(obj(d[k]))) if (short(i)) { const s = obj(d[k][i]); o[k][i] = {}; for (const f of ['l', 'due', 'gap', 'seen', 'n', 'ok', 'u', 'miss']) if (f in s) o[k][i][f] = num(s[f]); }
@@ -53,7 +53,7 @@
     // Another copy into P, in place (app.js holds its parts): a finished stop stays finished, a practice day stays done, the
     // word practiced more often wins, and the earliest first try stands. What was just chosen here beats what was saved.
     function join(d) {
-        for (const k of ['done', 'cans', 'num']) Object.assign(P[k], d[k]);
+        for (const k of ['done', 'cans', 'ask', 'num']) Object.assign(P[k], d[k]);
         for (const k in d.par) if (!(k in P.par)) P.par[k] = d.par[k];
         for (const k of DAYS) { const all = [...new Set([...P[k], ...d[k]])].sort((a, b) => Date.parse(a) - Date.parse(b)); P[k].splice(0, P[k].length, ...all); }
         for (const k of WORDS) for (const i in d[k]) if (!P[k][i] || num(d[k][i].n) > num(P[k][i].n)) P[k][i] = d[k][i];
@@ -64,7 +64,7 @@
     }
     const count = () => Math.min(STOPS, Object.keys(P.done).length);
 
-    let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null, going = null;
+    let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null, rated = false, going = null;
     /* Read here, not with loadModuleProgress: a failed read must not look like "nothing saved" and be written over. Until
        one read works nothing is written, and every save tries the read again first. */
     function fetchPlace() {
@@ -76,7 +76,7 @@
                 const row = (id) => fs.getDoc(fs.doc(core.db, 'artifacts', core.appId, 'users', user.uid, 'module_progress', id));
                 // Unit 1's row is only read: the traveler they picked there, and whether they earned its stamp.
                 const [s, one] = await Promise.all([row(ID), row(UNIT1).catch(() => null)]);
-                if (s.exists()) { let d = null; try { d = JSON.parse(s.data().state); } catch (e) { /* unreadable: what is here stands */ } join(tidy(d)); }
+                if (s.exists()) { let d = null; try { d = JSON.parse(s.data().state); } catch (e) { /* unreadable: what is here stands */ } join(tidy(d)); if (s.data().rated === true) { rated = true; P.ask.unit = 1; } }   // rated it before: not asked again
                 if (one && one.exists()) { let d = {}; try { d = obj(JSON.parse(one.data().state)); } catch (e) { /* unreadable: they pick again */ } N1.u1.done = !!obj(d.done).cp; if (!P.tr && short(d.tr)) P.tr = d.tr; }
                 uid = user.uid; read = true;
                 return true;
@@ -117,12 +117,36 @@
             track('curso_check', { item, match: ok ? 1 : 0, firstTry: one });
         },
         stop() { save(true); TM.step(count()); },
-        /* The stamp: said once, the first time. It opens the star rating under it (story-tracking.js). */
+        /* WHAT THEY THOUGHT (/js/opina.js, docs/ratings.md). Only Allgood Academy sees it: it goes beside the star ratings
+           (AuthCore, course_feedback), never through track() or into the saved place, which a teacher can read. The place keeps
+           only which were asked (P.ask). Nothing here holds a student up: app.js asks who may be
+           asked as a piece starts, no answer in four seconds is a no, and a save is never waited for.
+           Who is asked is the one rule every rating uses (AgRating.askable): never a teacher, never while presenting, never with
+           activity tracking off. */
+        askable() {
+            const R = window.AgRating;
+            if (!R) return Promise.resolve(false);
+            const may = Promise.all([R.askable(), ST.presentar]).then(([ok, presenting]) => ok && !presenting, () => false);
+            return Promise.race([may, new Promise((r) => setTimeout(r, 4000, false))]);
+        },
+        like(item, v) { const c = core || window.AuthCore; if (c) c.saveThumb({ unit: ID, item, v }); },   // v: 1 thumb up, 0 thumb down
+        rate({ n, kind, why }) {   // n: 1 to 5; kind: 'best' | 'fix'; why: up to two ids
+            const c = core || window.AuthCore;
+            if (!c) return;
+            c.saveCourseRating({ gameName: NAME, rating: n, kind, why }).then((ok) => {
+                if (!ok) return;
+                const box = document.querySelector('#rate [data-ag-rating]');
+                if (box) box.setAttribute('data-ag-rated', '');   // answered: the "Save your progress?" card may open
+                if (!rated) { rated = true; ST.markRated(ID); }
+            });
+        },
+        /* The stamp: said once, the first time. The stars under it are this page's own (app.js, estrellas). */
         finished() { save(true); TM.complete({}); ST.logCompletion(NAME, { v: V }); },
         ready: new Promise((r) => { open = r; }),
     };
 
     ST.holdSteps(true);   // `step` is saved here, with everything else
+    ST.ownRating();       // the thumbs and stars are /js/opina.js's: no star box and no corner card from story-tracking.js
     TM.init({ module: ID, stream: 'espanol', stepsTotal: STOPS });
     const clips = fetch(MANIFEST).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));   // no list: every line still shows its words
     const place = ST.ready.then((c) => { core = c; return c ? fetchPlace() : false; }).catch(() => false);

@@ -41,14 +41,14 @@ async function main() {
     // Since RT3 each student has one document per module and the last save wins; rows from
     // before it (random ids) may hold several per student. Count each student's latest row per
     // gameName only, as functions/rollups.js does; `ms` is that row's last save.
-    const rawRows = fbSnap.docs.map((d) => d.data());
+    const rawRows = fbSnap.docs.map((d) => d.data()).filter((f) => !f.thumbs);   // a thumb is not a rating
     // AA-119: only a whole 1 to 5 is a rating (docs/ratings.md); a comment-only row (an old 0, or
     // null) is kept out of the counts, as the rollup does, and counted on its own line below.
     const isRating = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5;
     const latest = latestPerStudent(rawRows);
     const notRatings = latest.filter((f) => f.rating !== null && f.rating !== undefined && !isRating(f.rating)).length;
     const feedback = latest.filter((f) => isRating(f.rating)).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: savedMs(f) }));
-    const oneDocIds = fbSnap.docs.filter((d) => { const u = d.get('uid'); return u && d.id.startsWith(`${u}_`); }).length;
+    const oneDocIds = fbSnap.docs.filter((d) => { const u = d.get('uid'); return u && !d.get('thumbs') && d.id.startsWith(`${u}_`); }).length;
 
     const done = sessions.filter((s) => s.completed === true);
     const byModule = new Map();

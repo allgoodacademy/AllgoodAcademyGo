@@ -11,6 +11,8 @@
 //              and since AA-120 the corner card too (story-tracking.js → rating-prompt.js
 //              askOnStory), both on the one course_feedback document. Estampas niveles are
 //              registry stories, so they are checked here as well.
+//              Español, Level 1's two units are stories that ask with their own screens instead: a thumb per
+//              activity and stars at the end (/js/opina.js), so no box and no corner card (OPINA below)
 //   game, sim  the corner card: /js/telemetry.js loads /js/rating-prompt.js after .complete(),
 //              and rating-prompt.js must not skip the type
 //   video      the same corner card (AA-129): the thin page loads /js/telemetry.js and
@@ -25,8 +27,9 @@ const root = new URL('../public/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p.replace(/^\//, ''), root), 'utf8');
 const registry = JSON.parse(read('data/modules-registry.json'));
 const modules = registry.modules.filter((m) => !m.retired && m.url && m.id !== 'pattern-lab');
-const page = (m) => read(`${m.url.replace(/^\//, '')}index.html`);
+const page = (m, file = 'index.html') => read(`${m.url.replace(/^\//, '')}${file}`);
 
+const OPINA = ['espanol-n1-u1', 'espanol-n1-u2'];
 const LAB_END = /<script src="\/jsh\/shared\/lab-end\.js"><\/script>/;
 const CORE = /<script src="\/js\/rating-core\.js"><\/script>/;
 
@@ -60,7 +63,16 @@ for (const m of modules) {
             assert.doesNotMatch(src, /submitCourseFeedback\(/, 'saves only through AgRating');
         } else if (m.type === 'story') {
             assert.match(src, /\/js\/story-tracking\.js/, 'loads story-tracking.js');
-            assert.equal((src.match(/data-story-rating/g) || []).length, 1, 'one story rating mount');
+            if (OPINA.includes(m.id)) {   // one ask, not three
+                const site = page({ url: `${m.url}js/` }, 'site.js');
+                assert.match(src, /<script src="\/js\/opina\.js"><\/script>/, 'loads opina.js');
+                assert.equal((src.match(/id="rate"/g) || []).length, 1, 'one place for the stars');
+                assert.doesNotMatch(src, /data-story-rating/, 'no story box');
+                assert.match(site, /ST\.ownRating\(\)/, 'no box and no corner card from story-tracking.js');
+                assert.match(site, /R\.askable\(\)/, 'the one who-is-asked rule');
+                assert.match(site, /saveCourseRating\(\{ gameName: NAME, rating: n, kind, why \}\)/, 'the stars go through the shared save path');
+                assert.ok(m.gameNames.some((n) => site.includes(`NAME = '${n}'`)), 'under a name the registry lists');
+            } else assert.equal((src.match(/data-story-rating/g) || []).length, 1, 'one story rating mount');
             // AA-120: no page of its own calls the card: story-tracking.js does it for every story.
             assert.doesNotMatch(src, /rating-prompt\.js/, 'the corner card comes from story-tracking.js, not the page');
         } else {
@@ -84,6 +96,7 @@ test('the shared pieces hold the rule', () => {
     assert.match(core, /if \(ok !== false && n\) announce\(/, 'every saved star is announced, so a second UI shows it');
     const tracking = read('js/story-tracking.js');
     assert.match(tracking, /\['\/js\/rating-core\.js', ?'\/js\/story-rating\.js'\]/, 'stories load rating-core first');
+    assert.match(tracking, /function ownRating\(\) \{ ratingOffered = true; \}/, 'a page with its own stars gets neither');
     assert.match(tracking, /AgRating\.askable\(\)/, 'stories ask askable() before showing the box');
     assert.match(read('js/story-rating.js'), /AgRating\.create\(/);
     assert.match(read('jsh/shared/lab-end.js'), /AgRating\.create\(/);

@@ -21,7 +21,9 @@ const root = new URL('../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 const SRC = read('public/js/story-tracking.js');
 const registry = JSON.parse(read('public/data/modules-registry.json'));
-const stories = registry.modules.filter((m) => m.type === 'story' && !m.retired);
+// Español, Level 1's units ask with their own screens (/js/opina.js): tests/opina.test.mjs.
+const OWN = ['espanol-n1-u1', 'espanol-n1-u2'];
+const stories = registry.modules.filter((m) => m.type === 'story' && !m.retired && !OWN.includes(m.id));
 
 test('every registry story loads story-tracking.js and has the rating box mount', () => {
   assert.ok(stories.length >= 4);

@@ -987,7 +987,7 @@ service cloud.firestore {
     //    student's last save wins. A student may create or update only a document whose id
     //    is their own uid, an underscore and a slug of a-z, 0-9 and hyphens (so one uid can never
     //    squat on another's prefix), and whose uid field is theirs. An update
-    //    may change only rating, source and updatedAt: never uid, gameName, name or
+    //    may change only rating, source, kind, why and updatedAt: never uid, gameName, name or
     //    the first-save timestamp.
     //    STARS ONLY (AA-193, 2026-12-24): a rating can't carry anything typed. A create has only
     //    these fields, `feedback` empty, and every other text field short and of a fixed shape
@@ -995,19 +995,55 @@ service cloud.firestore {
     //    was and none can be added. Rows written before RT3 have random ids; no student can
     //    update those (the id check), and they stay until the prune. Read and delete stay
     //    admin-only: a student never reads a rating back.
+    //    WHY (2026-12-29, /js/opina.js): a rating may carry `kind` and `why`, at most two ids from that
+    //    kind's fixed list: 'best' with 5 stars, 'fix' with fewer. Nothing else fits.
+    //    THUMBS (2026-12-29): {uid}_{unit}-thumbs is a student's thumbs on one Español unit's activities:
+    //    { uid, unit, thumbs: { item: 0 | 1 }, timestamp, updatedAt }, known items only (the unit's stops but
+    //    the checkpoint; tests/opina.test.mjs holds the lists to the page). A thumb can be added, never
+    //    changed or taken back. No rating id ends in -thumbs, so neither can be written as the other.
     match /artifacts/{appId}/course_feedback/{feedbackId} {
       function ownFeedbackId() {
         return feedbackId.matches('^' + request.auth.uid + '_[a-z0-9-]+$');
       }
+      function reasonsOk() {
+        let d = request.resource.data;
+        return (!('kind' in d) && !('why' in d))
+          || (d.get('why', null) is list && d.why.size() <= 2 && d.why.toSet().size() == d.why.size()
+              && ((d.get('kind', '') == 'best' && d.rating == 5 && d.why.hasOnly(['videos', 'stories', 'games', 'talking', 'practice']))
+                  || (d.get('kind', '') == 'fix' && d.rating < 5 && d.why.hasOnly(['hard', 'easy', 'long', 'confused', 'boring', 'broken']))));
+      }
+      function thumbItems(unit) {
+        return unit == 'espanol-n1-u1' ? ['v1', 'e1', 'g1', 't1', 'n1', 'h1', 'v2', 'r2', 'e2', 'g2', 't2', 'n2', 'h2', 'v3', 'r3', 'e3', 'g3', 'm1', 't3', 'h3', 'v4', 'r4', 'cu', 'h4']
+          : unit == 'espanol-n1-u2' ? ['v1', 'p1', 'e1', 'g1', 't1', 'n1', 'h1', 'r2', 'v2', 'p2', 'e2', 'g2', 't2', 'n2', 'h2', 'r3', 'v3', 'p3', 'e3', 'g3', 't3', 'n3', 'h3', 'r4', 'v4', 'p4', 'e4', 'cu', 't4', 'h4']
+          : [];
+      }
+      function thumbsOnly() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'unit', 'thumbs', 'timestamp', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && d.unit in ['espanol-n1-u1', 'espanol-n1-u2']
+          && feedbackId == request.auth.uid + '_' + d.unit + '-thumbs'
+          && d.thumbs is map && d.thumbs.size() > 0
+          && d.thumbs.keys().hasOnly(thumbItems(d.unit))
+          && d.thumbs.values().hasOnly([0, 1])
+          && d.timestamp is timestamp && d.updatedAt is timestamp;
+      }
+      function thumbsOnlyAdded() {
+        let change = request.resource.data.thumbs.diff(resource.data.thumbs);
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['thumbs', 'updatedAt'])
+          && change.changedKeys().size() == 0 && change.removedKeys().size() == 0;
+      }
       function starsOnly() {
         let d = request.resource.data;
         return d.rating is int && d.rating >= 1 && d.rating <= 5
+          && !feedbackId.matches('.*-thumbs$')
+          && reasonsOk()
           && (!('source' in d) || (d.source is string && d.source.matches('^[a-z0-9-]{1,40}$')));
       }
       function starsOnlyCreate() {
         let d = request.resource.data;
         return starsOnly()
-          && d.keys().hasOnly(['uid', 'name', 'gameName', 'rating', 'feedback', 'source', 'timestamp', 'updatedAt'])
+          && d.keys().hasOnly(['uid', 'name', 'gameName', 'rating', 'feedback', 'source', 'kind', 'why', 'timestamp', 'updatedAt'])
           && d.get('feedback', '') == ''
           && d.get('name', '') is string && d.get('name', '').size() <= 100
           && d.gameName is string && d.gameName.size() <= 100
@@ -1022,8 +1058,10 @@ service cloud.firestore {
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['rating', 'source', 'updatedAt'])
+                         .hasOnly(['rating', 'source', 'kind', 'why', 'updatedAt'])
                     && activityOn(appId, request.auth.uid);
+      allow create: if signedIn() && thumbsOnly() && activityOn(appId, request.auth.uid);
+      allow update: if signedIn() && thumbsOnly() && thumbsOnlyAdded() && activityOn(appId, request.auth.uid);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }

@@ -53,7 +53,7 @@ export function spoken({ U, V, TV, MA, NW } = course()) {
     for (const h of [1, 5, 11, 15, 20, 21, 23, 28]) for (let m = 1; m < 13; m++) add('voz', U.fechaT(h, m));
     NW.forEach((w, n) => { add('voz', `${cap(w)}.`); if (n < 11) add('voz', n === 1 ? 'Un mango.' : `${cap(w)} mangos.`); });
     for (const r of U.primeros.p2.edad) add('voz', `Tengo ${NW[r[0]]} años.`);
-    add('voz', '¡Bingo!'); add('voz', '¡Muy bien!');
+    add('voz', '¡Bingo!'); add('voz', 'Me gusta.'); add('voz', 'No me gusta.'); add('voz', '¡Muy bien!');
     for (const t of Object.values(U.talk)) t.lines.forEach(([w, x]) => add(w, x));
     for (const [w] of [...U.words, ...U.words2, ...U.words3, ...U.words4]) N.add(`daniela|${w}`);
     const P = U.practice;

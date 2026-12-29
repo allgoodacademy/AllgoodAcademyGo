@@ -143,7 +143,7 @@ there is no queued line, so no `sayQ()`.
 
 ### Español, Level 1, Unit 1 (`nivel-1-hola`, AA-268)
 
-547 clips (546 files), delivered approved with the course and **never rendered here**. Three things differ from a story:
+549 clips (548 files), delivered approved with the course and **never rendered here**. Three things differ from a story:
 
 - **Keys are `speaker|text`** (`bySpeaker: true` in the lines file), because the same words are said by several people, and every line in the student's voice exists once for each of the seven travelers.
 - **Files are named by their own bytes** (`n1-<speaker>-<first 8 of sha256 of the file>.mp3`), since the model and settings they were made with did not come with them. The one-year cache is still safe: new bytes, new name.
@@ -153,7 +153,7 @@ Coverage: `tests/helpers/nivel-1.mjs` `spoken()` lists every line the course can
 
 ### Español, Level 1, Unit 2 (`nivel-1-numeros`, AA-268)
 
-955 clips, delivered approved, with Unit 1's three rules above (`speaker|text` keys, files named by their own bytes with the prefix `n2`, `files: "approved"`). Clips are fetched one at a time, as they are needed. Two things are its own:
+957 clips, delivered approved, with Unit 1's three rules above (`speaker|text` keys, files named by their own bytes with the prefix `n2`, `files: "approved"`). Clips are fetched one at a time, as they are needed. Two things are its own:
 
 - **A birthday is put together from two clips**, `voz|dia:<1-31>` and `voz|mes:<1-12>`. All 43 are fetched before a student picks, always in the same order, so nothing on the network says which date it was.
 - **`guia|…`** is the teacher's sentence on the "Say it in Spanish" page (`js/maestra.js`), which only a signed-in teacher's page fetches.
