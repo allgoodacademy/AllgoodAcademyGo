@@ -224,8 +224,8 @@ for (let q = 0; q * quarter < on.length; q++) {
             const lesson = Object.values(STORIES[c.id].steps).flatMap((s) => s[2]).find((x) => x[1][0] === '/');
             if (!lesson) continue;
             await until(async () => (await worldEvents(uid)).length >= want.length, 'the counts so far are written');   // before the reload can drop one
+            await page.goto('about:blank');   // so the address below is one fresh page load, counted once
             await page.goto(`${base}/#world/${c.id}`);
-            await page.reload();
             await until(async () => (await at(page)).story, `${c.id} opens from its address`);
             await play(page, 0);
             want.push(['world_story_open', c.id], ['world_story_finish', c.id], ['world_lesson_open', c.id]);
