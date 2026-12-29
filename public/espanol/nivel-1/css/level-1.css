@@ -222,3 +222,6 @@ svg .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fi
 
 /* William's mouth, drawn from the sounds in each line (boca.js) */
 .wh.nm .q{display:none!important}.wh .mth{display:none}.wh.nm .mth{display:block}
+/* saludo */
+.hey{animation:hey .42s 7 alternate ease-in-out both;transform-origin:10px 420px}@keyframes hey{from{transform:rotate(3deg)}to{transform:rotate(-9deg)}}
+.gaf{animation:bpop .45s .75s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:50% 50%}.resp .tt{display:none}.tuya{animation:bpop .45s 1.9s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:85% 100%}

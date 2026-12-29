@@ -436,7 +436,6 @@
  "benito|Be, e, ene, i, te, o.": "/assets/audio/espanol/nivel-1-hola/n1-benito-bef91777.mp3",
  "adan|A, de, a con acento, ene.": "/assets/audio/espanol/nivel-1-hola/n1-adan-4b501050.mp3",
  "luco|Ele, u, ce, o.": "/assets/audio/espanol/nivel-1-hola/n1-luco-a9a60796.mp3",
- "host|In 2015, I flew to Costa Rica to study Spanish.": "/assets/audio/espanol/nivel-1-hola/n1-host-c17bf5af.mp3",
  "cassandra|¡Hola! Me llamo Cassandra. ¿Cómo se llama usted?": "/assets/audio/espanol/nivel-1-hola/n1-cassandra-4bed79cd.mp3",
  "host|Uh oh. She's asking me something. What do I say?": "/assets/audio/espanol/nivel-1-hola/n1-host-75950bf0.mp3",
  "host|Me llamo William.": "/assets/audio/espanol/nivel-1-hola/n1-host-8c289eaf.mp3",
@@ -539,5 +538,12 @@
  "host|But I came for the zip lines. ¡Doce! Twelve of them!": "/assets/audio/espanol/nivel-1-hola/n1-host-c14e09c3.mp3",
  "host|Esta semana, learn to spell your own name. You never know who's holding the list.": "/assets/audio/espanol/nivel-1-hola/n1-host-cae575d3.mp3",
  "host|Then, just like that, it was mi último día, my last day.": "/assets/audio/espanol/nivel-1-hola/n1-host-d996d388.mp3",
- "host|Now it's your turn. Show what you know, and stamp tu pasaporte!": "/assets/audio/espanol/nivel-1-hola/n1-host-64c63a94.mp3"
+ "host|Now it's your turn. Show what you know, and stamp tu pasaporte!": "/assets/audio/espanol/nivel-1-hola/n1-host-64c63a94.mp3",
+ "host|¡Hola! Me llamo William.": "/assets/audio/espanol/nivel-1-hola/n1-host-a4754179.mp3",
+ "host|In 2015, I flew to Costa Rica to study español.": "/assets/audio/espanol/nivel-1-hola/n1-host-1fd58b59.mp3",
+ "host|¡Hola! ¿Cómo te llamas?": "/assets/audio/espanol/nivel-1-hola/n1-host-1085c462.mp3",
+ "host|¡Mucho gusto!": "/assets/audio/espanol/nivel-1-hola/n1-host-5a3ef284.mp3",
+ "host|¡Hola! ¿Cómo estás?": "/assets/audio/espanol/nivel-1-hola/n1-host-87e8e2bc.mp3",
+ "host|¡Hola! ¿Cómo se escribe tu nombre?": "/assets/audio/espanol/nivel-1-hola/n1-host-1741b9a5.mp3",
+ "host|¡Muy bien!": "/assets/audio/espanol/nivel-1-hola/n1-host-ea00dd9e.mp3"
 }
