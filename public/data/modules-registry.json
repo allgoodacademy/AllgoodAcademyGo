@@ -1886,9 +1886,10 @@
     {
       "id": "the-figure-it-out-fair",
       "name": "The Figure-It-Out Fair",
-      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:2f0d6fe5f1e3"},
+      "shareCopy": {"what": "you'll play fair games and find the rule in each one.", "lookFor": "the rule. Say it out loud before you pick.", "shareQuestion": "Which rule was the hardest to find?", "reviewedFor": "sha256:b96a666f54dd"},
       "type": "sim",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStopsFrom": "/data/the-figure-it-out-fair-live.json",
       "icon": "lesson",
       "thumb": "/assets/thumbs/figure-it-out-fair-v1.svg",
       "pack": null,

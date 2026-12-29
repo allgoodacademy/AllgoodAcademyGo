@@ -6,7 +6,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict on since 2026-12-27** (AA-266); `check-modules` keeps a lesson's switch off while its registry row is `hidden`, or while it is in that script's `LIVE_PENDING` (a lesson students already have, whose live check hasn't passed). It is empty now. **Math with Jodi on since 2026-12-28** (AA-282), after a live class with a UAT-TEST teacher and two students. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). **Talking Through Conflict on since 2026-12-27** (AA-266); `check-modules` keeps a lesson's switch off while its registry row is `hidden`, or while it is in that script's `LIVE_PENDING` (a lesson students already have, whose live check hasn't passed). **Math with Jodi on since 2026-12-28** (AA-282), after a live class with a UAT-TEST teacher and two students. **The Figure-It-Out Fair** waits in `LIVE_PENDING` for its own. Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## Mission Control: the board's frame and the private view (WT2, AA-217)
 
@@ -112,6 +112,16 @@ Nothing here grows with the size of the database: every read is one document in 
 - **`noFilm`**: Launch goes straight to the first vote. `takeaway`, `ownLine` and `ownText` may be functions of the group. `before.title`, `before.tag` and `before.go` name that step.
 - **`local: true`** (in the `cfg` for `lab-live.js`): a teacher with no class, or nobody signed in, gets the same board with raised hands. Nothing is read or written, and there is no report.
 - **In the registry**, `liveStopsFrom` names a generated file, `{ lessons: [{ id, name, topic, ask, watch, stops }] }`, instead of listing `liveStops` in the row. `check-modules` holds each lesson to the same rules. The report and Live now name the lesson from it.
+
+### Nine booths (The Figure-It-Out Fair)
+
+`public/simulations/the-figure-it-out-fair/live.js` runs nine booths, one `group` each, picked on the board or started from a booth. What is its own:
+
+- **The questions are fixed** (`class.js`): three for each booth, one for each bulb. A student alone still gets new ones. `npm run build:fair-live` writes them for the report; the teacher's `ask` and `watch` lines go there and on the paper key, never on the board.
+- **Jodi's explainer is the first stop's `before` step.** `play(id, null, scene)` draws it on the picture side, with her voice. **Open the vote** is on from the start.
+- **A choice can be a picture.** Its words are the choice's text (a screen reader and the hands use them) and `html()` gives the drawing.
+- **What stays alone: the ribbon round.** A bulb the class lit is lit for each student there, with no tries counted. If the class stops early, they light the rest first.
+- **`local: true`** is its Present mode: raised hands, nothing read or written. **Paper:** `#<booth>-paper` (`paper.js`), one page of questions and one of answers.
 
 ### One week of a course (Español, Level 1, AA-268)
 
