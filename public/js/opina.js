@@ -18,6 +18,7 @@
     el.querySelectorAll('button').forEach((b) => { b.onclick = () => {
       if (done) return; done = true;
       el.classList.add('did'); b.classList.add('yes');
+      el.querySelectorAll('button').forEach((x) => { x.disabled = x !== b; });   // answered: the others are off, and look it
       o.pick(b.dataset.v ? +b.dataset.v : null);
     }; });
     requestAnimationFrame(() => { const h = el.querySelector('h1'); if (h.isConnected) h.focus({ preventScroll: true }); });

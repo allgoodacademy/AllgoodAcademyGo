@@ -23,7 +23,7 @@ const next = (page, st) => page.evaluate(({ miss, missed, know, last }) => {
     const hint = q('.hint:not([disabled])')[0];
     if (hint) return go(hint, hint.dataset.k ? { id, k: hint.dataset.k, sure: true } : {});
     // what they thought (/js/opina.js): Me gusta, but No me gusta for g1 and Saltar for n1
-    const op = q('.opi button'); if (op.length) return document.querySelector('.opi.did') ? { ...x, wait: true } : go(op[{ g1: 1, n1: 2 }[AT] || 0]);
+    const op = q('.opi button'); if (op.length || document.querySelector('.opi')) return document.querySelector('.opi.did') ? { ...x, wait: true } : go(op[{ g1: 1, n1: 2 }[AT] || 0]);
     if (q('.vbig').length) return go(q('.vbig')[0]);
     const n = $('#nxt'); if (!n.hidden && !$('#nav').hidden && !$('.lgr')) return n.disabled ? { ...x, wait: true } : go(n);
     if ($('.vid') && !$('.vid.ask')) return { ...x, wait: true };

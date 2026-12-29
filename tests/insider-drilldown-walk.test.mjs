@@ -120,7 +120,7 @@ before(async () => {
     [['pp1_s0', 'world_open'], ['pp1_s0', 'world_story_open', 'fiji'], ['pp1_s0', 'world_story_finish', 'fiji'], ['pp1_s0', 'world_lesson_open', 'fiji'], ['pp1_s1', 'world_open'], ['pp1_s1', 'world_story_open', 'fiji'], ['pp1_s1', 'world_story_open', 'bus'], ['pp1_w_test', 'world_story_open', 'bus', true]]
         .forEach(([uid, event, item, isTest], i) => w.set(root.collection('events').doc(`pp1_world${i}`), { uid, role: 'student', module: 'world', stream: 'world', event, meta: item ? { item } : {}, ts: T(NOW - DAY + i * 60e3), ...(isTest ? { isTest: true } : {}) }));
     // What students thought of Español, Level 1, Unit 1 (docs/ratings.md): two students, and a test account's row that is left out.
-    [['pp1_s0', { v1: 1, e1: 0 }, 5, 'best', ['games']], ['pp1_s1', { v1: 1 }, 3, 'fix', ['hard', 'long']], ['pp1_op_test', { v1: 0 }, 1, 'fix', ['broken']]].forEach(([uid, thumbs, rating, kind, why], i) => {
+    [['op_a', { v1: 1, e1: 0 }, 5, 'best', ['games']], ['op_b', { v1: 1 }, 3, 'fix', ['hard', 'long']], ['op_test', { v1: 0 }, 1, 'fix', ['broken']]].forEach(([uid, thumbs, rating, kind, why], i) => {
         const x = { uid, timestamp: T(NOW - DAY + i * 60e3), updatedAt: T(NOW - DAY + i * 60e3), ...(i === 2 ? { isTest: true } : {}) };
         w.set(root.collection('course_feedback').doc(`${uid}_espanol-n1-u1-thumbs`), { ...x, unit: 'espanol-n1-u1', thumbs });
         w.set(root.collection('course_feedback').doc(`${uid}_espanol-level-1-unidad-1-hola`), { ...x, name: 'Anonymous', gameName: 'Español, Level 1 · Unidad 1: ¡Hola!', rating, feedback: '', source: 'lesson', kind, why });
@@ -514,7 +514,7 @@ test('Feedback shows what students thought of Español, Level 1, with the count 
     assert.equal(rows.length, 24, 'every activity but the checkpoint');
     assert.deepEqual(rows.slice(0, 3).map((r) => r.slice(2)), [['2', '2', '100% (2 of 2)'], ['0', '1', '0% (0 of 1)'], ['0', '0', '—']], 'in path order, without the test account');
     const said = await text(page, u1); assert.match(said, /4\.0★ from 2 students/); assert.match(said, /The games \(1\)/); assert.match(said, /Too hard \(1\) · Too long \(1\)/); assert.match(said, /Something didn’t work \(0\)/);
-    assert.equal((await text(page, '#page')).match(/Comments · (\d+)/)[1], '3', 'a row of thumbs is not a rating: two of these and The Dig\'s');
+    assert.equal((await text(page, '#page')).match(/Comments · (\d+)/i)[1], '3', 'a row of thumbs is not a rating: two of these and The Dig\'s');
     await axe(page, 'Feedback'); await page.locator('#opina').scrollIntoViewIfNeeded(); await shot(page, 'opina');
     assert.deepEqual(errors, []); await ctx.close();
 });

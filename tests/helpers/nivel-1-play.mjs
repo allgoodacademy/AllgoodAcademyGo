@@ -24,7 +24,7 @@ const next = (page, missed) => page.evaluate(([done, letters]) => {
     const key = `${AT} ${($('#m').firstElementChild || {}).className || ''} ${($('#m h1') || {}).className || ''} ${q('[data-k]').length ? 'ask' : ''}${q('.wb').length ? 'wb' : ''}${q('.g4').length ? 'g4' : ''}${q('.o3').length ? 'o3' : ''}${q('.mio').length ? 'mio' : ''}${q('.clue').length ? 'clue' : ''}${q('.vq').length ? 'vq' : ''}`;
     const x = { key, text: $('#m').innerText, row: $('.lr-row').innerText };
     // what they thought (/js/opina.js): Me gusta, but No me gusta for g1 and Saltar for n1
-    const op = q('.opi button'); if (op.length) return document.querySelector('.opi.did') ? { ...x, wait: true } : go(op[{ g1: 1, n1: 2 }[AT] || 0], x);
+    const op = q('.opi button'); if (op.length || document.querySelector('.opi')) return document.querySelector('.opi.did') ? { ...x, wait: true } : go(op[{ g1: 1, n1: 2 }[AT] || 0], x);
     if (q('.vbig').length) return go(q('.vbig')[0], x);
     const n = $('#nxt'); if (!n.hidden && !$('#nav').hidden) return n.disabled ? { ...x, wait: true } : go(n, x);
     const tv = q('.tvc'); if (tv.length && !q('.tvc.on').length) return go(tv.find((b) => b.dataset.t === 'jose'), x);
