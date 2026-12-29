@@ -32,7 +32,7 @@ const S={
 /* n = William's voice; the rest speak Spanish. x marks a sound effect. go = which line is showing its bubble */
 const V1=[
  ['vuelo','host',"In 2015, I flew to Costa Rica to study Spanish.",{x:'plane'}],
- ['aeropuerto','host',"I got off the plane, and a family I'd never met was waiting for me."],
+ ['aeropuerto','host',"I got off the plane, and una familia I'd never met was waiting for me."],
  ['aeropuerto','cassandra','¡Hola! Me llamo Cassandra. ¿Cómo se llama usted?',{go:'c-cassandra'}],
  ['duda','host',"Uh oh. She's asking me something. What do I say?"],
  {stop:1,w:'cassandra',es:'¡Hola! Me llamo Cassandra. ¿Cómo se llama usted?',q:'What do I say?',o:[['Me llamo William.'],['¡Buenos días!'],['Mucho gusto.']]},
@@ -55,7 +55,7 @@ const V1=[
  ['vecina','host','Yes! Mucho gusto. Nice to meet you.',{k:'met'}],
  ['fin','host','One day, six new people, and one very lucky soccer ball.'],
  ['turno','host','And it all started with two words: me llamo.'],
- ['turno','host',"This week, it's your turn!"]];
+ ['turno','host',"Esta semana, it's your turn!"]];
 /* ---------- Weeks 2, 3 and 4 ---------- */
 /* a picture from the dictionary, placed anywhere in a scene, so a word always looks the same */
 const pic=(n,x,y,w,h,r=26,c='',i=0)=>{const s=g.PX.PIC[n](),v=s.slice(s.indexOf('<svg'),s.lastIndexOf('</svg>')+6),bg=(s.match(/background:([^;"]+)/)||[])[1]||'#163E8C';return `<g class="${c}" style="--i:${i}"><clipPath id="pk${n}${x}${y}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath><g clip-path="url(#pk${n}${x}${y})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>${v.replace('<svg',`<svg x="${x}" y="${y}" width="${w}" height="${h}"`)}</g></g>`};
@@ -94,17 +94,17 @@ Object.assign(S,{
  escudo:()=>({img:'v2-estadio.jpg',h:`<g class="pop3"><path d="M480 130 H1120 V470 Q1120 720 800 820 Q480 720 480 470Z" fill="#fff"/><path d="M510 160 H1090 V470 Q1090 692 800 786 Q510 692 510 470Z" fill="#F4B52E"/><path d="M510 340 H1090 V470 Q1090 520 1062 570 H538 Q510 520 510 470Z" fill="#B5321B"/>${T(800,490,122,'Heredia','#fff')}<g transform="translate(800 250)">${ball(64)}</g></g>`}),
  empate:()=>({bg:'#0F2340',h:`<g class="pop3"><rect x="270" y="90" width="1060" height="430" rx="40" fill="#17272C" stroke="#F4B52E" stroke-width="12"/>${TA(520,180,48,'Heredia','#F4B52E')}${TA(1080,180,48,'Alajuela','#fff')}${T(520,440,270,'2','#F4B52E')}${T(800,420,190,'–','#fff')}${T(1080,440,270,'2','#fff')}</g>${[["90'",380,0],["105'",800,1],["120'",1220,2]].map(([t,x,i])=>`<g class="lt" style="--d:${.3+i*1.9}s"><rect x="${x-170}" y="600" width="340" height="190" rx="28" fill="${i?'#B5321B':'#163E8C'}"/>${T(x,734,120,t,'#fff')}</g>`).join('')}`}),
  penal:()=>({bg:'#0F2340',h:noche.replace('#0F2340','#163E8C')+pasto+red+`<g class="pen"><g class="spin2">${ball(66)}</g></g>`}),
- golazo:()=>({bg:'#B5321B',h:Array.from({length:18},(_,i)=>`<path d="M800 560 L${800+3000*Math.cos(i*.349)} ${560+3000*Math.sin(i*.349)} L${800+3000*Math.cos(i*.349+.17)} ${560+3000*Math.sin(i*.349+.17)}Z" fill="#C94A30"/>`).join('')+`<g class="jmp" style="--i:1">${who('diego',360,1.2)}</g><g class="jmp" style="--i:2">${who('luis',1240,1.2)}</g><g class="jmp">${who('mateo',800,1.35)}</g>`+conf()+`<g class="bb1 c-g">${T(800,190,190,'¡Gooooool!','#fff')}</g>`}),
+ golazo:()=>({bg:'#B5321B',h:Array.from({length:18},(_,i)=>`<path d="M800 560 L${800+3000*Math.cos(i*.349)} ${560+3000*Math.sin(i*.349)} L${800+3000*Math.cos(i*.349+.17)} ${560+3000*Math.sin(i*.349+.17)}Z" fill="#C94A30"/>`).join('')+`<g transform="translate(0 90)"><g class="jmp" style="--i:1">${who('diego',360,1.2)}</g><g class="jmp" style="--i:2">${who('luis',1240,1.2)}</g><g class="jmp">${who('mateo',800,1.35)}</g></g>`+conf()+`<g class="bb1 c-g">${T(800,190,190,'¡Gooooool!','#fff')}</g>`}),
  feliz2:()=>({bg:'#F4B52E',h:who('mateo',430,1.35)+who('anfitrion',1130,1.35)+conf(30)+say(560,40,520,176,['¡Estoy feliz!','¿Y tú?'],600,'c-m1')+say(620,60,440,150,['¡Estoy feliz!'],1000,'c-h1')}),
  desfile:()=>({bg:'#0F2340',h:noche+`<image href="${I}luna.png" x="1180" y="20" width="230" height="230"/>${[[-900,'#17808F'],[-560,'#F4B52E'],[-220,'#E08A1E'],[120,'#17808F'],[460,'#F8F1E1'],[800,'#F4B52E'],[1140,'#17808F'],[1480,'#E08A1E'],[1820,'#F8F1E1'],[2160,'#17808F']].map(([x,c],i)=>casita(x,440+(i%3)*30,290,c,'#8E2413',1)).join('')}<path d="M-3000 700 H4600 V1400 H-3000Z" fill="#33383E"/><g class="d1"><g transform="translate(0 850)">${pick('#B5321B','#8E2413',banda(-190,-90)+banda(-90,-90,.9))}</g></g><g class="d2"><g transform="translate(0 850)">${pick('#F4B52E','#DB9A17',banda(-170,-90))}</g></g><g class="d3"><g transform="translate(0 850)">${pick('#17808F','#0F6270',banda(-200,-90)+banda(-80,-90))}</g></g>`+conf(34)}),
- buenas:()=>({bg:'#0F2340',h:noche+`<image href="${I}luna.png" x="690" y="20" width="220" height="220"/><path d="M-3000 700 H4600 V1400 H-3000Z" fill="#0A1A30"/>`+who('cassandra',400,1.35,'in1')+who('anfitrion',1180,1.35,'in2','hablac')+say(500,20,700,186,['¡Buenas noches, William!','¿Cómo estás?'],560,'c-c2')+say(640,40,460,186,['Estoy cansado.','¡Y feliz!'],1040,'c-h2')+say(520,60,460,150,['¡Hasta mañana!'],560,'c-c3')}),
+ buenas:()=>({bg:'#0F2340',h:noche+`<image href="${I}luna.png" x="60" y="20" width="220" height="220"/><path d="M-3000 700 H4600 V1400 H-3000Z" fill="#0A1A30"/>`+who('cassandra',400,1.35,'in1')+who('anfitrion',1180,1.35,'in2','hablac')+say(500,20,700,186,['¡Buenas noches, William!','¿Cómo estás?'],560,'c-c2')+say(640,40,460,186,['Estoy cansado.','¡Y feliz!'],1040,'c-h2')+say(520,60,460,150,['¡Hasta mañana!'],560,'c-c3')}),
  pregunta:()=>({bg:'#163E8C',h:pic('como',300,110,1000,460,40,'pop3')+`<g class="pop3" style="--i:2">${T(800,740,130,'¿Cómo estás?','#fff')}</g>`}),
  /* week 3 */
  nube:()=>({bg:'#A9CFDC',h:monte+[[200,560,3,'dr1'],[900,480,2.6,'dr2'],[1500,600,3.2,'dr1'],[500,760,3.4,'dr2'],[1250,780,3,'dr1'],[-500,620,3,'dr1'],[2200,640,3,'dr2']].map(([x,y,k,c])=>`<g opacity=".82">${cloud(x,y,k,'#F4F8FA',c)}</g>`).join('')}),
  rana:()=>({bg:'#0F5A47',h:foto('v3-rana',-3,880,556,620,440)+palabra(1280,440,'rana')}),
  puma:()=>({bg:'#8E2413',h:foto('v3-puma',3,780,634,620,440)+palabra(1280,440,'puma')}),
  doce:()=>({bg:'#A9CFDC',h:monte+Array.from({length:13},(_,i)=>{const x=60+i*124,y=[620,560,640,520,600,470,560,420,520,380,470,300,250][i];return [x,y]}).map(([x,y],i,a)=>`${arbol(x,y+90,.8)}${i?`<path class="ln" style="--i:${i}" pathLength="100" d="M${a[i-1][0]} ${a[i-1][1]} L${x} ${y}" stroke="#17272C" stroke-width="7"/><g class="lt" style="--d:${.4+i*.17}s"><circle cx="${x}" cy="${y-18}" r="32" fill="#F4B52E"/>${TA(x,y-6,32,i)}</g>`:''}`).join('')}),
- guia:()=>({bg:'#2F7D4F',h:`<path d="M-3000 -10 H4600 V900 H-3000Z" fill="#2F7D4F"/>${[-700,-300,60,1360,1700,2100].map((x,i)=>arbol(x,820,3+(i%2)*.8)).join('')}`+who2('sofia',560,1.4,'in1','habla',casco('#F4B52E','#DB9A17'))+`<g class="in2">${tabla(1130,600,1.25)}</g>`+say(690,24,600,186,['¡Hola!','¿Cómo te llamas?'],720,'c-s1')+say(690,40,560,150,['¿Cómo se escribe?'],720,'c-s2')+say(690,40,440,150,['¡Muy bien!'],720,'c-s3')}),
+ guia:()=>({bg:'#A9CFDC',h:`<path d="M-3000 700 H4600 V1400 H-3000Z" fill="#4A9A5A"/>${[-700,-300,60,1360,1700,2100].map((x,i)=>arbol(x,820,3+(i%2)*.8)).join('')}`+who2('sofia',560,1.4,'in1','habla',casco('#F4B52E','#DB9A17'))+`<g class="in2">${tabla(1130,600,1.25)}</g>`+say(690,24,600,186,['¡Hola!','¿Cómo te llamas?'],720,'c-s1')+say(690,40,560,150,['¿Cómo se escribe?'],720,'c-s2')+say(690,40,440,150,['¡Muy bien!'],720,'c-s3')}),
  yo3:()=>({bg:'#163E8C',h:who2('anfitrion',700,1.4,'in1','habla',casco())+say(900,170,520,150,['Me llamo William.'],960,'c-h1')}),
  nombre:()=>({bg:'#163E8C',h:who2('anfitrion',800,1.1,'in1','habla',casco())+[...'WILLIAM'].map((t,i)=>letra(t,230+i*190,150,150,['#B5321B','#17808F','#0F5A47'][i%3],'lt',`--d:${[0.05,1.25,2.05,2.77,3.49,4.13,4.77][i]}s`)).join('')}),
  divertido:()=>({bg:'#0F5A47',h:foto('v3-zip',-2,1060,695,800,430)}),
@@ -127,7 +127,7 @@ Object.assign(S,{
  pasap:()=>({bg:'#F4B52E',h:`<g class="pop3"><rect x="420" y="70" width="760" height="760" rx="40" fill="#163E8C"/><rect x="456" y="106" width="688" height="688" rx="22" fill="#F8F1E1"/>${T(800,220,76,'Mi pasaporte')}<circle cx="800" cy="500" r="210" fill="none" stroke="#C4AC78" stroke-width="8" stroke-dasharray="20 18"/></g><g class="stp"><g transform="rotate(-12 800 500)" ><circle cx="800" cy="500" r="190" fill="none" stroke="#B5321B" stroke-width="16"/><circle cx="800" cy="500" r="160" fill="none" stroke="#B5321B" stroke-width="6"/>${T(800,520,110,'SJO','#B5321B')}${T(800,588,56,'Heredia','#B5321B')}</g></g>`})
 });
 const V2=[
- ['gran','host','It was the day of the big game. The final. And I smelled breakfast.'],
+ ['gran','host',"It was the day of el gran partido, the big game. And I smelled breakfast."],
  ['cocina','cassandra','¡Buenos días, William! ¿Cómo estás?',{go:'c-c1'}],
  ['cama','host',"I'd been awake for about four seconds."],
  ['cama','host','Estoy cansado.',{go:'c-h1',cap:''}],
@@ -149,14 +149,14 @@ const V2=[
  ['buenas','cassandra','¡Buenas noches, William! ¿Cómo estás?',{go:'c-c2'}],
  ['buenas','host','Estoy cansado. ¡Y feliz!',{go:'c-h2',cap:''}],
  ['buenas','cassandra','¡Hasta mañana!',{go:'c-c3'}],
- ['pregunta','host',"This week, somebody's going to ask how you are. What will you say?"]];
+ ['pregunta','host',"Esta semana, somebody's going to ask: ¿Cómo estás? What will you say?"]];
 const V3=[
  ['nube','host',"High in the mountains of Costa Rica, there's a forest inside the clouds."],
  ['rana','host',"It's where I met this tiny frog."],
  ['rana','voz','Rana.',{go:'wd1',h:900}],
  ['puma','host','And this very serious cat.'],
  ['puma','voz','Puma.',{go:'wd1',h:900}],
- ['doce','host','But I came for the zip lines. Twelve of them!'],
+ ['doce','host',"But I came for the zip lines. ¡Doce! Twelve of them!"],
  ['guia','sofia','¡Hola! ¿Cómo te llamas?',{go:'c-s1'}],
  ['yo3','host','Me llamo William.',{go:'c-h1',cap:''}],
  ['guia','sofia','¿Cómo se escribe?',{go:'c-s2'}],
@@ -175,7 +175,7 @@ const V3=[
  ['sonido','daniela','I, isla.'],
  ['salto','daniela','¡Otra vez!',{go:'c-o'}],
  ['salto','host','And then she did it again.'],
- ['lista','host',"This week, learn to spell your own name. You never know who's holding the list."]];
+ ['lista','host',"Esta semana, learn to spell your own name. You never know who's holding the list."]];
 const V4=[
  ['cena','host','At my first dinner in Heredia, I wanted to be polite.'],
  ['cena','host','¿Cómo está usted?',{go:'c-h1',cap:''}],
@@ -190,13 +190,13 @@ const V4=[
  ['cancha4','diego','¡Hola, William! ¿Cómo estás vos?',{go:'c-d1'}],
  ['tres','host','Vos! Three words for one little word in English. I mixed them up all the time.'],
  ['nadie','host','And nobody minded. Not once.'],
- ['salidas','host','Then, just like that, it was my last day.'],
+ ['salidas','host',"Then, just like that, it was mi último día, my last day."],
  {stop:2,q:'How do I say goodbye?',hide:'Es mi último día.',ask:1,o:[['¡Adiós!'],['¡Buenos días!'],['¿Cómo estás?']]},
  ['despedida','host','¡Adiós, Cassandra! Muchas gracias.',{go:'c-h1',cap:''}],
  ['despedida','cassandra','¡Adiós, William! ¡Pura vida!',{go:'c-c1'}],
  ['abrazo','host','And then we hugged.'],
  ['fin','host','I came with two words. I went home with a whole second family.'],
- ['pasap','host',"Now it's your turn. Show what you know, and stamp your passport!"]];
+ ['pasap','host',"Now it's your turn. Show what you know, and stamp tu pasaporte!"]];
 g.VIDEO={S,V:{v1:V1,v2:V2,v3:V3,v4:V4},T:{v1:['Viaja con William'],v2:['El gran partido','The big game'],v3:['En las nubes','Up in the clouds'],v4:['Una palabra, tres maneras','One word, three ways']}};
 if(typeof module!=='undefined')module.exports=[...V1,...V2,...V3,...V4];
 })(typeof window!=='undefined'?window:globalThis);

@@ -146,7 +146,7 @@ there is no queued line, so no `sayQ()`.
 
 - **Keys are `speaker|text`** (`bySpeaker: true` in the lines file), because the same words are said by several people, and every line in the student's voice exists once for each of the seven travelers.
 - **Files are named by their own bytes** (`n1-<speaker>-<first 8 of sha256 of the file>.mp3`), since the model and settings they were made with did not come with them. The one-year cache is still safe: new bytes, new name.
-- **`files: "approved"` makes `scripts/render-espanol-audio.mjs` refuse**, so nobody pays to render them again by accident. Some speakers have no known voice id (`null` in `cast`). To change a line, ask William for a new clip, add it under its own name, and update the lines file and the manifest together.
+- **`files: "approved"` makes `scripts/render-espanol-audio.mjs` refuse**, so nobody pays to render them again by accident. Some speakers have no known voice id (`null` in `cast`). To change a line, ask William for a new clip, add it under its own name, and update the lines file and the manifest together. William's own film lines (`host`) also need their sounds in `public/espanol/nivel-1/js/sonidos.js`, which his mouth is drawn from. Eight of his lines were changed that way on 2026-12-29, to mix in Spanish.
 
 Coverage: `tests/helpers/nivel-1.mjs` `spoken()` lists every line the course can say (every question, practice sentence, film line and traveler), and `tests/espanol-audio.test.mjs` holds the lines file and the manifest to exactly that list.
 

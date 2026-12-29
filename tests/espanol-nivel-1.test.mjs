@@ -213,6 +213,19 @@ test('William\'s mouth moves in every scene he talks in: no scene hands him a st
     }
 });
 
+test('William\'s mouth is drawn from the sounds of every line he says, and only his', () => {
+    const box = { window: {} }; vm.createContext(box); vm.runInContext(read('js/sonidos.js'), box); vm.runInContext(read('js/boca.js'), box);
+    const his = Object.keys(JSON.parse(at('public/assets/audio/espanol/nivel-1-hola/manifest.json'))).filter((k) => k.startsWith('host|'));
+    assert.deepEqual(Object.keys(box.window.PHON).sort(), his.sort(), 'a changed line needs its sounds too');
+    for (const k of his) assert.match(box.window.BOCA.at(box.window.BOCA.track(k), 0.2), /<path/, k);
+    assert.match(app, /TR=w==='host'\?BOCA\.track/, 'everyone else still reads lips.js');
+});
+
+test('Hear it at a film\'s stop plays its own line: the page\'s speaker buttons are the ones that carry a line', () => {
+    // The film's button has no line of its own on it (data-vs), so the page-wide handler must leave it alone.
+    assert.match(app, /closest\('\.spk\[data-st\]'\)/); assert.doesNotMatch(app, /closest\('\.spk'\)/);
+});
+
 test('the kid-safe scan reads the course\'s own words', () => {
     const seen = new Map(sources());
     for (const f of ['u1.js', 'video.js', 'app.js']) assert.ok((seen.get(`public/espanol/nivel-1/js/${f}`) || []).length > 20, f);
