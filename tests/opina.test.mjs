@@ -48,7 +48,7 @@ async function site(id, { saved, askable = async () => true, presenting = false,
     const ST = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(teacher), presentar: Promise.resolve(presenting), holdSteps() {}, ownRating() { sent.push(['own']); }, logCompletion() {}, markRated(i) { sent.push(['rated', i]); } };
     const window = { StoryTrack: ST, AuthCore: core, AgRating: { askable }, LabLive: live };
     const src = read(`${DIR[id]}/js/site.js`).replace(/await import\('[^']+firestore\.js'\)/, 'FS');
-    vm.runInNewContext(read('public/js/open-view.js'), { window, location: { search: '' }, setTimeout });
+    vm.runInNewContext(read('public/js/open-view.js'), { window, document: { querySelectorAll: () => [] }, location: { search: '' }, setTimeout });
     vm.runInNewContext(src, { window, FS: { doc: (...a) => a.at(-1), getDoc: async (i) => (i === id ? row : { exists: () => false }) }, document: { addEventListener() {}, querySelector: () => box }, addEventListener() {}, fetch: async () => ({ ok: true, json: async () => ({}) }), setTimeout, clearTimeout, console, Date, location: {} });
     await window.N1.ready; await tick();
     return { N1: window.N1, sent, box, of: (k) => sent.filter((x) => x[0] === k).map((x) => x[1]) };

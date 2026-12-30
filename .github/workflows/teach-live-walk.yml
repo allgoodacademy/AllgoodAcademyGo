@@ -43,6 +43,7 @@ on:
       - 'tests/helpers/nivel-1-play.mjs'
       - 'tests/nivel-1-u2-walk.test.mjs'
       - 'tests/open-view-walk.test.mjs'
+      - 'tests/open-view-labs-walk.test.mjs'
       - 'public/js/open-view.js'
       - 'tests/helpers/nivel-1-u2-play.mjs'
       - 'tests/helpers/la-habana-play.mjs'
@@ -62,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk, la-habana-walk, la-selva-walk, el-mundial-walk, el-viaje-walk, nivel-1-live-walk, open-view-walk]
+        lesson: [teach-live, privacy-live, tell-it-live, tell-it-walk, la-habana-walk, la-selva-walk, el-mundial-walk, el-viaje-walk, nivel-1-live-walk, open-view-walk, open-view-labs-walk]
         include:
           - { lesson: rwr-live, lab: reading-the-room }
           - { lesson: rwr-live, lab: conflict-has-a-winner }

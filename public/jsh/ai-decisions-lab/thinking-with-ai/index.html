@@ -17,6 +17,9 @@
 
 <!-- Shared identity/login module (/js/auth-core.js). Must load before the inline module
      script below (module scripts execute in document order, same as defer). -->
+<link rel="stylesheet" href="/assets/css/open-view.css">
+<script src="/js/present-mode.js"></script>
+<script src="/js/open-view.js" data-lab="#lab"></script>
 <script type="module" src="/js/auth-core.js"></script>
 <!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
 <script type="module" src="/js/telemetry.js"></script>
@@ -810,7 +813,7 @@ body.present .ab-bar.ab-bar{display:none}
 <div class="modal" id="case-menu" role="dialog" aria-modal="true" aria-labelledby="cm-h" hidden>
  <div class="modal-card">
   <h2 id="cm-h">Jump to a Case</h2>
-  <p class="sub">Only Cases you've already reached are open.</p>
+  <p data-ag-locks class="sub">Only Cases you've already reached are open.</p>
   <div id="cm-list" class="m-list"></div>
   <div id="cm-more" hidden>
    <p class="sub" style="margin:16px 0 6px">More</p>
@@ -1102,7 +1105,7 @@ let lastFocus = null;
 function openMenu(more) {
   lastFocus = document.activeElement;
   const cur = +$("#pg").textContent.split("/")[0];
-  $("#cm-list").innerHTML = CASE_TITLES.map((t, i) => { const open = i <= highest + 1 && !$(`#page-${i + 1}`).hidden; return `<button type="button" class="m-btn ${i + 1 === cur ? "current" : ""}" data-jump="${i + 1}" ${open ? "" : 'aria-disabled="true"'}>${i + 1}. ${t}<span aria-hidden="true">${open ? "→" : "🔒"}</span></button>`; }).join("");
+  $("#cm-list").innerHTML = CASE_TITLES.map((t, i) => { const open = (AgOpen.open() || i <= highest + 1) && !$(`#page-${i + 1}`).hidden; return `<button type="button" class="m-btn ${i + 1 === cur ? "current" : ""}" data-jump="${i + 1}" ${open ? "" : 'aria-disabled="true"'}>${i + 1}. ${t}<span aria-hidden="true">${open ? "→" : "🔒"}</span></button>`; }).join("");
   $("#cm-more").hidden = !more; $("#case-menu").hidden = false; $("#cm-list .m-btn").focus();
 }
 function closeMenu() { $("#case-menu").hidden = true; if (lastFocus) lastFocus.focus(); }
@@ -1226,6 +1229,7 @@ window.addEventListener("pagehide", () => { if (saveTimer) { clearTimeout(saveTi
 const advanceInPage = advance;
 window.advanceFromPage = function (pageNum) {
   advanceInPage(pageNum);
+  if (AgOpen.open()) { if (pageNum === TOTAL_PAGES - 1) lastCase(); return; }   // a teacher looking around moves nothing on (/js/open-view.js)
   if (pageNum > reachedMax && pageNum < TOTAL_PAGES) {
     reachedMax = pageNum;
     if (REPLAYING) return;
@@ -1236,6 +1240,19 @@ window.advanceFromPage = function (pageNum) {
   }
 };
 advance = window.advanceFromPage;
+
+// ── every Case is open to a teacher (/js/open-view.js): asked again when the account is known, on the switch, and after a restart ──
+let lastWas = null;           // the last Case before anything was written in it, so it can be written again from newer answers
+function lastCase() {
+  const parts = ["#c6-jodi", "#c6-map"].map((x) => $(x)).filter(Boolean);
+  if (!lastWas) lastWas = parts.map((x) => (x.id === "c6-jodi" ? "" : x.innerHTML)); else parts.forEach((x, i) => { x.innerHTML = lastWas[i]; });
+  say($("#c6-jodi"), ["c6.a." + (S.c1 || "depends"), "c6.b." + (S.c2a || "worse")], "proud", true);
+}
+function openCases() {
+  for (let i = 1; i < TOTAL_PAGES; i++) $(`#page-${i + 1}`).hidden = !AgOpen.open() && i > reachedMax;
+  if (AgOpen.open() && !$("#c6-jodi").childElementCount) lastCase();
+}
+AgOpen.on(openCases);
 
 // ── the click log: which button, found again the same way on a replay ──
 const KEY_ATTRS = ["data-v", "data-call", "data-open", "data-check", "data-line", "data-node", "data-from"];
@@ -1272,6 +1289,7 @@ $("#restart").addEventListener("click", () => {
   ACT = []; reachedMax = 0; caseCommitted = {};
   window.LabEnd.reset();
   saveProgress();
+  if (AgOpen.open()) openCases();
 });
 
 // ── restore a returning visit: same deal, every click replayed instantly ──

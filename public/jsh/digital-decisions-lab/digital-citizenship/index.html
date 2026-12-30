@@ -13,6 +13,9 @@
 
     <!-- Shared identity/login module — see /js/auth-core.js. Must load before the inline
          module script below (module scripts execute in document order, same as defer). -->
+    <link rel="stylesheet" href="/assets/css/open-view.css">
+    <script src="/js/present-mode.js"></script>
+    <script src="/js/open-view.js" data-lab="#lab"></script>
     <script type="module" src="/js/auth-core.js"></script>
 
     <!-- Shared learning-analytics telemetry (sessions + events for Insider) — see /js/telemetry.js. -->
@@ -861,7 +864,7 @@ body.present .ab-bar.ab-bar{display:none}
 <div class="modal" id="case-menu-modal" role="dialog" aria-modal="true" aria-labelledby="case-menu-h" hidden>
  <div class="modal-card">
   <h2 id="case-menu-h">Jump to a Case</h2>
-  <p class="sub">Only Cases you've already reached are open.</p>
+  <p data-ag-locks class="sub">Only Cases you've already reached are open.</p>
   <div id="case-menu-list" class="m-list"></div>
   <div id="case-menu-more" hidden>
    <div class="m-sep">More</div>
@@ -1269,11 +1272,13 @@ body.present .ab-bar.ab-bar{display:none}
     window.renderLocks = function () {
         for (let i = 0; i < TOTAL_PAGES; i++) {
             const sec = document.getElementById(`page-${i + 1}`);
-            if (sec) sec.hidden = i > highestUnlocked;
+            if (sec) sec.hidden = !AgOpen.open() && i > highestUnlocked;
         }
         $('#header-page-indicator').textContent = `${highestUnlocked + 1} / ${TOTAL_PAGES}`;
         $('#flex-progress-fill').style.width = `${((highestUnlocked + 1) / TOTAL_PAGES) * 100}%`;
+        if (AgOpen.open() && highestUnlocked < TOTAL_PAGES - 1) buildDebrief();   // the last Case is open too (docs/open-view.md)
     };
+    AgOpen.on(() => window.renderLocks());
     // Scrolls so a Case's title sits just under the sticky navbar.
     function scrollToCase(n, focus) {
         const sec = document.getElementById(`page-${n}`);
@@ -1282,7 +1287,8 @@ body.present .ab-bar.ab-bar{display:none}
         // The newest Case is often shorter than the screen, and a page can't scroll past its
         // end, so that Case gets just enough height for its title to reach the navbar.
         $$('section.case').forEach((s) => { s.style.minHeight = ''; });
-        if (n === highestUnlocked + 1) {
+        if (AgOpen.open()) { $('#header-page-indicator').textContent = `${n} / ${TOTAL_PAGES}`; $('#flex-progress-fill').style.width = `${(n / TOTAL_PAGES) * 100}%`; }
+        if (n === (AgOpen.open() ? TOTAL_PAGES : highestUnlocked + 1)) {
             const lead = $('.kicker', sec).getBoundingClientRect().top - sec.getBoundingClientRect().top;
             const foot = $('.lab-foot').getBoundingClientRect().height;
             sec.style.minHeight = Math.max(0, Math.ceil(window.innerHeight - bar - foot + lead - 16)) + 'px';
@@ -1300,7 +1306,8 @@ body.present .ab-bar.ab-bar{display:none}
 
     // Next (pageNum is 1-based, matching page-N ids): opens the next Case and scrolls to it.
     window.advanceFromPage = function (pageNum) {
-        if (pageNum > highestUnlocked) {
+        // A teacher looking around moves nothing on (/js/open-view.js): only the last Case is written again, from their newer answers.
+        if (AgOpen.open()) { if (pageNum + 1 === TOTAL_PAGES) buildDebrief(); } else if (pageNum > highestUnlocked) {
             highestUnlocked = pageNum;
             pageCompletion[pageNum - 1] = true;
             window.renderLocks();
@@ -1700,7 +1707,7 @@ body.present .ab-bar.ab-bar{display:none}
         const list = $('#case-menu-list');
         list.innerHTML = '';
         for (let i = 0; i < TOTAL_PAGES; i++) {
-            const open = i <= highestUnlocked;
+            const open = AgOpen.open() || i <= highestUnlocked;
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'm-btn' + (i === highestUnlocked ? ' current' : '');

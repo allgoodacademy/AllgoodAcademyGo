@@ -11,7 +11,7 @@ const SRC = read('public/js/open-view.js');
 const el = () => ({ hidden: false, isConnected: false, innerHTML: '', parts: {}, setAttribute() {}, addEventListener(e, f) { this.press = f; }, focus() {}, querySelector(s) { return (this.parts[s] ||= el()); } });
 function page(search = '', store = {}) {
     const touched = [];
-    const box = { location: { search }, console, setTimeout, Promise, sessionStorage: { getItem: (k) => { touched.push(k); return store[k] ?? null; } }, document: { readyState: 'loading', addEventListener() {}, createElement: el } };
+    const box = { location: { search }, console, setTimeout, Promise, sessionStorage: { getItem: (k) => { touched.push(k); return store[k] ?? null; } }, document: { readyState: 'loading', currentScript: null, querySelectorAll: () => [], addEventListener() {}, createElement: el } };
     box.window = box; vm.runInNewContext(SRC, box);
     return { V: box.AgOpen, touched, box };
 }
@@ -59,15 +59,7 @@ test('nothing in the browser\'s storage can open a lesson, and nothing is kept t
 
 /* ---------- every lesson with a lock asks the rule ---------- */
 // What a lock looks like in our lessons. A new way to lock something goes in this list.
-const LOCK = /highestUnlocked|save\.unlocked|\(locked\)|Cases you've already reached|to unlock\b|Vuelve mañana|After Week \$/;
-// Lessons that lock something and don't ask yet: the second pull request (docs/open-view.md). Take a line out when it asks; never add one.
-const WAITING = [
-    'educational-games/takethebait',
-    ...['ai-companions', 'creating-with-ai', 'fact-checking-ai', 'thinking-with-ai'].map((x) => `jsh/ai-decisions-lab/${x}`),
-    ...['digital-citizenship', 'privacy-security', 'professional-brand', 'social-intelligence'].map((x) => `jsh/digital-decisions-lab/${x}`),
-    ...['conflict-has-a-winner', 'money-as-a-skill', 'reading-the-room'].map((x) => `jsh/real-world-ready-lab/${x}`),
-    ...['ten-voices-one-source', 'the-cost-of-later', 'the-question-decides-the-answer', 'where-you-say-it'].map((x) => `jsh/room-to-think-lab/${x}`),
-];
+const LOCK = /highestUnlocked|(?:const|let) advanceInPage|save\.unlocked|\(locked\)|Cases you've already reached|to unlock\b|Vuelve mañana|After Week \$/;
 function lessons() {
     const root = new URL('../public/', import.meta.url).pathname, out = {};
     for (const area of ['educational-games', 'jsh', 'espanol', 'simulations']) for (const f of fs.readdirSync(path.join(root, area), { recursive: true })) {
@@ -82,5 +74,5 @@ test('a lesson that locks a week, a case or a level asks AgOpen', () => {
     const L = lessons(), locks = Object.keys(L).filter((d) => LOCK.test(L[d].all));
     const asks = (d) => L[d].html.includes('src="/js/open-view.js"') && /AgOpen/.test(L[d].all) && /\.open\(\)/.test(L[d].all);
     assert.ok(locks.includes('espanol/nivel-1') && locks.includes('espanol/nivel-1/unidad-2'), 'the search still finds Español, Level 1');
-    assert.deepEqual(locks.filter((d) => !asks(d)).sort(), [...WAITING].sort(), 'load /js/open-view.js and ask AgOpen.open() where it locks (docs/open-view.md)');
+    assert.deepEqual(locks.filter((d) => !asks(d)).sort(), [], 'load /js/open-view.js and ask AgOpen.open() where it locks (docs/open-view.md)');
 });

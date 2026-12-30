@@ -15,6 +15,9 @@
      Pattern Lab. No third-party or ad tracking of any kind.
      DELIBERATELY NOT LOADED: /js/skill-routing.js — this game has its own stream and does
      not route into a GoodBlock (scripts/check-modules.js asserts this). -->
+<link rel="stylesheet" href="/assets/css/open-view.css">
+<script src="/js/present-mode.js"></script>
+<script src="/js/open-view.js" data-lab="#map"></script>
 <script type="module" src="/js/auth-core.js"></script>
 <!-- Every visitor gets a silent anonymous session; nothing is asked before playing. -->
 <script type="module">if (window.AuthCore) window.AuthCore.startSession();</script>
@@ -286,7 +289,7 @@ body.present .ab-bar.ab-bar{display:none}
   <div id="result" class="ov hide"><div class="card" id="resCard"></div></div>
   <div id="guideOv" class="ov hide"><div class="card">
     <h2>Field guide</h2>
-    <p class="sub" style="margin:6px auto 12px">Eight tricks scammers use. Meet one in Real or Bait? to unlock it.</p>
+    <p class="sub" style="margin:6px auto 12px">Eight tricks scammers use. <span data-ag-locks>Meet one in Real or Bait? to unlock it.</span></p>
     <ul class="guide" id="guideList"></ul>
     <button class="btn" id="guideClose">Back</button>
   </div></div>
@@ -312,7 +315,11 @@ const initial=f=>(f.replace(/[^A-Za-z0-9]/g,"")[0]||"?").toUpperCase();
 /* ---------- save (localStorage only) ---------- */
 let save={unlocked:1,stars:[0,0,0,0,0],speed:"normal",tech:{},runs:{},played:false,muted:false};
 try{const s=JSON.parse(localStorage.getItem("ttb_v3")||"null");if(s&&typeof s==="object")save=Object.assign(save,s);}catch(e){}
-function persist(){try{localStorage.setItem("ttb_v3",JSON.stringify(save));}catch(e){}}
+/* A teacher opens every level and nothing they do counts (/js/open-view.js): only the speed and the sound are kept, and the map goes
+   back to what was really earned each time they come home. */
+const KEPT=JSON.parse(JSON.stringify(save));
+function persist(){const o=AgOpen.quiet()?Object.assign({},KEPT,{speed:save.speed,muted:save.muted}):save;try{localStorage.setItem("ttb_v3",JSON.stringify(o));}catch(e){}}
+function putBack(){if(AgOpen.quiet())Object.assign(save,JSON.parse(JSON.stringify(KEPT)),{speed:save.speed,muted:save.muted});}
 const tstat=k=>save.tech[k]||(save.tech[k]={seen:0,bait:0});
 const speedName=()=>save.speed in SPEEDS?save.speed:"normal";
 
@@ -342,7 +349,7 @@ function setMute(m){muted=m;save.muted=m;persist();$("mute1").textContent=$("mut
    No free text is ever sent. Learning data comes from the Real or Bait? answers. */
 const VISIT_ID=window.sessionId=window.sessionId||("ttb_"+Date.now()+"_"+Math.floor(Math.random()*1e4));
 const TM={started:false,levels:0,visit:{right:0,total:0,won:new Set()}};
-const T_=()=>(TM.started&&window.Telemetry)?window.Telemetry:null;
+const T_=()=>(TM.started&&window.Telemetry&&!AgOpen.quiet())?window.Telemetry:null;
 function initTelemetry(tries){
   if(window.Telemetry&&window.AuthCore){
     if(TM.started)return;TM.started=true;
@@ -352,6 +359,7 @@ function initTelemetry(tries){
   if((tries||0)>200)return;setTimeout(()=>initTelemetry((tries||0)+1),50);}
 initTelemetry(0);
 async function saveGameScore(){
+  if(AgOpen.quiet())return;
   try{
     const c=window.AuthCore,u=c&&c.auth&&c.auth.currentUser;if(!u)return;
     const acct=c.getAccount?await c.getAccount(u.uid):null;
@@ -531,15 +539,16 @@ function levelTelemetry(won){
 
 /* ---------- menus ---------- */
 let sel=0;
-function renderMap(){sel=Math.min(save.unlocked-1,LEVELS.length-1);const m=$("map");m.innerHTML="";
-  LEVEL_DEFS.forEach((lvl,i)=>{const bt=document.createElement("button");const lock=i>=save.unlocked;bt.className="lvl"+(lock?" lock":"")+(i===sel?" on":"");
+AgOpen.on(()=>{if(state==="home")renderMap();});
+function renderMap(){putBack();sel=Math.min(save.unlocked-1,LEVELS.length-1);const m=$("map");m.innerHTML="";
+  LEVEL_DEFS.forEach((lvl,i)=>{const bt=document.createElement("button");const lock=!AgOpen.open()&&i>=save.unlocked;bt.className="lvl"+(lock?" lock":"")+(i===sel?" on":"");
     const s=save.stars[i]||0;bt.innerHTML=(lock?"•":(i+1))+'<span class="st">'+[0,1,2].map(k=>k<s?"<i>★</i>":"★").join("")+"</span>";
     bt.setAttribute("aria-label","Level "+(i+1)+": "+lvl.name+(lock?" (locked)":""));bt.onclick=()=>{if(lock)return;ac();startLevel(i);};m.appendChild(bt);});
   $("play").textContent=save.unlocked>1||save.played?"Play level "+(sel+1):"Play";}
 function renderSeg(el){el.innerHTML="";[["relaxed","Relaxed"],["normal","Normal"],["fast","Fast"]].forEach(([k,lab])=>{const bt=document.createElement("button");bt.textContent=lab;bt.className=k===speedName()?"on":"";
   bt.onclick=()=>{save.speed=k;persist();if(b)b.mul=SPEEDS[k];renderSeg($("segHome"));renderSeg($("segPause"));};el.appendChild(bt);});}
-function renderGuide(){$("guideList").innerHTML=Object.entries(TECH).map(([k,t])=>{const s=save.tech[k];if(!s||!s.seen)return'<li class="lk"><b>???</b>Meet this trick in Real or Bait? to unlock it.</li>';
-  return"<li><b>"+esc(t.name)+"</b>"+esc(t.def)+"<i>e.g. "+esc(t.ex)+'</i><span class="seen">Seen '+s.seen+"× · fell for it "+s.bait+"×</span></li>";}).join("");}
+function renderGuide(){$("guideList").innerHTML=Object.entries(TECH).map(([k,t])=>{const s=save.tech[k];if((!s||!s.seen)&&!AgOpen.open())return'<li class="lk"><b>???</b>Meet this trick in Real or Bait? to unlock it.</li>';
+  return"<li><b>"+esc(t.name)+"</b>"+esc(t.def)+"<i>e.g. "+esc(t.ex)+'</i>'+(s&&s.seen?'<span class="seen">Seen '+s.seen+"× · fell for it "+s.bait+"×</span>":"")+"</li>";}).join("");}
 $("play").onclick=()=>{ac();startLevel(sel);};
 $("guideBtn").onclick=()=>{renderGuide();show("guideOv");};$("guideClose").onclick=()=>show("home");
 $("mute1").onclick=$("mute2").onclick=()=>{setMute(!muted);if(!muted)ac();};

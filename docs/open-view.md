@@ -27,7 +27,17 @@ Approved by William on 2026-12-29. A signed-in teacher can open every week, case
 4. Where it saves, sends or marks something done, ask `AgOpen.quiet()` first. Wait for `AgOpen.settled` before a first save.
 5. Put `AgOpen.line()` on the page, and draw the page again in `AgOpen.on(fn)`.
 
-`tests/open-view.test.mjs` fails a lesson that has a lock and doesn't ask. Lessons still waiting are listed there by name.
+`tests/open-view.test.mjs` fails a lesson that has a lock and doesn't ask.
+
+### A lab or a game
+
+Load `/js/present-mode.js`, then `<script src="/js/open-view.js" data-lab="#lab"></script>`, before `/js/auth-core.js`. `data-lab` is what the line goes above. It then does steps 2, 4 and 5 by itself: a Case, a finish, a step or a place is not written while `quiet()` is true. The lab still asks `AgOpen.open()` where it locks, and draws again in `AgOpen.on(fn)`. Words that are only true with locks carry `data-ag-locks`. A lab ignores `?look=1`: Look inside is for Español only.
+
+## Labs and Take the Bait
+
+15 labs open every Case (AI Decisions 4, Digital Decisions 4, Real World Ready 3, Room to Think 4). A teacher's Next moves nothing on, so the student view shows the place they really reached. Take the Bait opens its five levels and its field guide; its stars go back to what was earned when they return to the map.
+
+Not locks, and left alone: a step that waits for an answer (Room to Think Challenge, Water Cycle, The Dig, Present mode's reveal). They are the order of one sitting.
 
 ## Español, Level 1
 
