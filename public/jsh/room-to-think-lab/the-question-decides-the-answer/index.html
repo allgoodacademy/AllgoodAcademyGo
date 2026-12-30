@@ -10,6 +10,9 @@
 
     <!-- The shared modules, loaded exactly as Ten Voices, One Source loads them.
          Nothing here re-implements them. -->
+    <link rel="stylesheet" href="/assets/css/open-view.css">
+    <script src="/js/present-mode.js"></script>
+    <script src="/js/open-view.js" data-lab="#page-1"></script>
     <script type="module" src="/js/auth-core.js"></script>
     <script src="/js/rating-core.js"></script>
     <script type="module" src="/js/telemetry.js"></script>
@@ -837,7 +840,7 @@ body.present .ab-bar.ab-bar{display:none}
         <div id="case-menu-modal" class="hidden-modal absolute inset-0 z-[250] bg-allgood-dark/70 flex items-center justify-center p-6 modal-transition backdrop-blur-sm">
             <div class="bg-jodi-warmth rounded-lg shadow-2xl p-6 max-w-sm w-full border-t-4 border-gb-accent">
                 <h2 class="text-lg font-heading font-bold text-allgood-dark mb-1">Jump to a Case</h2>
-                <p class="text-xs text-gray-500 mb-4 font-body">Only cases you've already cleared are open for review.</p>
+                <p class="text-xs text-gray-500 mb-4 font-body" data-ag-locks>Only cases you've already cleared are open for review.</p>
                 <div id="case-menu-list" class="space-y-2"></div>
                 <button onclick="window.closeCaseMenu()" class="w-full text-ink-soft hover:text-gray-600 font-bold py-2 text-sm mt-3">Close</button>
             </div>
@@ -851,7 +854,7 @@ body.present .ab-bar.ab-bar{display:none}
             const list = document.getElementById('case-menu-list');
             list.innerHTML = '';
             for (let i = 0; i < TOTAL_PAGES; i++) {
-                const unlocked = i <= highestUnlocked;
+                const unlocked = AgOpen.open() || i <= highestUnlocked;
                 const isCurrent = i === highestUnlocked;
                 const btn = document.createElement('button');
                 btn.disabled = !unlocked;
@@ -864,6 +867,8 @@ body.present .ab-bar.ab-bar{display:none}
                     window.closeCaseMenu();
                     const pageEl = document.getElementById(`page-${i + 1}`);
                     if (pageEl) pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (i > highestUnlocked) window.playPageIntro(i);   // a teacher's jump ahead (/js/open-view.js): Jodi's line for that Case
+                    if (AgOpen.open()) document.getElementById('header-page-indicator').textContent = `${i + 1} / ${TOTAL_PAGES}`;
                 };
                 list.appendChild(btn);
             }
@@ -932,13 +937,14 @@ body.present .ab-bar.ab-bar{display:none}
             for (let i = 0; i < TOTAL_PAGES; i++) {
                 const pageEl = document.getElementById(`page-${i + 1}`);
                 if (!pageEl) continue;
-                if (i <= highestUnlocked) pageEl.classList.remove('locked');
+                if (AgOpen.open() || i <= highestUnlocked) pageEl.classList.remove('locked');
                 else pageEl.classList.add('locked');
             }
             document.getElementById('header-page-indicator').textContent = `${highestUnlocked + 1} / ${TOTAL_PAGES}`;
             document.getElementById('flex-progress-fill').style.width = `${((highestUnlocked + 1) / TOTAL_PAGES) * 100}%`;
             if (window.lucide) window.lucide.createIcons();
         };
+        AgOpen.on(() => window.renderLocks());
 
         window.playPageIntro = function(pageIndex) {
             const whiteboard = document.getElementById('jodi-whiteboard');
@@ -985,7 +991,8 @@ body.present .ab-bar.ab-bar{display:none}
 
         window.advanceFromPage = function(pageNum) {
             clearPendingUI();
-            if (pageNum > highestUnlocked) {
+            if (AgOpen.open()) window.playPageIntro(pageNum);   // a teacher looking around moves nothing on (/js/open-view.js)
+            else if (pageNum > highestUnlocked) {
                 highestUnlocked = pageNum;
                 pageCompletion[pageNum - 1] = true;
                 window.renderLocks();

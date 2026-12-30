@@ -193,6 +193,19 @@ export const ARTICLES = [
         words: 'present presentar projector board full screen smartboard whole class show on screen show of hands',
         dynamic: ['Present mode'],
     },
+    // AA (2026-12-29): /js/open-view.js, docs/open-view.md.
+    {
+        id: 'open-everything', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'Open any case, week or level yourself',
+        steps: [
+            'Sign in as a teacher and open the lesson. Every case, week and level is open to you, in any order: the labs with Cases, Take the Bait, and Español, Level 1.',
+            'In a lab, press the menu at the top and pick any Case.',
+            'Press **See it as a student** to see the locks your students see. Press **Back to teacher view** to open everything again.',
+        ],
+        tip: 'looking around never counts. Nothing is marked done, and it never shows in your students\' numbers.',
+        words: 'teacher view unlock locked lock case cases week weeks level levels preview skip ahead jump see as a student look around plan',
+        dynamic: ['See it as a student', 'Back to teacher view'],
+    },
     {
         id: 'see-where-stuck', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'See where your class got stuck',

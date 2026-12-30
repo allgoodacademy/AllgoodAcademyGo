@@ -13,6 +13,7 @@
 //   AgOpen.on(fn)     fn() when the answer changes: the account is known, or the teacher pressed the switch.
 //   AgOpen.line()     the one line and its switch, for the lesson to put on its page. Empty for a student.
 //   AgOpen.settled    a promise: the account is known, or five seconds have gone. Wait for it before a first save.
+//   <script src="/js/open-view.js" data-lab="#lab">   a lab or a game: does start(), line() and quiet() by itself. See docs/open-view.md.
 //   AgOpen.link(url)  the same address, still looking inside.
 //
 // NOTHING IS KEPT. The answer comes from the account every time, never from the browser's storage (the one thing read there can only
@@ -22,7 +23,9 @@
 // tests/open-view.test.mjs fails a lesson that locks something and doesn't ask here.
 (function () {
     if (window.AgOpen) return;
-    var look = /[?&]look=1(&|$)/.test(String(location.search || ''));
+    // Look inside is for the pages that can save nothing at all (Español, Level 1). A lab or a game (data-lab) ignores the address.
+    var me = document.currentScript, spot = me && me.getAttribute('data-lab');
+    var look = !spot && /[?&]look=1(&|$)/.test(String(location.search || ''));
     // The dashboard's own "See it as a student" (aa_asstu, this tab only) carries into the lesson. The switch here is this page's
     // alone: it is never written back, so the dashboard stays as it was.
     var asStudent = false; try { asStudent = sessionStorage.getItem('aa_asstu') === '1'; } catch (e) { /* storage blocked */ }
@@ -33,6 +36,8 @@
     function tell() { draw(); fns.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
 
     function draw() {
+        // Words that are only true with locks ("Only Cases you've already reached are open.") carry data-ag-locks.
+        document.querySelectorAll('[data-ag-locks]').forEach(function (x) { x.hidden = open(); });
         if (!el) return;
         el.hidden = look || !teacher;
         el.querySelector('span').textContent = asStudent ? 'Student view: this is what a student sees.' : 'Teacher view: everything is open.';
@@ -51,6 +56,16 @@
         return el;
     }
 
+    // A lesson with no answer of its own: the same check as Present mode (/js/present-mode.js, loaded before this file).
+    function ask() {
+        return new Promise(function (r) {
+            (function wait(n) {
+                if (window.AuthCore) r(window.AgPresent ? window.AgPresent.teacher(window.AuthCore) : null);
+                else if (n < 300) setTimeout(function () { wait(n + 1); }, 50);
+                else r(null);
+            })(0);
+        });
+    }
     function known() { if (!teacher) { teacher = true; tell(); } settle(); }
     // "No" can also mean the account couldn't be read (a dropped connection). For someone signed in with a real account, ask again
     // until it is read once: a teacher is never left with the locks because one request failed.
@@ -75,16 +90,35 @@
     var api = window.AgOpen = {
         look: look, sure: look, open: open, quiet: quiet, line: line,
         settled: new Promise(function (r) { settle = function () { api.sure = true; r(); }; }),
-        on: function (fn) { fns.push(fn); },
+        on: function (fn) { fns.push(fn); if (teacher) setTimeout(fn, 0); },   // the account can be known before the lesson asks
         link: function (url) { return look ? url + (url.indexOf('?') < 0 ? '?' : '&') + 'look=1' : url; },
         start: function (who) {
             if (started) return;
             started = true;
             if (look) { settle(); return; }
             setTimeout(settle, 5000);
-            (who || new Promise(function (r) { if (window.AgPresent) window.AgPresent.whenTeacher(function () { r(true); }); }))
+            (who || ask())
                 .then(function (yes) { if (yes) known(); else again(0); }, function () { again(0); });
         },
     };
+    // A LAB OR A GAME (data-lab on this file's script tag, the selector its line goes above). It loads before /js/auth-core.js, so what
+    // the page saves with can be stood in front of: while quiet() is true, a Case, a finish or a place is not written, and not sent.
+    function hush(name, methods) {
+        var v, was = window[name];
+        function shut(o, k) { var f = o[k]; if (typeof f === 'function') o[k] = function () { return quiet() ? undefined : f.apply(this, arguments); }; }
+        Object.defineProperty(window, name, { configurable: true, enumerable: true, get: function () { return v; }, set: function (x) {
+            if (methods) { if (x) methods.forEach(function (k) { try { shut(x, k); } catch (e) { /* frozen */ } }); v = x; } else { var o = { f: x }; shut(o, 'f'); v = o.f; }
+        } });
+        if (was !== undefined) window[name] = was;
+    }
+    if (spot) {
+        ['logModuleCompletion', 'logCaseAttempt'].forEach(function (k) { hush(k); });
+        hush('AuthCore', ['saveModuleProgress']);
+        hush('Telemetry', ['step', 'choice', 'complete', 'summary']);
+        var place = function () { var at = document.querySelector(spot); if (at) { line().classList.add('ag-lab'); at.parentNode.insertBefore(line(), at); } };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();
+        api.start();
+    }
+
     if (look) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar(); }
 })();
