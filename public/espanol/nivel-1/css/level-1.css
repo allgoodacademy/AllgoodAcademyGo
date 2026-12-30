@@ -227,3 +227,7 @@ svg .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fi
 .gaf{animation:bpop .45s .75s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:50% 50%}.resp .tt{display:none}.tuya{animation:bpop .45s 1.9s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:85% 100%}
 /* the teacher's line (/js/open-view.js) */
 .ao{--ao-fg:#fff;padding:0 calc(44*var(--s)) calc(12*var(--s))}.ao:not(:has(.ag-open:not([hidden]))){display:none}.ht .ao{padding:0}@media(max-width:700px) and (orientation:portrait){.way .ao{padding-inline:calc(26*var(--s))}}
+/* the doors in the Week 1 film */
+.hjl,.hjr{animation:hjo .75s var(--d,0s) both cubic-bezier(.4,0,.3,1);transform-box:fill-box;transform-origin:0 50%}.hjr{transform-origin:100% 50%}@keyframes hjo{to{transform:scaleX(.12)}}
+@media (prefers-reduced-motion:reduce){.hjl,.hjr{transform:scaleX(.12)}}/* no swing: they're drawn already open */
+.zmd{animation:zmd 1.5s 1.15s both ease-in;transform-origin:800px 470px}@keyframes zmd{to{transform:scale(3.4)}}

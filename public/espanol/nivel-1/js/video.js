@@ -25,12 +25,26 @@ const mano=(x,y)=>{const F=[[-52,-128,20,-84,-222,16],[-20,-140,22,-32,-268,18],
  +`<path d="M-72 -126 C-76 -86 -66 -44 -46 -16 Q4 4 54 -14 C74 -36 80 -76 76 -128 C50 -160 -46 -160 -72 -126Z" fill="${L}"/><path d="M-46 -16 Q4 4 54 -14 C68 -30 76 -54 77 -84 C62 -48 34 -34 2 -32 C-20 -31 -36 -30 -52 -26Z" fill="${D}" opacity=".75"/>`
  +`<g fill="none" stroke="${K}" stroke-width="4.500" stroke-linecap="round"><path d="M-36 -140 L-39 -166 M0 -146 L-1 -174 M37 -140 L41 -168"/><path d="M-60 -104 C-34 -90 0 -98 26 -116"/><path d="M-54 -78 C-22 -74 14 -80 60 -106"/><path d="M58 -98 C30 -88 16 -58 22 -26"/></g><g fill="none" stroke="${D}" stroke-width="4" stroke-linecap="round"><path d="M-76 -174 q9 -6 18 -5 M-38 -212 q11 -4 21 -2 M8 -218 q11 -3 22 0 M52 -202 q10 -2 20 3"/></g></g></g>`};
 const saludo=(bg,L,tu,tx,re)=>()=>({bg,h:`<circle cx="568" cy="520" r="430" fill="#fff" opacity=".12"/>`+who('anfitrion',568,1.62,'in1')+mano(200,640)+say(800,tu?70:110,560,L.length>1?196:150,L,820,'c-h1')+(re?say(800,110,420,150,[re],820,'c-h2'):'')+(tu?`<g class="tuya"><g class="tt"><rect x="${1500-tu}" y="340" width="512" height="72" rx="36" fill="#F4B52E"/><path transform="translate(${1500-tu+42} 376)" d="M-16 -14 H16 a8 8 0 0 1 8 8 V6 a8 8 0 0 1 -8 8 H2 l-10 11 v-11 H-16 a8 8 0 0 1 -8 -8 V-6 a8 8 0 0 1 8 -8Z" fill="#17272C"/>${T(1500-tu+82,389,38,'Tu turno','#17272C','start')}${`<text x="${1500-tu+272}" y="387" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif" font-weight="600" font-size="30" fill="#17272C">Say it out loud</text>`}</g><path d="M1330 566 l70 66 l14 -66Z" fill="#fff"/><rect x="${1500-tu*1}" y="430" width="${tu}" height="140" rx="34" fill="#fff" stroke="#17272C" stroke-width="7" stroke-dasharray="20 14"/>${tx}</g>`:`<g class="gaf"><rect x="930" y="440" width="500" height="300" rx="34" fill="#fff"/><path d="M930 474 a34 34 0 0 1 34 -34 H1396 a34 34 0 0 1 34 34 V552 H930Z" fill="#B5321B"/>${T(1180,518,58,'Me llamo','#fff')}${T(1180,680,92,'William')}</g>`)});
+/* THE DOORS. One new word opens one. x = its middle, y = its top, k = size, c = its three colors, d = when it opens (seconds), or null to stay shut. */
+let hn=0;const hoja=(x,y,k,c,dentro,d)=>{const id='hj'+(hn=(hn+1)%60),A='M140 620 V210 A160 160 0 0 1 460 210 V620Z',
+ half=(m,cl)=>`<g class="${d==null?'':cl}" style="--d:${d}s"><path d="${m?'M300 50 A160 160 0 0 1 460 210 V620 H300Z':'M140 620 V210 A160 160 0 0 1 300 50 V620Z'}" fill="${c[m]}"/><path d="${m?'M328 98 A122 122 0 0 1 422 222 V340 H328Z M328 374 H422 V500 H328Z M328 534 H422 V640 H328Z':'M272 98 A122 122 0 0 0 178 222 V340 H272Z M178 374 H272 V500 H178Z M178 534 H272 V640 H178Z'}" fill="none" stroke="${c[2]}" stroke-width="7" stroke-linejoin="round"/><circle cx="${m?318:282}" cy="430" r="11" fill="${c[3]||'#F4B52E'}"/><path d="M300 50 V620" stroke="${c[2]}" stroke-width="7"/></g>`;
+ return `<g transform="translate(${x-300*k} ${y}) scale(${k})"><path d="M106 620 V210 A194 194 0 0 1 494 210 V620Z" fill="#7A4524"/><path d="M300 16 A194 194 0 0 1 494 210 V620 H460 V210 A160 160 0 0 0 300 50Z" fill="#5C3018"/><clipPath id="${id}"><path d="${A}"/></clipPath><g clip-path="url(#${id})">${dentro||''}${half(0,'hjl')}${half(1,'hjr')}</g></g>`};
+const pared=y=>`<path d="M-3000 ${y} H4600 V1600 H-3000Z" fill="#B5321B"/><path d="M-3000 ${y} H4600" stroke="#8E2413" stroke-width="12"/>`,
+ AZ=['#17808F','#11697A','#0B4652'],AM=['#F4B52E','#DB9A17','#8A5A08','#5C3018'],VE=['#0F5A47','#0A4335','#062A21'],
+ afuera=(sol=1)=>`<rect x="100" width="400" height="640" fill="#2E7DC2"/>${sol?`<image href="${I}sol.png" x="205" y="96" width="190" height="190"/>`:''}<path d="M100 400 L190 306 L250 356 L350 262 L500 400 V640 H100Z" fill="#2F7D4F"/><path d="M100 470 C200 430 380 430 500 476 V640 H100Z" fill="#0F5A47"/>`,
+ amiga=()=>`<rect x="100" width="400" height="640" fill="#F7C08A"/><g transform="translate(300 366) scale(.86)">${P.raw('ana','feliz')}</g>`,
+ viaje=()=>`${afuera(0)}<path d="M150 330 C230 170 350 140 460 150" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="3 19" stroke-linecap="round"/><g transform="translate(318 178) rotate(-20) scale(1.05)">${plane}</g>`,
+ familia=()=>`<rect x="100" width="400" height="640" fill="#F9D98A"/><g transform="translate(376 408) scale(.72)">${P.raw('franco','feliz')}</g><g transform="translate(222 424) scale(.72)">${P.raw('cassandra','feliz')}</g>`;
 const S={
+ puerta:()=>({bg:'#F3E3C3',h:pared(740)+hoja(1130,86,1.12,AZ,afuera(),1.45)+who('anfitrion',420,1.4,'in1')+say(600,70,270,150,['¡Hola!'],630,'c-h1')}),
+ puertas:()=>({bg:'#F3E3C3',h:pared(740)+hoja(300,140,1.05,AM,amiga(),.25)+hoja(800,140,1.05,AZ,viaje(),1.45)+hoja(1300,140,1.05,VE,familia(),2.55)}),
+ mipuerta:()=>({bg:'#F3E3C3',h:`<g class="zmd">${pared(800)}${hoja(800,90,1.2,AZ,afuera(),.75)}</g>`}),
+ cual:()=>({bg:'#F3E3C3',h:pared(740)+[[300,AM],[800,AZ],[1300,VE]].map(([x,c],i)=>hoja(x,232,.92,c,'',null)+`<g class="pop3" style="--i:${i}">${T(x,214,150,'?','#B5321B')}</g>`).join('')}),
  saludo1:saludo('#17808F',['¡Hola!','Me llamo William.']),
  saludo2:saludo('#17808F',['¡Hola!','¿Cómo te llamas?'],620,T(930,518,54,'Me llamo','#17272C','start')+'<path d="M1205 524 H1460" stroke="#17272C" stroke-width="8" stroke-linecap="round"/>','¡Mucho gusto!'),
  saludo3:saludo('#17808F',['¡Hola!','¿Cómo estás?'],560,T(970,518,54,'Estoy','#17272C','start')+'<path d="M1140 524 H1460" stroke="#17272C" stroke-width="8" stroke-linecap="round"/>','¡Estoy feliz!'),
  saludo4:saludo('#17808F',['¡Hola! ¿Cómo se','escribe tu nombre?'],620,[0,1,2,3,4].map(i=>`<rect x="${920+i*112}" y="456" width="88" height="88" rx="16" fill="#F4B52E"/>`).join(''),'¡Muy bien!'),
- vuelo:()=>({bg:'#2E7DC2',h:cloud(260,190,1.4,'#fff','dr1')+cloud(1320,150,1.1,'#fff','dr2')+cloud(860,90,.8,'#EAF2F8','dr1')+`<image href="${I}sol.png" x="700" y="70" width="230" height="230"/><path d="M330 540 C520 210 1080 210 1270 540" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="4 26" stroke-linecap="round"/>`+post(330,'Atlanta','2015','po1')+post(1270,'San José','Costa Rica','po2',flag(1390,520,1.1))+`<g class="fly">${plane}</g>`}),
+ vuelo:()=>({bg:'#2E7DC2',h:cloud(260,190,1.4,'#fff','dr1')+cloud(1320,150,1.1,'#fff','dr2')+cloud(860,90,.8,'#EAF2F8','dr1')+`<image href="${I}sol.png" x="700" y="70" width="230" height="230"/><path d="M330 540 C520 210 1080 210 1270 540" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="4 26" stroke-linecap="round"/>`+post(330,'Atlanta','Georgia','po1')+post(1270,'San José','Costa Rica','po2',flag(1390,520,1.1))+`<g class="fly">${plane}</g>`}),
  aeropuerto:()=>({bg:'#EFE8DA',h:`<rect x="-3000" y="-600" width="7600" height="760" fill="#8CC3D6"/><path d="M-3000 160 H4600 V720 H-3000Z" fill="#F2E2BE"/><path d="M-3000 720 H4600 V1400 H-3000Z" fill="#C9A661"/>${Array.from({length:14},(_,i)=>`<path d="M${-1500+i*330} -300 V160" stroke="#fff" stroke-width="18"/>`).join('')}<g transform="translate(1250 70) scale(.9)">${plane}</g><rect x="60" y="190" width="380" height="112" rx="14" fill="#17272C"/>${T(250,250,52,'Llegadas','#F4B52E')}${TA(250,286,24,'Arrivals','#fff')}`+who('cassandra',620,1.22,'in1')+who('franco',1060,1.22,'in2')+`<g class="in3"><rect x="580" y="742" width="520" height="136" rx="16" fill="#fff" stroke="#B5321B" stroke-width="12"/>${T(840,834,68,'¡Bienvenidos!','#B5321B')}</g>`+say(660,24,800,186,['¡Hola! Me llamo Cassandra.','¿Cómo se llama usted?'],760,'c-cassandra')}),
  duda:()=>({bg:'#163E8C',h:who('anfitrion',800,1.5,'in1','')+[[430,360,190,-14],[1190,330,230,12],[300,640,120,-20],[1330,640,140,18]].map(([x,y,s,r],i)=>`<g transform="translate(${x} ${y}) rotate(${r})"><g class="qm" style="--i:${i}">${T(0,0,s,'?','#F4B52E')}</g></g>`).join('')}),
  uff:()=>({bg:'#0F5A47',h:who('anfitrion',700,1.5,'in1')+say(930,170,520,150,['Me llamo William.'],1010,'on1')}),
@@ -46,7 +60,10 @@ const S={
 /* n = William's voice; the rest speak Spanish. x marks a sound effect. go = which line is showing its bubble */
 const V1=[
  ['saludo1','host','¡Hola! Me llamo William.',{go:'c-h1',cap:'',h:900}],
- ['vuelo','host',"In 2015, I flew to Costa Rica to study español.",{x:'plane'}],
+ ['puerta','host','One new word can open a door.',{go:'c-h1'}],
+ ['puertas','host',"A new friend. A trip. Una familia you haven't met yet.",{h:700}],
+ ['mipuerta','host',"Here's a door that opened for me."],
+ ['vuelo','host','I flew to Costa Rica to study español.',{x:'plane'}],
  ['aeropuerto','host',"I got off the plane, and una familia I'd never met was waiting for me."],
  ['aeropuerto','cassandra','¡Hola! Me llamo Cassandra. ¿Cómo se llama usted?',{go:'c-cassandra'}],
  ['duda','host',"Uh oh. She's asking me something. What do I say?"],
@@ -70,6 +87,7 @@ const V1=[
  ['vecina','host','Yes! Mucho gusto. Nice to meet you.',{k:'met'}],
  ['fin','host','One day, six new people, and one very lucky soccer ball.'],
  ['turno','host','And it all started with two words: me llamo.'],
+ ['cual','host','What door will you open?',{h:800}],
  ['turno','host',"Esta semana, it's your turn!"]];
 /* ---------- Weeks 2, 3 and 4 ---------- */
 /* a picture from the dictionary, placed anywhere in a scene, so a word always looks the same */
