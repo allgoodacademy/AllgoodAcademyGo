@@ -169,7 +169,7 @@ test('a practiceFor game shows in Juegos, Games and Quick games, and links to it
 
 // ---------------------------------------------------------------- Estampas (AA-118) ----------
 const NIV = ['estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3'];
-test('ES1b: the Español tab is Cursos, Juegos, Estampas, Historias; one tile per Estampa; no nivel card anywhere', { skip }, async () => {
+test('ES1b: the Español tab is Curso, Juegos, Estampas, Historias; one tile per Estampa; no nivel card anywhere', { skip }, async () => {
     const srv = await serve();
     const base = `http://127.0.0.1:${srv.address().port}`;
     const browser = await chromium.launch();
@@ -178,7 +178,7 @@ test('ES1b: the Español tab is Cursos, Juegos, Estampas, Historias; one tile pe
         await page.click('a[data-sc-view="espanol"]');
         assert.equal(await page.$eval('#sc-es-t', (h) => h.textContent), 'Español');
         const heads = await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent));
-        assert.deepEqual(heads, ['Cursos', 'Juegos', 'Estampas', 'Historias'], 'four rows, in order');
+        assert.deepEqual(heads, ['Curso', 'Juegos', 'Estampas', 'Historias'], 'four rows, in order');
         const notes = await page.$$eval('[data-v="espanol"] .sc-shelf-h .note', (ns) => ns.map((n) => n.textContent));
         assert.equal(notes.length, 4, 'each row has a short English note');
         // No nivel is a card of its own, anywhere a student browses.
@@ -200,7 +200,7 @@ test('ES1b: the Español tab is Cursos, Juegos, Estampas, Historias; one tile pe
         assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Historias']);
         assert.ok(!(await page.$$eval('#sc-es-grid .sc-card', (cs) => cs.map((c) => c.dataset.id))).includes('la-habana'));
         await page.click('#sc-es-chips [data-esf="Novato"]');
-        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Cursos', 'Juegos', 'Estampas', 'Historias']);
+        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Curso', 'Juegos', 'Estampas', 'Historias']);
         // The Estampa's page: Empezar · Nivel 1, the three niveles side by side with "You'll practice".
         await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
         await page.waitForSelector('#sc-detail[open] .sc-nvs');
@@ -265,13 +265,16 @@ for (const teacher of [false, true]) {
             assert.equal(await page.$$eval('#sc-home-rows .sc-shelf', (ss) => ss.find((s) => /Historias en español/.test(s.querySelector('h2').textContent)).querySelector('.sc-card').dataset.id), CURSO);
             await page.click('a[data-sc-view="espanol"]');
             const card = await page.$eval('#sc-es-cursos .sc-curso', (c) => c.innerText.replace(/\s+/g, ' '));
-            for (const w of ['Español, Level 1', 'Unidad 1: ¡Hola!', ...CURSO_ROW.course.weekNames, 'See the course', '1 hour a week, 4 weeks']) assert.ok(card.includes(w), `${w} in ${card}`);
-            assert.equal(/grades 3–8/i.test(card), teacher); assert.equal(/Assign/.test(card), teacher); assert.equal(/Empezar/.test(card), !teacher);
+            for (const w of ['Español, Level 1', 'Unidad 1: ¡Hola!', '4 weeks, 1 hour a week', teacher ? 'See the course' : 'Start']) assert.ok(card.includes(w), `${w} in ${card}`);
+            assert.doesNotMatch(card, /grade/i); assert.equal(/Assign Unit 1…/.test(card), teacher); assert.equal(/See the course/.test(card), teacher);
             assert.equal(await page.locator(`#sc-es-grid [data-id="${CURSO}"]`).count(), 0, 'it is not a historia');
             await page.click('#sc-es-chips [data-esf="Intermedio"]'); assert.equal(await page.locator('.sc-curso').count(), 0);
-            await page.click('#sc-es-chips [data-esf="Novato"]'); assert.equal(await page.locator(`.sc-curso:has(#sc-curso-${CURSO}-see)`).count(), 1);
+            await page.click('#sc-es-chips [data-esf="Novato"]'); assert.equal(await page.locator('.sc-curso').count(), 1);
             // The pop-up: each skill's own Can-Do line, word for word.
-            await page.click(`#sc-curso-${CURSO}-see`); await page.waitForSelector('#sc-detail[open] .sc-c-info');
+            // A teacher opens it from the tile; a student from the course's card on Home.
+            let from = `#sc-curso-${CURSO}-see`;
+            if (!teacher) { await page.click('a[data-sc-view="home"]'); from = `#sc-home-rows .sc-card[data-id="${CURSO}"]`; }
+            await page.locator(from).first().click(); await page.waitForSelector('#sc-detail[open] .sc-c-info');
             const lines = await page.$$eval('.sc-c-sk li', (ls) => ls.map((l) => l.textContent));
             assert.deepEqual(lines, [...new Set(Object.values(CURSO_ROW.items).flatMap((i) => i.skills))].map((k) => CATALOG[k].canDo));
             const pop = await page.$eval('#sc-detail', (d) => d.innerText.replace(/\s+/g, ' '));
@@ -285,7 +288,7 @@ for (const teacher of [false, true]) {
             }
             // Escape closes it and gives the button back its focus.
             await page.keyboard.press('Escape'); await page.waitForSelector('#sc-detail:not([open])', { state: 'attached' });
-            assert.equal(await page.evaluate(() => document.activeElement.id), `sc-curso-${CURSO}-see`);
+            assert.ok(await page.evaluate((x) => document.activeElement.matches(x), from), 'focus goes back');
             assert.deepEqual(errors, []);
             await ctx.close();
         } finally { await browser.close(); srv.close(); }

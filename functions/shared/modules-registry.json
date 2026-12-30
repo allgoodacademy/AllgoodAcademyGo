@@ -2394,7 +2394,7 @@
     {
       "id": "espanol-n1-u1",
       "name": "Español, Level 1 · Unidad 1: ¡Hola!",
-      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:523ecb950d8e"},
+      "shareCopy": {"what": "you'll start Spanish from zero, on a four-week trip to Costa Rica.", "lookFor": "how people say hello in the morning, afternoon and night.", "shareQuestion": "How do you say hello and give your name in Spanish?", "reviewedFor": "sha256:dd699a82921e"},
       "course": {
         "level": 1,
         "unit": 1,
@@ -2548,7 +2548,7 @@
     {
       "id": "espanol-n1-u2",
       "name": "Español, Level 1 · Unidad 2: Números y fechas",
-      "shareCopy": { "what": "you'll spend four weeks at a summer camp in Arizona, all in Spanish.", "lookFor": "how people say a date. The day comes first.", "shareQuestion": "How do you say today's date in Spanish?", "skills": ["es.date.calendar"], "reviewedFor": "sha256:88ffa6ec4488" },
+      "shareCopy": { "what": "you'll spend four weeks at a summer camp in Arizona, all in Spanish.", "lookFor": "how people say a date. The day comes first.", "shareQuestion": "How do you say today's date in Spanish?", "skills": ["es.date.calendar"], "reviewedFor": "sha256:56d4b3fa09ee" },
       "course": {
         "level": 1,
         "unit": 2,
