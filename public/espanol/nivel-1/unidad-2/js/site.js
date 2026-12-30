@@ -62,6 +62,16 @@
         for (const f in d.vid) P.vid[f] = [...new Set([...(P.vid[f] || []), ...d.vid[f]])];
         for (const k of ['tr', 'hi', 'auto']) if (P[k] === undefined && d[k] !== undefined) P[k] = d[k];
     }
+    /* A TEACHER, AND LOOK INSIDE (/js/open-view.js): every week is open, and looking around counts for nothing. Nothing is saved or
+       sent, and the place goes back to what was really saved (`kept`) each time they come back to the path. */
+    const OV = window.AgOpen; let kept = blank();
+    const still = () => OV.quiet();
+    const copy = (x) => JSON.parse(JSON.stringify(x));
+    function put() {
+        if (!still()) return;
+        const k = copy(kept);
+        for (const f in blank()) if (Array.isArray(P[f])) P[f].splice(0, P[f].length, ...(k[f] || [])); else { for (const i in P[f]) delete P[f][i]; Object.assign(P[f], k[f]); }
+    }
     const count = () => Math.min(STOPS, Object.keys(P.done).length);
 
     let core = null, uid = '', read = false, dirty = false, timer = 0, busy = null, rated = false, going = null;
@@ -76,9 +86,9 @@
                 const row = (id) => fs.getDoc(fs.doc(core.db, 'artifacts', core.appId, 'users', user.uid, 'module_progress', id));
                 // Unit 1's row is only read: the traveler they picked there, and whether they earned its stamp.
                 const [s, one] = await Promise.all([row(ID), row(UNIT1).catch(() => null)]);
-                if (s.exists()) { let d = null; try { d = JSON.parse(s.data().state); } catch (e) { /* unreadable: what is here stands */ } join(tidy(d)); if (s.data().rated === true) { rated = true; P.ask.unit = 1; } }   // rated it before: not asked again
+                if (s.exists()) { let d = null; try { d = JSON.parse(s.data().state); } catch (e) { /* unreadable: what is here stands */ } put(); join(tidy(d)); if (s.data().rated === true) { rated = true; P.ask.unit = 1; } }   // rated it before: not asked again
                 if (one && one.exists()) { let d = {}; try { d = obj(JSON.parse(one.data().state)); } catch (e) { /* unreadable: they pick again */ } N1.u1.done = !!obj(d.done).cp; if (!P.tr && short(d.tr)) P.tr = d.tr; }
-                uid = user.uid; read = true;
+                uid = user.uid; read = true; kept = copy(tidy(P));
                 return true;
             } catch (e) { console.warn('[unidad-2] saved place not read', e && e.code); return false; }
             finally { busy = null; }
@@ -87,18 +97,21 @@
     async function write() {
         clearTimeout(timer); timer = 0;
         if (!core || !dirty) return;
+        if (!OV.sure) await OV.settled;   // not before we know whose visit this is
+        if (still()) { dirty = false; return; }
         if (!read && !(await fetchPlace())) return;
         const user = core.auth.currentUser;
         if (!user || user.uid !== uid) return;   // someone else signed in on this page: their place is not ours to write
         dirty = false;
         going = core.saveModuleProgress(ID, { v: V, step: count(), stepsTotal: STOPS, state: JSON.stringify(tidy(P)), ...(P.done.cp ? { finished: true } : {}) });
     }
-    function save(now) { dirty = true; if (now) write(); else if (!timer) timer = setTimeout(write, 1500); }
+    function save(now) { if (still()) return; dirty = true; if (now) write(); else if (!timer) timer = setTimeout(write, 1500); }
 
     /* ---------- sent ---------- */
     // The only fields that are ever sent. Anything else handed to track() is dropped here.
     const SEND = ['item', 'choice', 'match', 'firstTry', 'level', 'category', 'from', 'to', 'count', 'total'];
     function track(event, m = {}) {
+        if (still()) return;
         const meta = {};
         for (const k of SEND) if (m[k] !== undefined) meta[k] = m[k];
         TM.track(event, meta);
@@ -107,16 +120,16 @@
     /* ---------- what app.js calls ---------- */
     let open;
     const N1 = window.N1 = {
-        P, save, track, moved() {}, u1: { done: false }, teacher: ST.teacher,
+        P, save, track, put, moved() {}, open: OV.open, line: OV.line, link: OV.link, u1: { done: false }, teacher: ST.teacher,
         /* To Unit 1, once what is waiting is saved: leaving at once would cancel it. On a slow connection, a second and a half at most. */
-        leave(url) { const go = () => { location.href = url; }; Promise.race([write().then(() => going), new Promise((r) => setTimeout(r, 1500))]).then(go, go); },
+        leave(url) { const go = () => { location.href = OV.link(url); }; Promise.race([write().then(() => going), new Promise((r) => setTimeout(r, 1500))]).then(go, go); },
         /* A checkpoint answer. Only the first try ever is the graded one; a second go is sent as such and counts toward nothing. */
         check(item, ok) {
             const one = !P.first[item];
             if (one) { P.first[item] = [ok ? 1 : 0, Date.now()]; save(true); }
             track('curso_check', { item, match: ok ? 1 : 0, firstTry: one });
         },
-        stop() { save(true); TM.step(count()); },
+        stop() { save(true); if (!still()) TM.step(count()); },
         /* WHAT THEY THOUGHT (/js/opina.js, docs/ratings.md). Only Allgood Academy sees it: it goes beside the star ratings
            (AuthCore, course_feedback), never through track() or into the saved place, which a teacher can read. The place keeps
            only which were asked (P.ask). Nothing here holds a student up: app.js asks who may be
@@ -125,12 +138,13 @@
            activity tracking off. */
         askable() {
             const R = window.AgRating;
+            if (OV.quiet()) return Promise.resolve(false);
             if (!R) return Promise.resolve(false);
             const may = Promise.all([R.askable(), ST.presentar]).then(([ok, presenting]) => ok && !presenting, () => false);
             return Promise.race([may, new Promise((r) => setTimeout(r, 4000, false))]);
         },
-        like(item, v) { const c = core || window.AuthCore; if (c) c.saveThumb({ unit: ID, item, v }); },   // v: 1 thumb up, 0 thumb down
-        rate({ n, kind, why }) {   // n: 1 to 5; kind: 'best' | 'fix'; why: up to two ids
+        like(item, v) { if (OV.quiet()) return; const c = core || window.AuthCore; if (c) c.saveThumb({ unit: ID, item, v }); },   // v: 1 thumb up, 0 thumb down
+        rate({ n, kind, why }) { if (OV.quiet()) return;   // n: 1 to 5; kind: 'best' | 'fix'; why: up to two ids
             const c = core || window.AuthCore;
             if (!c) return;
             c.saveCourseRating({ gameName: NAME, rating: n, kind, why }).then((ok) => {
@@ -141,10 +155,12 @@
             });
         },
         /* The stamp: said once, the first time. The stars under it are this page's own (app.js, estrellas). */
-        finished() { save(true); TM.complete({}); ST.logCompletion(NAME, { v: V }); },
+        finished() { if (still()) return; save(true); TM.complete({}); ST.logCompletion(NAME, { v: V }); },
         ready: new Promise((r) => { open = r; }),
     };
 
+    OV.start(ST.teacher);
+    OV.on(() => { put(); N1.moved(true); });
     ST.holdSteps(true);   // `step` is saved here, with everything else
     ST.ownRating();       // the thumbs and stars are /js/opina.js's: no star box and no corner card from story-tracking.js
     TM.init({ module: ID, stream: 'espanol', stepsTotal: STOPS });

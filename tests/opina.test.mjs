@@ -40,14 +40,15 @@ test('nothing can be typed, nothing goes to a teacher: not through track(), not 
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 /* A unit's js/site.js, with everything around it a stand-in. */
-async function site(id, { saved, askable = async () => true, presenting = false, live, rateOk = true } = {}) {
+async function site(id, { saved, askable = async () => true, presenting = false, teacher = false, live, rateOk = true } = {}) {
     const sent = [], box = { set: {}, setAttribute(k, v) { this.set[k] = v; } };
     const core = { auth: { currentUser: { uid: 'kid' } }, saveModuleProgress: async (i, d) => { sent.push(['place', d]); }, saveThumb: async (x) => { sent.push(['thumb', { ...x }]); return true; }, saveCourseRating: async (x) => { sent.push(['stars', { ...x }]); return rateOk; } };
     const row = saved ? { exists: () => true, data: () => saved } : { exists: () => false };
     const TM = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'track') sent.push(['track', a]); } });
-    const ST = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(false), presentar: Promise.resolve(presenting), holdSteps() {}, ownRating() { sent.push(['own']); }, logCompletion() {}, markRated(i) { sent.push(['rated', i]); } };
+    const ST = { TM, ready: Promise.resolve(core), teacher: Promise.resolve(teacher), presentar: Promise.resolve(presenting), holdSteps() {}, ownRating() { sent.push(['own']); }, logCompletion() {}, markRated(i) { sent.push(['rated', i]); } };
     const window = { StoryTrack: ST, AuthCore: core, AgRating: { askable }, LabLive: live };
     const src = read(`${DIR[id]}/js/site.js`).replace(/await import\('[^']+firestore\.js'\)/, 'FS');
+    vm.runInNewContext(read('public/js/open-view.js'), { window, location: { search: '' }, setTimeout });
     vm.runInNewContext(src, { window, FS: { doc: (...a) => a.at(-1), getDoc: async (i) => (i === id ? row : { exists: () => false }) }, document: { addEventListener() {}, querySelector: () => box }, addEventListener() {}, fetch: async () => ({ ok: true, json: async () => ({}) }), setTimeout, clearTimeout, console, Date, location: {} });
     await window.N1.ready; await tick();
     return { N1: window.N1, sent, box, of: (k) => sent.filter((x) => x[0] === k).map((x) => x[1]) };
@@ -69,6 +70,13 @@ for (const id of Object.keys(DIR)) {
         const place = JSON.stringify(s.of('place'));
         assert.match(place, /\\"ask\\":\{\\"v1\\":1\}/); assert.doesNotMatch(place, /videos|hard|thumb|best/);
         assert.deepEqual(s.of('track'), []);
+    });
+    test(`${id}: a teacher is never asked, and nothing they do is saved or sent (/js/open-view.js)`, async () => {
+        const s = await site(id, { teacher: true, saved: { state: JSON.stringify({ done: { v1: 1 } }) } });
+        assert.equal(await s.N1.askable(), false);
+        s.N1.P.done.r4 = 1; s.N1.like('r4', 1); s.N1.track('curso_turn', { item: 'x' }); s.N1.save(true); s.N1.finished(); await tick();
+        assert.deepEqual(s.sent.map((x) => x[0]), ['own']);
+        s.N1.put(); assert.deepEqual(JSON.parse(JSON.stringify(s.N1.P.done)), { v1: 1 }, 'their own place, as it was');
     });
     test(`${id}: who is never asked`, async () => {
         assert.equal(await (await site(id, { askable: async () => false })).N1.askable(), false, 'a teacher, or activity off');

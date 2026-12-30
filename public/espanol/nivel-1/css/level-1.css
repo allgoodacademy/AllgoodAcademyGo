@@ -225,3 +225,5 @@ svg .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fi
 /* saludo */
 .hey{animation:hey .42s 7 alternate ease-in-out both;transform-origin:10px 420px}@keyframes hey{from{transform:rotate(3deg)}to{transform:rotate(-9deg)}}
 .gaf{animation:bpop .45s .75s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:50% 50%}.resp .tt{display:none}.tuya{animation:bpop .45s 1.9s both cubic-bezier(.3,1.4,.6,1);transform-box:fill-box;transform-origin:85% 100%}
+/* the teacher's line (/js/open-view.js) */
+.ao{--ao-fg:#fff;padding:0 calc(44*var(--s)) calc(12*var(--s))}.ao:not(:has(.ag-open:not([hidden]))){display:none}.ht .ao{padding:0}@media(max-width:700px) and (orientation:portrait){.way .ao{padding-inline:calc(26*var(--s))}}

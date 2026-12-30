@@ -189,7 +189,7 @@ test('the teacher\'s button: in the Week 1 band and on the landing page, over no
     }, screen);
     for (const size of [BOARD, SMALL, SEAT, { width: 820, height: 1180 }, { width: 320, height: 640 }]) {
         const name = `${size.width}`;
-        await t.setViewportSize(size); await t.goto(`${base}${URL_}`); await t.waitForSelector('main [data-teach-live]');
+        await t.setViewportSize(size); await t.goto(`${base}${URL_}`); await t.waitForSelector('.way'); await t.evaluate(() => { CURSO.go('how'); }); await t.waitForSelector('main .ld [data-teach-live]');   // a teacher starts on the weeks, all open (docs/open-view.md)
         assert.deepEqual(await at(t, ''), { gap: 0, words: 'Teach Week 1 live', h: 44, over: [], still: true, band: false, wide: true }, `the landing page at ${name}`); await axe(t, `the landing page at ${name}`); await shot(t, `button-landing-${name}`);
         for (const s of ['path', 'done']) { assert.deepEqual(await at(t, s), { gap: 0, words: 'Teach Week 1 live', h: 44, over: [], still: true, band: true, wide: true }, `${s} at ${name}`); await axe(t, `${s} at ${name}`); await shot(t, `button-${s}-${name}`); }
     }

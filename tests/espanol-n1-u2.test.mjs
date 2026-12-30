@@ -41,7 +41,7 @@ async function site({ saved = null, one = null, readFails = false } = {}) {
     // The one line a Node vm can't run: the Firestore SDK from its address.
     const src = read('js/site.js').replace("await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')", '__fs');
     box.__fs = { doc: (...a) => a.at(-1), getDoc: async (id) => { if (readFails) throw Object.assign(new Error('x'), { code: 'unavailable' }); const s = id === ID ? saved : id === 'espanol-n1-u1' ? one : null; return { exists: () => !!s, data: () => ({ state: JSON.stringify(s) }) }; } };
-    vm.createContext(box); vm.runInContext(src, box);
+    box.location ||= { search: '' }; vm.createContext(box); vm.runInContext(at('public/js/open-view.js'), box); vm.runInContext(src, box);
     await box.N1.ready; await wait();
     return { N1: box.N1, here, sent, saves, calls, core, logged };
 }
