@@ -148,7 +148,11 @@ test('a UAT-TEST teacher finds it with ?live=preview, assigns it, and reads the 
     const items = await p.evaluate(async ([c, u]) => (await (await import('/js/classroom-join.js')).loadAssignedItems(c, u)).items.map((i) => [i.id, i.url]), [CODE, s.uid]);
     assert.deepEqual(items, [[ID, URL_]]);
     await open(p); await p.locator('[data-start]').first().click(); await play(p, 'nom');
-    for (const id of ['g1', 'h1', 'cp']) { await p.evaluate((x) => { go(x); }, id); await play(p, id, { miss: id === 'cp' ? 1 : 0 }); }
+    const piece = async (id) => { await p.evaluate((x) => { go(x); }, id); await play(p, id, { miss: id === 'cp' ? 1 : 0 }); };
+    await piece('g1'); await piece('h1'); await sent(p);
+    // Partway through: their tile on the real dashboard has their real count and the week they're in.
+    const home = await s.ctx.newPage(); await home.goto(`${base}/#espanol`); await home.waitForSelector('.sc-curso'); await until(async () => /[12] of 25 done · Week 1/.test(await home.innerText('.sc-ct-p.on')), 'the tile has the count and the week'); await shot(home, 'student-tile'); await home.close();
+    await piece('cp');
     await sent(p); await saved(s.uid, (x) => (x.done || {}).cp && (x.days || []).length === 1, 'the student is saved'); await p.waitForTimeout(1200);
     const say = () => t.evaluate(() => document.querySelector('main').innerText.replace(/\s+/g, ' ')), has = (re) => until(async () => re.test(await say()), `the report says ${re}`);
     await t.reload(); await live(); await t.evaluate((id) => window.agTeacher.openReport(id), ID);

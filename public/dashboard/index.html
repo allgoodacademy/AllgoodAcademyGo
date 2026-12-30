@@ -777,9 +777,9 @@ async function loadStatus(uid) {
         // Your Move (AA-262): which levels are finished, for its five tiles.
         let levels = null;
         if (m.assignByLevel) try { levels = Object.keys(JSON.parse(data.state).done || {}); } catch (e) { levels = []; }
-        // An Español course: which pieces are done and which weeks' practice days have begun, for "Week 3" on its tile.
+        // An Español course: which pieces are done and which weeks' practice days have begun, for "Week 3" on its tile (the registry says it's a course).
         let place = null;
-        if (m.course) try { const s = JSON.parse(data.state); place = { done: Object.keys(s.done || {}), days: [1, 2, 3, 4].filter((w) => ((w === 1 ? s.days : s[`days${w}`]) || []).length) }; } catch (e) { /* an unreadable save: no week */ }
+        if ((STORY_REG.get(m.id) || {}).course) try { const s = JSON.parse(data.state); place = { done: Object.keys(s.done || {}), days: [1, 2, 3, 4].filter((w) => ((w === 1 ? s.days : s[`days${w}`]) || []).length) }; } catch (e) { /* an unreadable save: no week */ }
         // Math with Jodi (AA-237): how many lessons of each level have a finished practice set, for its card: { 1: 3 }.
         let lessons = null;
         if (m.levelsCount === 'lessons') try { lessons = Object.fromEntries(Object.entries(JSON.parse(data.state).done || {}).map(([k, v]) => [k, parseInt(v, 10) || 0])); } catch (e) { lessons = {}; }
