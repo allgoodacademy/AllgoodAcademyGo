@@ -1,0 +1,10 @@
+/* The two lines of /js/open-view.js: a teacher's "everything is open" with its switch, and Look inside's bar. The lesson places
+   .ag-open on its own page and sets its colors with --ao-fg; the bar puts itself above <main>. */
+.ag-open{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;color:var(--ao-fg,var(--color-ink));font:400 16px/1.35 var(--font-ui)}
+.ag-open[hidden]{display:none}
+.ag-open button{min-height:44px;padding:0 4px;border:0;background:none;color:inherit;font:700 16px/1.2 var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ag-open button:focus-visible{outline:3px solid currentColor;outline-offset:2px;border-radius:6px}
+.ag-look{flex:none;display:flex;align-items:center;justify-content:center;gap:4px 16px;padding:0 16px;background:var(--color-cream);color:var(--color-ink);font:400 16px/1.3 var(--font-ui)}
+.ag-look a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.ag-look a:focus-visible{outline:3px solid var(--color-teal-deep);outline-offset:-3px}
+@media print{.ag-open,.ag-look{display:none}}

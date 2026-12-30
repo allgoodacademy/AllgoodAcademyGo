@@ -273,10 +273,10 @@ export const ARTICLES = [
     {
         id: 'espanol-n1-u1', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Use Español, Level 1',
-        dynamic: ['Para imprimir', 'Teach Week 1 live', 'Say it in Spanish'],
+        dynamic: ['Para imprimir', 'Teach Week 1 live', 'Say it in Spanish', 'See it as a student'],
         steps: [
             'Open **Español**. **Español, Level 1** is first, under **Cursos**. Two units are open: Unit 1, **¡Hola!**, and Unit 2, **Números y fechas**. Press **See the course** for a unit\'s skills, weeks and standards. Each unit is four weeks, about an hour a week (our estimate). You don\'t have to speak Spanish. Students hear every line.',
-            'Press **Assign…** on the unit you want. A student can start Unit 2 without finishing Unit 1. Students follow the path down the page, one week at a time.',
+            'Press **Assign…** on the unit you want. A student can start Unit 2 without finishing Unit 1. Students follow the path down the page, one week at a time. When you\'re signed in as a teacher, every week is open to you, in any order, and nothing you do there is saved. Press **See it as a student** to see the locks.',
             'To teach Unit 1\'s Week 1 with the whole class, open the course and press **Teach Week 1 live**, in the yellow Week 1 band. It takes about 35 minutes (our estimate). The class votes four times, trades names with a partner, then practices alone. The page says all the Spanish. The free two-page guide is on **For teachers**.',
             'In Unit 2, press **Say it in Spanish**, in **See the course** or at the top of the path. Tap a classroom phrase to hear it, then use it with your class. Only teachers see it.',
             'For Unit 1, print the week\'s worksheets: in **See the course**, or on the path, under **Para imprimir**, open the week\'s workbook. In Unit 2, students write and draw in any notebook. Speaking and writing happen off the screen, with you or a partner.',

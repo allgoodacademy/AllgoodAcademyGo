@@ -315,3 +315,5 @@ svg .stp{animation:stp .35s 2.2s both cubic-bezier(.3,1.4,.6,1);transform-box:fi
 .wait{margin:auto;font:700 20px var(--F)}
 .ts:empty{display:none}.ts:has(.b){padding:0 calc(44*var(--s)) calc(20*var(--s))}
 .ts .b{padding-block:0;min-height:44px;font-size:max(15px,calc(20*var(--s)))}
+/* the teacher's line (/js/open-view.js) */
+.ao{--ao-fg:#fff;padding:0 calc(44*var(--s)) calc(12*var(--s))}.ao:not(:has(.ag-open:not([hidden]))){display:none}.ht .ao{padding:0}@media(max-width:700px) and (orientation:portrait){.way .ao{padding-inline:calc(26*var(--s))}}

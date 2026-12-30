@@ -97,7 +97,7 @@
         if (real) {
             try { return real[name] && real[name].apply(real, args); } catch (e) { return undefined; }
         }
-        queue.push([name, args]);
+        if (!LOOK) queue.push([name, args]);
         return undefined;
     }
     var TM = {};
@@ -105,7 +105,9 @@
         TM[name] = function () { return call(name, Array.prototype.slice.call(arguments)); };
     });
 
-    ['/js/auth-core.js', '/js/telemetry.js'].forEach(function (src) {
+    // LOOK INSIDE (/js/open-view.js): no sign-in, no session, no events. The two modules never load, so nothing can be sent.
+    var LOOK = !!(window.AgOpen && window.AgOpen.look);
+    if (!LOOK) ['/js/auth-core.js', '/js/telemetry.js'].forEach(function (src) {
         var s = document.createElement('script');
         s.type = 'module'; s.src = src; s.async = false;
         document.head.appendChild(s);
@@ -120,6 +122,7 @@
 
     var tries = 0;
     (function poll() {
+        if (LOOK) { queue = []; resolveReady(null); return; }
         if (window.Telemetry && window.AuthCore) {
             real = window.Telemetry;
             var q = queue.splice(0);
