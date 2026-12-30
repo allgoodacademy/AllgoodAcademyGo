@@ -281,7 +281,7 @@ export function homeRows() {
     out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
-    out += C.row('Historias en español', C.coursesFirst(C.of('story')), { all: 'espanol', wide: true });
+    out += C.row('Historias en español', C.levelsFirst(C.of('story')), { all: 'espanol', wide: true });
     out += C.row('Videos', C.of('video'), { note: 'Stops to answer, or present to the class', all: 'videos', wide: true });
     out += C.peopleRow({ enter: true });   // AA-300: the world's stories, and the way in to it
     return out;
@@ -312,19 +312,20 @@ function teachLiveBtn(i) {
     if (!url || !cfg || !cfg.teachLiveFor || !cfg.teachLiveFor(window.AuthCore && window.AuthCore.auth.currentUser, i.id)) return '';
     return `<a class="sc-btn go" href="${esc(url)}" data-name="${esc(i.name)}">${ICON.screen}<span>Teach it live</span><span class="sr">: ${esc(i.name)}</span></a>`;
 }
-// The Assign button, on a lesson's page and on a core subject's card (AA-237), which passes an id.
-export function assignButton(i, id = '') {
+// The Assign button, on a lesson's page, on a core subject's card (AA-237), which passes an id, and on a course's tile, which also
+// says which unit: "Assign Unit 1…", then "✓ Assigned · Edit" with who has it in the hidden words.
+export function assignButton(i, id = '', unit = '') {
     const t = T();
     const est = i.type === 'estampa';
     const a = id ? ` id="${esc(id)}"` : '';
-    const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
+    const what = est ? `Assign all ${i.niveles.length} levels` : unit ? `Assign ${unit}…` : 'Assign…';
     if (isPreview()) return `<a class="sc-btn go"${a} href="${SIGN_UP}">${what} (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
     if (!t) return `<button class="sc-btn go"${a} type="button" disabled>${what}</button>`;
     if (t.readOnly) return '';
     const w = who(i);
     const btn = (cls, html) => `<button class="sc-btn go${cls}"${a} type="button" data-t="assign" data-tid="${esc(i.id)}">${html}<span class="sr">: ${esc(i.name)}</span></button>`;
-    if (w && w.assigned) return btn(' on', `✓ Assigned · ${esc(whoLine(w))} · Edit`);
-    if (FOR) return btn('', `${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}`);
+    if (w && w.assigned) return btn(' on', unit ? `✓ Assigned · Edit<span class="sr">, ${esc(whoLine(w))}</span>` : `✓ Assigned · ${esc(whoLine(w))} · Edit`);
+    if (FOR) return btn('', `${est ? `Assign all ${i.niveles.length} levels to` : unit ? `Assign ${unit} to` : 'Assign to'} ${esc(forName())}`);
     return w ? btn('', what) : '';
 }
 export function detailButtons(i) {

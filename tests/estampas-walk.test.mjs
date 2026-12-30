@@ -3,7 +3,7 @@
 //
 //   npm run test:estampas-walk   (starts the auth + firestore emulators, runs this file)
 //
-// ES1b (AA-118): the dashboard's Español view is Cursos (AA-268), Juegos, Estampas, Historias, and Heredia is ONE
+// ES1b (AA-118): the dashboard's Español view is Curso (AA-268), Juegos, Estampas, Historias, and Heredia is ONE
 // Estampas tile ("Nivel 1 de 3"); no nivel is a card anywhere. axe (WCAG A/AA) finds nothing on the
 // Español view or the Estampa's page, student and teacher, at 390 and 1366 px.
 // 1. A student joins a class on /join/ and opens the dashboard's Español view. For each nivel, in
@@ -339,8 +339,8 @@ test('ES1b: one Estampas tile; each nivel opened from Continuar and played to �
     await dash.goto(`${base}/#espanol`);
     await dash.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
     await dash.waitForSelector('#sc-es-estampas [data-id="estampas-heredia"]', { timeout: 15000 });
-    // Cursos, Juegos, Estampas, Historias, in that order; ONE Estampas tile, "Nivel 1 de 3"; no nivel card anywhere.
-    assert.deepEqual(await dash.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Cursos', 'Juegos', 'Estampas', 'Historias']);
+    // Curso, Juegos, Estampas, Historias, in that order; ONE Estampas tile, "Nivel 1 de 3"; no nivel card anywhere.
+    assert.deepEqual(await dash.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Curso', 'Juegos', 'Estampas', 'Historias']);
     assert.equal(await dash.locator('#sc-es-estampas .sc-card').count(), 1, 'one Estampas tile');
     assert.equal(await dash.$eval('#sc-es-estampas .sc-kind', (k) => k.textContent), 'Estampa');
     assert.equal(await tileBadge(dash), 'Nivel 1 de 3');

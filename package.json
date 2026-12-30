@@ -9,7 +9,7 @@
     "stamp:assets": "node scripts/stamp-asset-versions.js",
     "check:assets": "node scripts/stamp-asset-versions.js --check",
     "test:cache-bust-walk": "node --test tests/cache-bust-walk.test.mjs",
-    "test:showcase": "node --test tests/showcase-practice.test.mjs tests/showcase-teacher-tile.test.mjs",
+    "test:showcase": "node --test tests/showcase-curso.test.mjs tests/showcase-practice.test.mjs tests/showcase-teacher-tile.test.mjs",
     "test:welcome": "node --test tests/welcome-wl1.test.mjs tests/lead.test.mjs tests/telemetry-pageview.test.mjs",
     "test:ser-o-estar": "node --test tests/ser-o-estar.test.mjs",
     "test:spam-guard-walk": "node --test tests/spam-guard-walk.test.mjs",

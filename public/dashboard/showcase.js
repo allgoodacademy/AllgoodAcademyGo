@@ -62,6 +62,7 @@ import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import { HUBS, HOME_TITLE, addressOf, viewAt } from '/dashboard/hubs.js';
 import * as ST from '/dashboard/skill-tiles.js';
 import { dueLabel } from '/js/due-date.js';
+import '/espanol/nivel-1/js/unidades.js';   // window.CURSOS: each course's units, their names and pictures
 import { count as wlCount, preload as wlPreload, SIGN_UP } from '/dashboard/welcome-core.js';
 import { LEADS, firstThisVisit } from '/dashboard/lead-core.js';
 import { KEY as NS_KEY } from '/dashboard/nextstep-core.js';
@@ -438,36 +439,147 @@ function schoolhouseRow({ all = '', where = 'labs' } = {}) {
         <div class="sc-cores">${items.map((i) => coreCard(i, where)).join('')}</div>
     </section>`;
 }
-// A COURSE (AA-268): an Español unit that runs for weeks (registry `course`). One full-width card, first on the Español tab, and
-// its own pop-up. Everything unit-specific is on its registry row, so the next unit is a second card with no new code.
+// A COURSE (AA-268): an Español unit that runs for weeks (registry `course: { level, unit }`). ONE TILE PER COURSE LEVEL, first on
+// the Español tab, with a stop for each of its units; each unit keeps its own pop-up. A unit opens on its stop when its registry
+// row does, with no new code. The units' names and pictures are /espanol/nivel-1/js/unidades.js, which the course's menu reads too.
 const isCourse = (i) => i.type === 'story' && !!i.course;
-const coursesFirst = (list) => [...list.filter(isCourse), ...list.filter((i) => !isCourse(i))];
 // "Español, Level 1 · Unidad 1: ¡Hola!": the course, and the unit in it.
 const courseName = (i) => { const [name, unit = ''] = i.name.split(' · '); return { name: `<span lang="es">${esc(name.split(',')[0])}</span>${esc(name.slice(name.split(',')[0].length))}`, unit }; };
 // The hub's card picture: drawn to be cropped, with nothing under the badge.
 const courseArt = (i) => `<img src="${esc(i.src.art)}" alt="" decoding="async" width="400" height="250">`;
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const countWord = (n) => COUNT[n] || String(n);
-function courseCard(i) {
+// Home's Historias row: one card for the level, about the unit its tile opens on.
+function levelsFirst(list) {
+    const units = list.filter(isCourse);
+    const levels = [...new Set(units.map((i) => i.course.level))].sort((a, b) => a - b);
+    return [...levels.map((l) => {
+        const open = units.filter((i) => i.course.level === l).sort((a, b) => a.course.unit - b.course.unit);
+        const n = opensOn(open, unitsOf(l, open));
+        const i = open.find((x) => x.course.unit === n) || open[open.length - 1];
+        const [name, unit] = i.name.split(' · ');
+        return { ...i, name, place: unit };
+    }), ...list.filter((i) => !isCourse(i))];
+}
+const unitsOf = (level, open) => (window.CURSOS || {})[level] || open.map((i) => ({ name: courseName(i).unit.replace(/^Unidad \d+: /, ''), pic: i.src.art }));
+// The stop a tile opens on. A teacher: the latest unit her class has, or the first. A student: a later unit a teacher assigned, or
+// the one they're in, or the next one; once every open unit is done, the next stop, which isn't open yet.
+function opensOn(open, units) {
+    const last = (list) => list[list.length - 1];
+    if (isT()) return (last(open.filter((i) => TCH && TCH.cardOpts(i).assigned)) || open[0]).course.unit;
+    const left = open.filter((i) => !isFinished(i));
+    if (!left.length) {
+        const next = units.findIndex((u, k) => !open.some((i) => i.course.unit === k + 1));
+        return next < 0 ? last(open).course.unit : next + 1;
+    }
+    const at = (i) => (progressOf(i) || {}).at || 0;
+    const now = left.filter(progressOf).sort((a, b) => at(b) - at(a))[0] || left[0];
+    const d = D();
+    const given = (d.classes && d.classes.length ? d.classes : [d.classInfo]).flatMap((ci) => classItems(ci).map((x) => x.i));
+    const later = last(left.filter((i) => given.includes(i)));
+    return later && later.course.unit > now.course.unit ? later.course.unit : now.course.unit;
+}
+// The week a student is in, from their saved place and the course's own list of stops (its report.json): the first week with a stop
+// still to do. Practice days run alongside the next week, so a week's practice counts once it has begun, as it does in the course.
+// 0 until the list is here: the tile says the count alone.
+const COURSE_WEEKS = new Map();
+function weekOf(i) {
+    const { place } = D().status.get(i.id) || {};
+    if (!place) return 0;
+    if (!COURSE_WEEKS.has(i.id)) {
+        COURSE_WEEKS.set(i.id, null);
+        fetch(`${i.url}report.json`).then((r) => r.json()).then((j) => { COURSE_WEEKS.set(i.id, j.weeks.map((w) => w.stops.map((s) => s.id))); render(); }).catch(() => { /* no week shown */ });
+    }
+    const weeks = COURSE_WEEKS.get(i.id);
+    if (!weeks) return 0;
+    const past = (id, w) => place.done.includes(id) || (id[0] === 'h' && place.days.includes(w));
+    const next = weeks.findIndex((ids, k) => !ids.every((id) => past(id, k + 1))) + 1 || weeks.length;
+    // Done with a class and not alone, a stop is not in `done`: never say an earlier week than the furthest one they've begun.
+    return Math.max(next, ...weeks.map((ids, k) => (ids.some((id) => past(id, k + 1)) ? k + 1 : 0)));
+}
+// The stop someone tapped, by level, until the class in the menu changes. Otherwise a tile opens where opensOn() says.
+const PICKED = new Map();
+const classNow = () => (isT() && window.agTeacher && window.agTeacher.code) || '';
+// Every unit's words sit in one place, on top of each other, so the tile is as tall as its longest and nothing under it moves.
+function courseTile(level, open) {
     const t = isT();
-    const p = t ? null : progressOf(i);
-    const o = t && TCH ? TCH.cardOpts(i) : {};
-    const id = `sc-curso-${i.id}`;
-    const { name, unit } = courseName(i);
-    const badge = o.assigned ? `<span class="sc-badge due">${esc(o.assigned)}</span>` : p && p.state === 'done' ? '<span class="sc-badge done">✓ Done</span>' : !t && !p && isNew(i) ? '<span class="sc-badge new">New</span>' : '';
-    const see = `<button class="sc-btn ghost" type="button" id="${id}-see" data-open="${esc(i.id)}">See the course<span class="sr">: ${esc(i.name)}</span></button>`;
-    return `<article class="sc-curso" aria-labelledby="${id}-t">
-        <div class="sc-art" aria-hidden="true">${courseArt(i)}${badge}</div>
-        <div class="sc-curso-tx">
-            <p class="k"><span lang="es">Curso · ${esc(i.level)}</span>${t && i.teacher ? ` · Grades ${esc(i.teacher.grades)}` : ''}</p>
-            <h3 id="${id}-t">${name}</h3>
-            <p class="u" lang="es">${esc(unit)}</p>
-            <p class="b">${esc(t && i.teacher ? i.teacher.card : i.blurb)}</p>
-            <ol class="sc-wks" role="list" lang="es" aria-label="Semanas">${i.course.weekNames.map((w, k) => `<li><small>Semana ${k + 1}<span class="sr">: </span></small>${esc(w)}</li>`).join('')}</ol>
-            ${p ? `<p class="p">${p.state === 'go' && p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(p.line)}</span></p>` : ''}
-            <div class="sc-btns">${t && TCH ? TCH.assignButton(i, `${id}-assign`) : startLink(i, ctaFor(i))}${see}<span class="m">${esc(i.minutes)}</span></div>
+    const units = unitsOf(level, open);
+    const home = opensOn(open, units);
+    if (PICKED.has(level) && PICKED.get(level).code !== classNow()) PICKED.delete(level);
+    const n = PICKED.has(level) ? PICKED.get(level).n : home;
+    const id = `sc-curso-${level}`;
+    const { name } = courseName(open[0]);
+    const allDoneHere = !t && open.every(isFinished);
+    const item = (k) => open.find((i) => i.course.unit === k);
+    const pic = (k) => { const i = item(k); return i ? i.src.art : units[k - 1].pic; };
+    const panels = units.map((u, x) => {
+        const k = x + 1;
+        const i = item(k);
+        const p = i && !t ? progressOf(i) : null;
+        const done = !!p && p.state === 'done';
+        const going = !!p && !done;
+        let status = 'Not open yet';
+        let blurb = 'This stop is still being built.';
+        let bar = '';
+        let btns = '';
+        if (i) {
+            status = i.minutes.split(', ').reverse().join(', ');   // "4 weeks, 1 hour a week"
+            blurb = t && i.teacher ? i.teacher.card : i.src.tile || i.blurb;
+            if (done) status = '✓ Done';
+            if (going) {
+                const s = (D().status.get(i.id) || {}).steps || { n: 0, of: i.row.stepsTotal };
+                const w = weekOf(i);
+                status = `${s.n} of ${s.of} done${w ? ` · Week ${w}` : ''}`;
+                bar = `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.round((s.n / s.of) * 100)}%"></i></span>`;
+            }
+            btns = t ? (TCH ? TCH.assignButton(i, `sc-curso-${i.id}-assign`, `Unit ${k}`) : '')
+                + `<button class="sc-btn ghost" type="button" id="sc-curso-${i.id}-see" data-open="${esc(i.id)}">See the course<span class="sr">: ${esc(i.name)}</span></button>`
+                : `<a class="sc-btn go" id="sc-curso-${i.id}-go" href="${esc(i.url)}" data-name="${esc(i.name)}">${done ? 'Play it again' : going ? 'Keep going' : 'Start'}<span class="sr">: ${esc(i.name)}</span></a>`;
+        } else if (allDoneHere && k === home) blurb = 'You finished every unit that\'s open. This is your next stop.';
+        return `<div class="sc-ct-p${k === n ? ' on' : ''}" data-n="${k}" data-pic="${esc(pic(k))}">
+            <div class="tx"><h3>${name}</h3><p class="u" lang="es">Unidad ${k}: ${esc(u.name)}</p><p class="b">${esc(blurb)}</p></div>
+            <div class="ac">${bar}<p class="st">${esc(status)}</p>${btns ? `<div class="sc-btns">${btns}</div>` : ''}</div>
+        </div>`;
+    }).join('');
+    const stops = units.map((u, x) => {
+        const k = x + 1;
+        const i = item(k);
+        const done = !!i && !t && isFinished(i);
+        const given = !!i && t && !!TCH && !!TCH.cardOpts(i).assigned;
+        const say = !i ? ', not open yet' : done ? ', done' : given ? ', assigned' : '';
+        return `<li><button class="sc-stop${i ? ' open' : ''}${done || given ? ' ok' : ''}" type="button" id="${id}-s${k}" data-stop="${k}" data-lvl="${level}" aria-pressed="${k === n}">
+            <span class="pc" aria-hidden="true"><img src="${esc(pic(k))}" alt="" loading="lazy" decoding="async" width="54" height="54"><i>${done || given ? '✓' : k}</i></span>
+            <span><span class="sr">Unit ${k}, </span><span lang="es">${esc(u.name)}</span><span class="sr">${say}</span></span></button></li>`;
+    }).join('');
+    return `<article class="sc-curso" id="${id}" aria-label="${esc(open[0].name.split(' · ')[0])}">
+        <img class="sc-ct-art" src="${esc(pic(n))}" alt="" decoding="async" width="400" height="250">
+        <div class="sc-ct-tx">
+            <div class="sc-ct-ps">${panels}</div>
+            <div class="sc-rail" id="${id}-rail"><ol class="sc-stops" role="list" aria-label="The ${countWord(units.length)} units" style="--n:${units.length}">${stops}</ol></div>
         </div>
     </article>`;
+}
+// A stop was tapped: the picture, the words and the buttons change in place. The stops stay put, and so does the focus.
+function pickStop(b) {
+    const tile = b.closest('.sc-curso');
+    PICKED.set(Number(b.dataset.lvl), { n: Number(b.dataset.stop), code: classNow() });
+    tile.querySelectorAll('[data-stop]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    tile.querySelectorAll('.sc-ct-p').forEach((x) => x.classList.toggle('on', x.dataset.n === b.dataset.stop));
+    tile.querySelector('.sc-ct-art').src = tile.querySelector('.sc-ct-p.on').dataset.pic;
+    const rail = tile.querySelector('.sc-rail');
+    RAILS.set(rail.id, { at: b.dataset.stop, x: rail.scrollLeft });
+}
+// On a phone the stops swipe sideways: the one that's showing starts in view, and a redraw leaves the row where it was.
+const RAILS = new Map();
+function placeRails() {
+    root.querySelectorAll('.sc-rail').forEach((r) => {
+        const on = r.querySelector('[aria-pressed="true"]');
+        if (!r.clientWidth || !on) return;   // its tab is closed: again when it opens (show())
+        const was = RAILS.get(r.id);
+        if (!was || was.at !== on.dataset.stop) RAILS.set(r.id, { at: on.dataset.stop, x: on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2 });
+        r.scrollLeft = RAILS.get(r.id).x;
+        if (!r.dataset.wired) { r.addEventListener('scroll', () => { if (r.clientWidth) RAILS.get(r.id).x = r.scrollLeft; }, { passive: true }); r.dataset.wired = '1'; }
+    });
 }
 let rowN = 0;
 function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '', lead = '' } = {}) {
@@ -653,6 +765,7 @@ function show(v, { focus = false, scroll = true } = {}) {
         if (h) h.focus({ preventScroll: true });
     }
     wireRows();
+    placeRails();
 }
 function viewFromHash() {
     const h = location.hash.replace(/^#/, '');
@@ -1003,7 +1116,7 @@ function renderHome() {
     out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
     out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
-    out += row('Historias en español', coursesFirst(of('story')), { all: 'espanol', wide: true });
+    out += row('Historias en español', levelsFirst(of('story')), { all: 'espanol', wide: true });
     out += row('Videos', videoList(), { note: 'A few minutes each', all: 'videos', wide: true });
     $('sc-home-rows').innerHTML = out;
 }
@@ -1155,7 +1268,9 @@ function renderEs() {
     $('sc-es-chips').innerHTML = ['', ...levels].map((s) => `<button class="sc-chip" type="button" data-esf="${esc(s)}" aria-pressed="${s === ES_F}" lang="es">${esc(s || 'Todas')}</button>`).join('');
     const pick = (list) => list.filter((i) => !ES_F || levelOf(i) === ES_F);
     const cursos = pick(of('story').filter(isCourse));
-    $('sc-es-cursos').innerHTML = cursos.length ? `<section class="sc-shelf" aria-labelledby="sc-es-cursos-h"><div class="sc-shelf-h"><h2 id="sc-es-cursos-h" lang="es">Cursos</h2><span class="note">Start from zero, one week at a time</span></div><div class="sc-cursos">${cursos.map(courseCard).join('')}</div></section>` : '';
+    const levelsOf = [...new Set(cursos.map((i) => i.course.level))].sort((a, b) => a - b).map((l) => courseTile(l, cursos.filter((i) => i.course.level === l).sort((a, b) => a.course.unit - b.course.unit)));
+    $('sc-es-cursos').innerHTML = cursos.length ? `<section class="sc-shelf" aria-labelledby="sc-es-cursos-h"><div class="sc-shelf-h"><h2 id="sc-es-cursos-h" lang="es">${levelsOf.length > 1 ? 'Cursos' : 'Curso'}</h2><span class="note">Start from zero, one week at a time</span></div><div class="sc-cursos">${levelsOf.join('')}</div></section>` : '';
+    placeRails();
     $('sc-es-games').innerHTML = row('Juegos', pick(games), { note: 'Quick practice, 5 to 10 minutes', lang: 'es', hid: 'sc-es-games-h' });
     $('sc-es-estampas').innerHTML = row('Estampas', pick(of('estampa')), { note: 'One scene, three levels. Keep going until all three are done.', lang: 'es', wide: true, hid: 'sc-es-estampas-h' });
     const st = pick(of('story').filter((i) => !isCourse(i)));
@@ -1316,7 +1431,7 @@ function drawCourse(i, dlg, sk) {
                 <dl class="sc-c-dl">${inside.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
             </div>
         </div>
-        <div class="sc-d-more">${row('Más cursos', of('story').filter((x) => isCourse(x) && x.id !== i.id), { lang: 'es' })}</div>`;
+        <div class="sc-d-more">${row('Más cursos', levelsFirst(of('story').filter((x) => isCourse(x) && x.course.level !== i.course.level)), { lang: 'es' })}</div>`;
     // "Say it in Spanish" (AA-268): the unit's phrase page, for teachers. Its file is fetched on the first press.
     const sayBtn = dlg.querySelector('[data-phrases]');
     if (sayBtn) sayBtn.onclick = () => {
@@ -1692,7 +1807,7 @@ function wire() {
         // Mission Control's own markup (the Class tab) has its own clicks; only its section
         // links (data-sc-view) are ours.
         if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;
-        const t = e.target.closest('[data-world], [data-meet], [data-space], [data-everyone], [data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill, #sc-asstu');
+        const t = e.target.closest('[data-world], [data-meet], [data-space], [data-everyone], [data-sc-view], [data-id], [data-stop], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill, #sc-asstu');
         if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
             // A help tour's card (help.js) can sit beside an open menu without closing it.
             if (!e.target.closest('#sc-acct, #sc-av, .agh-tcard')) closeAcct(false);
@@ -1715,6 +1830,7 @@ function wire() {
             return;
         }
         if (t.dataset.id) { openDetail(t.dataset.id, t); return; }
+        if (t.dataset.stop) { pickStop(t); return; }
         if (t.dataset.open) { if (t.tagName === 'A') e.preventDefault(); openDetail(t.dataset.open, t); return; }
         if (t.dataset.dot) { goHero(+t.dataset.dot, `[data-dot="${t.dataset.dot}"]`); return; }
         if (t.dataset.hero) { goHero(heroAt + Number(t.dataset.hero), `[data-hero="${t.dataset.hero}"]`); return; }
@@ -1786,7 +1902,7 @@ function wire() {
     };
     window.addEventListener('popstate', moved);
     window.addEventListener('hashchange', moved);
-    window.addEventListener('resize', () => wireRows());
+    window.addEventListener('resize', () => { wireRows(); placeRails(); });
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('ag:dash', render);
@@ -1940,7 +2056,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, estimate, peopleRow, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, coursesFirst, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
+            m.init({ D, estimate, peopleRow, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, levelsFirst, schoolhouseRow, skillLabsRow, yourMoveRow, KIND, kindOf, UI, go, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;
